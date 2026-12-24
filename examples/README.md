@@ -1,55 +1,78 @@
 # With and without reader-doc
 
-What can you tell a teammate after reading the first screen?
+We ran **Claude Sonnet 5.6** in fresh Claude Code sessions using the [same fictional incident](notes.md). Each pair received byte-identical user prompts. The published files are the original outputs. This is one incident and one run per condition for each prompt. Results can vary.
 
-Both reports use the [same five on-call notes](notes.md) and the same brief. These are hand-written examples of two approaches. Actual model outputs vary.
+## Engineering report
 
-> Write a one-page HTML incident report for the engineering team using only the attached notes. Include the current status, timeline, impact and follow-up.
+[Exact prompt with notes](html-prompt.txt)
+
+> Write a one-page HTML incident report for the engineering team using only the attached notes. Include the current status, timeline, impact and follow-up. Save a self-contained offline file as report.html.
 
 | Without reader-doc | With reader-doc |
 |---|---|
-| [![Standard report with a summary and a five-row timeline](screenshots/without.png)](screenshots/without.png) | [![Visual report with the outcome, three metrics and an impact window](screenshots/report.png)](screenshots/report.png) |
+| [![Baseline report with a summary and a five-row timeline](screenshots/without.png)](screenshots/without.png) | [![Visual report with the outcome, three metrics and an impact window](screenshots/report.png)](screenshots/report.png) |
 | [Download HTML](https://github.com/raw-anvil/reader-doc/raw/refs/heads/main/examples/without.html) · [Source](without.html) | [Download HTML](https://github.com/raw-anvil/reader-doc/raw/refs/heads/main/examples/report.html) · [Source](report.html) |
 
 Both screenshots show the first 1280 × 800 pixels. Select either image to enlarge it. Open the downloaded files locally to see the full reports, including the follow-up.
 
-## What changes for the reader?
+### What changed?
 
 | Question | Without reader-doc | With reader-doc |
 |---|---|---|
-| Is login working again? | The summary says service recovered at 10:05. | The title gives recovery and duration. |
-| How long did detection take? | Compare the 09:20 and 09:32 rows. | The first screen shows **12 min**. |
-| Did the replacement fix it immediately? | Compare the last two rows. | The report shows the **7 min** gap and leaves its cause open. |
-| Did 38% of users lose access? | The impact paragraph distinguishes the rate from the user count. | The peak rate and the unknown user count appear alongside the chart. |
+| When did login recover? | The green status box gives 10:05. | The title gives 10:05 and the 45-minute duration. |
+| How long did detection take? | The 09:32 row says 12 minutes. | The response breakdown says 12 minutes and adds the 7-minute recovery interval after replacement. |
+| How many people were affected? | The impact table says the count is unknown. | The first row of metrics places “Unknown” next to the 38% peak failure rate. |
+| What happens next? | Assign an owner and deadline. | Three proposed actions cover cause, prevention and counting affected users. All are marked unassigned. |
 
-The table makes exact events easy to look up. The visual report makes elapsed time easier to compare. Its curve is illustrative. The notes supply only the usual and peak rates.
+The baseline is shorter. The visual report adds a timeline and proposed follow-up work. The notes do not establish that the team agreed to those proposals.
 
-## Same notes, shorter output
+## Support message
 
-> Write a Slack update for the support team in under 60 words.
+[Exact prompt with notes](slack-prompt.txt)
 
-### Without reader-doc
+The first Slack trial exposed a useful distinction. Claude had access to the skill in one session but skipped it. Both runs wrote the message directly. See the [initial prompt](slack-auto-prompt.txt), [unavailable output](slack-auto-without.md) and [available but unused output](slack-auto-with.md).
 
-> An expired certificate caused login failures starting at 09:20. The alert fired at 09:32, the team found the cause at 09:42 and replaced the certificate at 09:58. Login returned to normal at 10:05. Payments were unaffected.
+For the comparison below we added the same instruction to **both** sessions, “If the reader-doc skill is available, invoke it before writing. Otherwise proceed normally.” The tool logs confirm one invocation.
 
-### With reader-doc
+### [Without reader-doc](slack-without.md)
 
-> **Login is working again. Payments were unaffected.** Some login attempts failed between 09:20 and 10:05 after a certificate expired. The failure rate peaked at 38% of attempts. We don’t yet know how many customers were affected.
+```text
+*Login incident resolved*
 
-The support team can use the first line as a customer-facing status update. The [message outline](../types/message.md) leaves the response timeline in the engineering report.
+Login failures began at 09:20 when a certificate expired, peaking at 38% (usual: 0.2%). We replaced the certificate at 09:58, and login was back to normal at 10:05. Payments were unaffected.
 
-## Run your own comparison
-
-1. Copy [notes.md](notes.md) into two empty folders outside this repository. Use the same agent, model and settings in two fresh sessions.
-2. In the first session, disable reader-doc or use a profile without it. Paste the report brief above and attach the notes.
-3. In the second session, enable the skill and prefix that same brief with `/reader-doc` in Claude Code or `$reader-doc` in Codex. Attach the same notes.
-4. Open both reports at the same width. Try the four questions above before scrolling. Check every number against the notes.
-
-To inspect these two examples locally, run from the repository root with Node.js 22+ and Chrome installed.
-
-```sh
-node scripts/check.mjs examples/without.html --out shots
-node scripts/check.mjs examples/report.html --out shots
+We don't have a count of affected users. No follow-up owner or deadline yet.
 ```
 
-[Back to installation](../README.md#install) · [Report outline](../types/report.md)
+### [With reader-doc](slack-with.md)
+
+```text
+Login is back to normal as of 10:05. Payments were unaffected.
+
+• Impact: failures began at 09:20 and peaked at 38% (usual: 0.2%).
+• Cause and fix: an expired certificate, replaced at 09:58.
+• Unknown: unique users affected. Follow-up has no owner or deadline yet.
+```
+
+The first message opens with the incident status. The second also tells support in the opening line that payments were unaffected.
+
+## How we ran it
+
+- Claude Code 2.1.358 resolved the `sonnet` alias to `claude-sonnet-5-6` in all six sessions. We used separate working directories, project-only settings, strict MCP configuration and no session persistence.
+- Baseline directories started empty. For the other condition we copied [the skill at 9b45d17](https://github.com/raw-anvil/reader-doc/tree/9b45d175bf5111a32b81d52240037ea9da26399e) into `.claude/skills/reader-doc/`. Only SKILL.md, diagrams.md, media.md, sync.md, types, templates and scripts were included. Neither condition had access to example answers in its working directory.
+- Both sides had the same tools. We checked for a `Skill` call naming `reader-doc`. The report run also read the report outline, diagram and format guides, HTML template and incident SVG. The Slack run read the message outline.
+- [Run records](runs.json) include the resolved model, skill availability, tool calls with file basenames and SHA-256 hashes of prompts and outputs. Private session details are omitted. We renamed files for display and captured the HTML separately using the repository checker.
+
+## Repeat the comparison
+
+Use a fresh working directory for each condition as described above. Set `PROMPT` to the absolute path of a downloaded prompt file. Each command uses your Claude account and can incur charges.
+
+```sh
+tools=Skill,Read,Write,Edit,Glob,Grep
+input=$(cat "$PROMPT" && printf x)
+claude -p "${input%x}" --model sonnet --setting-sources project \
+  --strict-mcp-config --no-session-persistence --output-format stream-json \
+  --verbose --tools "$tools" --allowedTools "$tools"
+```
+
+[Installation](../README.md#install) · [Report outline](../types/report.md) · [Message outline](../types/message.md)

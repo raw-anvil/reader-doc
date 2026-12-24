@@ -4,22 +4,18 @@ A skill for **Claude Code and Codex** that turns engineering notes into visual e
 
 [Compare outputs](examples/README.md) · [Install](#install) · [Try the example](#try-the-example) · [Document types](#document-types) · [Checks](https://github.com/raw-anvil/reader-doc/actions/workflows/check.yml)
 
-## Same incident, two ways to read it
+## Same model, same prompt, different reports
 
-![Before, a list of on-call messages. After, an incident report showing 45 minutes of impact, a 12-minute alert delay and an unknown user count.](examples/before-after.svg)
-
-## What does the skill change?
-
-Give both writers the [same notes](examples/notes.md) and ask for a one-page incident report. How quickly can you tell how long it took to detect the problem?
+We gave Claude Sonnet 5.6 the [same five on-call notes and instructions](examples/html-prompt.txt) in two fresh sessions. Only one had access to reader-doc. Claude invoked the skill in that session. These are screenshots of the unedited HTML files.
 
 | Without reader-doc | With reader-doc |
 |---|---|
-| [![A standard report lists onset and alert times in a table.](examples/screenshots/without.png)](examples/screenshots/without.png) | [![The visual report highlights the 12-minute detection delay.](examples/screenshots/report.png)](examples/screenshots/report.png) |
-| Compare 09:20 and 09:32 in the timeline. | Read **12 min** beside the peak failure rate. |
+| [![Status, event table and impact table](examples/screenshots/without.png)](examples/screenshots/without.png) | [![Headline, four impact metrics and a visual timeline](examples/screenshots/report.png)](examples/screenshots/report.png) |
+| [Open the original HTML](examples/without.html) | [Open the original HTML](examples/report.html) |
 
-[Compare both HTML reports and Slack updates →](examples/README.md) · [Download the visual report](https://github.com/raw-anvil/reader-doc/raw/refs/heads/main/examples/report.html)
+Both reports caught the **12-minute alert delay**. The first put it in a timeline row. The second drew the impact window and broke out detection, response and recovery times.
 
-These hand-written examples illustrate the two formats. Your agent’s output will vary.
+[Compare the full reports and Slack messages](examples/README.md) · [Inspect the run records](examples/runs.json)
 
 ## Install
 
@@ -59,7 +55,7 @@ $reader-doc Write a Slack update from examples/notes.md for support.
 Lead with what customers can do now. Keep it under 60 words.
 ```
 
-> **Login is working again.** Some login attempts failed between 09:20 and 10:05 after a certificate expired. Payments were unaffected. We don’t yet know how many customers experienced a failed login.
+For the exact inputs used in the comparison, see the [HTML prompt](examples/html-prompt.txt) and [Slack prompt](examples/slack-prompt.txt).
 
 ## How it works
 

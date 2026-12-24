@@ -1,4 +1,5 @@
 """Offline smoke tests for the distribution, installer and all seven figures."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -45,6 +46,17 @@ with tempfile.TemporaryDirectory() as tmp:
     page.write_text(re.sub(r"<main>.*?</main>", "<main>" + "".join(figures) + "</main>", template, flags=re.S))
     subprocess.run(["node", "scripts/check.mjs", str(page), "--out", str(home / "shots")], check=True)
 
-    assert ET.parse("examples/before-after.svg").getroot().attrib["role"] == "img"
+    records = json.loads(Path("examples/runs.json").read_text())["runs"]
+    assert len(records) == 6 and len({r["model"] for r in records}) == 1
+    for record in records:
+        for key in ("prompt", "output"):
+            data = (Path("examples") / record[key]).read_bytes()
+            assert hashlib.sha256(data).hexdigest() == record[key + "_sha256"]
+    for task in ("html", "slack", "slack-auto"):
+        pair = [r for r in records if r["prompt"] == task + "-prompt.txt"]
+        assert len(pair) == 2 and {r["reader_doc_available"] for r in pair} == {True, False}
+        for r in pair:
+            invoked = ["Skill", "reader-doc"] in r["tool_calls"]
+            assert invoked == (r["reader_doc_available"] and task != "slack-auto")
     for example in (Path("examples/without.html"), Path("examples/report.html")):
         subprocess.run(["node", "scripts/check.mjs", str(example), "--out", str(home / "report")], check=True)

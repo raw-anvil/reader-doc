@@ -1,0 +1,123 @@
+{
+  "claude_code": "2.1.358",
+  "skill_commit": "9b45d175bf5111a32b81d52240037ea9da26399e",
+  "model_flag": "sonnet",
+  "runs": [
+    {
+      "model": "claude-sonnet-5-6",
+      "prompt": "html-prompt.txt",
+      "prompt_sha256": "162733679f18a8d0cd2185673b9506d42c22392448aedcbc43abda323d32f42c",
+      "reader_doc_available": false,
+      "tool_calls": [
+        [
+          "Write",
+          "report.html"
+        ]
+      ],
+      "output": "without.html",
+      "output_sha256": "cd134c5223d4c3501558329b2ed613a9aa3603d07f3a2647384d1038b09a7ce0"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "prompt": "html-prompt.txt",
+      "prompt_sha256": "162733679f18a8d0cd2185673b9506d42c22392448aedcbc43abda323d32f42c",
+      "reader_doc_available": true,
+      "tool_calls": [
+        [
+          "Skill",
+          "reader-doc"
+        ],
+        [
+          "Read",
+          "report.md"
+        ],
+        [
+          "Read",
+          "diagrams.md"
+        ],
+        [
+          "Read",
+          "media.md"
+        ],
+        [
+          "Read",
+          "page.html"
+        ],
+        [
+          "Read",
+          "incident.svg"
+        ],
+        [
+          "Write",
+          "report.html"
+        ]
+      ],
+      "output": "report.html",
+      "output_sha256": "e0708fdee7e0f2b42bd8182d1bd72e3ceb017e83a68a9c34db96ef26fd601488"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "prompt": "slack-prompt.txt",
+      "prompt_sha256": "63a647f68160ebafe55dcdd5b5a6083443569e7daa708caca568a35ecb0c57fe",
+      "reader_doc_available": false,
+      "tool_calls": [
+        [
+          "Write",
+          "message.md"
+        ]
+      ],
+      "output": "slack-without.md",
+      "output_sha256": "67bd2428d841df920621cc72a541163b656beca894cdc6e17e987a0ac7f90295"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "prompt": "slack-prompt.txt",
+      "prompt_sha256": "63a647f68160ebafe55dcdd5b5a6083443569e7daa708caca568a35ecb0c57fe",
+      "reader_doc_available": true,
+      "tool_calls": [
+        [
+          "Skill",
+          "reader-doc"
+        ],
+        [
+          "Read",
+          "message.md"
+        ],
+        [
+          "Write",
+          "message.md"
+        ]
+      ],
+      "output": "slack-with.md",
+      "output_sha256": "19634626e19486077b19a161cd2a4ef485bbeaeb66ae5209c358717372a9d906"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "prompt": "slack-auto-prompt.txt",
+      "prompt_sha256": "f81a0d78ddbd0a5cda27fad655209f76862b4da7baf18784352ac1ba722604df",
+      "reader_doc_available": false,
+      "tool_calls": [
+        [
+          "Write",
+          "message.md"
+        ]
+      ],
+      "output": "slack-auto-without.md",
+      "output_sha256": "89e1ceab90ac106981daafff8decd99ad9c68879b8b9cf5e25e9ab5a692999b4"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "prompt": "slack-auto-prompt.txt",
+      "prompt_sha256": "f81a0d78ddbd0a5cda27fad655209f76862b4da7baf18784352ac1ba722604df",
+      "reader_doc_available": true,
+      "tool_calls": [
+        [
+          "Write",
+          "message.md"
+        ]
+      ],
+      "output": "slack-auto-with.md",
+      "output_sha256": "7352333bc8eb7ca157b2ffba46767d9e08f873f034ddd7d1b6f71c25e3b765b6"
+    }
+  ]
+}

@@ -3,43 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Login incident report</title>
+<title>Incident report: login failures (fictional)</title>
 <style>
-:root{color-scheme:light dark;--ink:#17202b;--paper:#fff;--rule:#d4dce5;--muted:#465364}
-@media(prefers-color-scheme:dark){:root{--ink:#edf1f5;--paper:#12161b;--rule:#394553;--muted:#b6c0cc}}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 system-ui,sans-serif}
-main{max-width:880px;margin:auto;padding:44px 20px 70px}
-h1,h2{line-height:1.2;letter-spacing:-.025em}
-h1{font-size:clamp(32px,4vw,44px);margin:18px 0}
-h2{font-size:23px;margin:30px 0 10px}
-p{margin:0 0 14px}
-small{color:var(--muted);font-size:13px;letter-spacing:.03em}
-table{width:100%;border-collapse:collapse;text-align:left}
-th,td{border-bottom:1px solid var(--rule);padding:9px 12px 9px 0;vertical-align:top}
-th:first-child{min-width:70px}
+  body { font: 15px/1.5 system-ui, -apple-system, sans-serif; color: #1c2430; background: #fff; max-width: 720px; margin: 0 auto; padding: 32px 24px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 24px 0 8px; border-bottom: 1px solid #d5dae1; padding-bottom: 4px; }
+  p { margin: 6px 0; }
+  .note { color: #586374; font-size: 13px; }
+  .status { border-left: 4px solid #1f7a43; background: #eef7f1; padding: 10px 14px; margin-top: 16px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 12px 5px 0; border-bottom: 1px solid #eceef2; }
+  th { font-weight: 600; white-space: nowrap; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  @media print { @page { margin: 14mm; } body { padding: 0; font-size: 12px; } .status { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 </style>
 </head>
 <body>
-<main>
-<small>ENGINEERING · FICTIONAL EXAMPLE</small>
-<h1>Login incident report</h1>
-<h2>Summary</h2>
-<p>An expired certificate caused login failures for 45 minutes. The team replaced the certificate, and login returned to normal at 10:05. Payments were unaffected.</p>
-<h2>Timeline</h2>
-<table>
-<thead><tr><th>Time</th><th>Event</th></tr></thead>
-<tbody>
-<tr><td>09:20</td><td>The certificate expired and login failures began.</td></tr>
-<tr><td>09:32</td><td>The login alert fired.</td></tr>
-<tr><td>09:42</td><td>Responders identified the expired certificate.</td></tr>
-<tr><td>09:58</td><td>The team replaced the certificate.</td></tr>
-<tr><td>10:05</td><td>Login returned to normal.</td></tr>
-</tbody>
-</table>
-<h2>Impact</h2>
-<p>The login failure rate peaked at 38%, compared with a typical 0.2%. The number of distinct users affected is unknown.</p>
-<h2>Follow-up</h2>
-<p>Review certificate expiry monitoring. An owner and deadline have yet to be assigned.</p>
-</main>
+  <h1>Login failures from an expired certificate</h1>
+  <p class="note">Incident report for the engineering team. Fictional incident, based on on-call notes.</p>
+
+  <div class="status">
+    <p><strong>Current status: resolved.</strong> Login was back to normal at 10:05, after the expired certificate was replaced at 09:58.</p>
+  </div>
+
+  <h2>Summary</h2>
+  <p>Login failures started at 09:20, when a certificate expired. They peaked at 38%, against a usual rate of 0.2%. About 45 minutes passed from the start of failures to recovery.</p>
+
+  <h2>Timeline</h2>
+  <table>
+    <tr><th scope="row">09:20</th><td>Certificate expired and login failures started.</td></tr>
+    <tr><th scope="row">09:32</th><td>Alert fired, 12 minutes after failures started.</td></tr>
+    <tr><th scope="row">09:42</th><td>Expired certificate found.</td></tr>
+    <tr><th scope="row">09:58</th><td>Certificate replaced.</td></tr>
+    <tr><th scope="row">10:05</th><td>Login back to normal.</td></tr>
+  </table>
+
+  <h2>Impact</h2>
+  <table>
+    <tr><th scope="row">Login</th><td>Failure rate peaked at 38% (usual: 0.2%).</td></tr>
+    <tr><th scope="row">Duration</th><td>09:20 to 10:05, about 45 minutes.</td></tr>
+    <tr><th scope="row">Payments</th><td>Unaffected.</td></tr>
+    <tr><th scope="row">Users affected</th><td>Unknown. No count of unique users is available.</td></tr>
+  </table>
+
+  <h2>Follow-up</h2>
+  <table>
+    <tr><th scope="row">Owner</th><td>Not yet assigned.</td></tr>
+    <tr><th scope="row">Deadline</th><td>Not yet set.</td></tr>
+  </table>
+  <p>Open items:</p>
+  <ul>
+    <li>Assign a follow-up owner.</li>
+    <li>Set a follow-up deadline.</li>
+  </ul>
 </body>
 </html>
