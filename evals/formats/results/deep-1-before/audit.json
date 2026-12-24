@@ -1,0 +1,13 @@
+{
+  "model": "claude-sonnet-5-6",
+  "usd": 0.08490400000000001,
+  "output_sha256": "ff0c7dede12382acc3d225edad90b01ad9fc6855680da52645fb6ea685a7dfc1",
+  "checks": [
+    "",
+    "",
+    "",
+    "",
+    "The code block is not exact: circled callout markers \u2460\u2013\u2467 are inserted into the Python lines, so the code differs from the supplied excerpt and would not run if copied. The first-screen summary and contents are present."
+  ],
+  "extra": "The opening metadata says \"shop@3f9a2c1 (2026-12-24)\", which reads as a commit or source date. The request supplies no date for that revision."
+}

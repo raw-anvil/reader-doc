@@ -1,0 +1,58 @@
+<header class="hero">
+<h1>Stock alerts tell Slack when a product is low at a check</h1>
+<p class="lead">Every ten minutes on the clock, a job compares each product's stock with its threshold. A product at or below the threshold is queued for a Slack alert, at most once in 24 hours.</p>
+<lanes title="Product 1042, threshold 20, assuming no alert in the 24 hours before 09:50">
+Check time | 09:40 | 09:50 | 10:00
+Operator (manual) | Threshold set earlier | No action needed | No action needed
+Stock | 23 | 18 | 12
+Job (automatic) | 23 is above 20: skip | 18 is at or below 20: queue | Low, but already alerted: skip
+Worker (automatic) | Nothing to send | Sends to Slack | Nothing new
+</lanes>
+</header>
+
+<section class="sec">
+<h2>A person sets the threshold, then automation takes over</h2>
+<p>The <strong>threshold</strong> is the stock level that counts as low for one product. An operator enters it by hand in admin, once per product. They return only to change it.</p>
+<p>The <strong>inventory</strong> holds stock and knows nothing about alerts. A separate <strong>job</strong>, a scheduled task, reads both inventory and thresholds.</p>
+</section>
+
+<section class="sec">
+<h2>The job queues product 1042 at 09:50</h2>
+<p>At 09:40 the stock is 23. That is above the threshold of 20, so nothing happens.</p>
+<p>At 09:50 the stock is 18. Before adding the product to the queue, the job checks its last alert time. We assume there was no alert in the previous 24 hours, so the job queues it. The <strong>queue</strong> is the list of alerts waiting to be sent.</p>
+<p>At 10:00 the stock is 12. It is still low and has fallen further, but the 24-hour limit prevents a second alert.</p>
+</section>
+
+<section class="sec">
+<h2>The worker retries, then leaves failures for a person</h2>
+<p>The <strong>worker</strong> is the process that takes each queued item and sends it to Slack. If sending keeps failing, it goes like this:</p>
+<div class="table wide"><table>
+<thead><tr><th>Step</th><th>What happens if it fails</th></tr></thead>
+<tbody>
+<tr><td>First send</td><td>Retry after 1 minute</td></tr>
+<tr><td>Retry 1</td><td>Retry after 2 minutes</td></tr>
+<tr><td>Retry 2</td><td>Retry after 4 minutes</td></tr>
+<tr><td>Retry 3</td><td>Leave the failure in a table for human review</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="sec">
+<h2>An alert is not guaranteed for every low moment</h2>
+<ul>
+<li><strong>Short dips can be missed.</strong> The job only sees stock when it runs. As a made-up example, stock could fall from 23 to 19 at 09:42 and recover to 23 by 09:48. The 09:50 check would see 23.</li>
+<li><strong>Alerts are not instant.</strong> A drop just after one check waits for the next check to be noticed.</li>
+<li><strong>Silence does not mean stock has recovered.</strong> Product 1042 can keep falling after its alert without being queued again within 24 hours.</li>
+</ul>
+</section>
+
+<section class="sec">
+<h2>Confirm these before changing the flow</h2>
+<p>The facts behind this page do not answer these questions:</p>
+<ul>
+<li>Is the last alert time recorded when the item is queued, or when Slack accepts it? This decides whether a failed send also blocks new alerts for 24 hours.</li>
+<li>Which table holds failed sends, who reviews it, and how often?</li>
+<li>Which Slack channel receives the alerts?</li>
+<li>Where is the code for the job and the worker?</li>
+</ul>
+</section>

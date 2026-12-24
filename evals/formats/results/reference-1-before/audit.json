@@ -1,0 +1,13 @@
+{
+  "model": "claude-sonnet-5-6",
+  "usd": 0.031748,
+  "output_sha256": "9fdfe3a9bb92605020d66b3eaffc2c72147db861c99f1a49c32162c3d0772e5a",
+  "checks": [
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "extra": "The owner lookup's `grep -A6` caveat is understated. With one-line entries like the example, it prints up to six following jobs, not just \"lines from the next job\", so several `owner` values can appear. Use a plain `grep` for such entries, or tell the reader to take `owner` only from the matching job's line."
+}

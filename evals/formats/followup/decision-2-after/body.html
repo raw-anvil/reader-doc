@@ -1,0 +1,62 @@
+<header class="hero">
+<h1>Move thumbnail generation out of the upload request</h1>
+<p class="lead">Upload currently makes five sizes synchronously, at 2.4s per image. Twenty images take 48s, past the 30s limit. This failed 7% of uploads over 30 days. We propose storing originals immediately and queuing the thumbnail work.</p>
+<div class="ask"><p><strong>1. Approve Option 1, the queue and worker?</strong> Recommended: yes. It responds without waiting for thumbnails and allows failed work to be retried.</p></div>
+<div class="ask"><p><strong>2. Publish while thumbnails are processing?</strong> Recommended: yes, with a gray placeholder. Sellers can publish without waiting for the worker.</p></div>
+<div class="ask"><p><strong>3. Keep the 12 million existing images unchanged?</strong> Recommended: yes. The failure being fixed is in new uploads, so this change needs no backfill.</p></div>
+<p>Decision maker: lead (name not specified). Decision deadline: not set.</p>
+<lanes title="Upload flow today and with Option 1, for 20 images">
+Today | Upload 20 images | → Make five sizes each, 48s | → Exceeds 30s limit
+Proposed | Upload 20 images | → Store originals, queue work, respond | → Worker makes sizes later
+</lanes>
+</header>
+
+<section class="sec">
+<h2>Twenty images would no longer wait on thumbnail work</h2>
+<ol>
+<li>The upload stores the originals and queues the thumbnail work.</li>
+<li>The seller gets a response and can publish, if decision 2 is approved.</li>
+<li>A gray placeholder shows that thumbnails are processing.</li>
+<li>The worker makes the five sizes. They are expected to be visible in about 10s. This is an unmeasured estimate, and the batch size it applies to is not specified.</li>
+<li>If generation fails, the queued work can be retried. The original is already stored.</li>
+</ol>
+<p>This needs a worker, a queue and a processing indicator. Visibility now depends on the health of the queue and worker. A backlog or outage would leave published items showing placeholders.</p>
+</section>
+
+<section class="sec">
+<h2>Option 1 trades new infrastructure for a shorter wait</h2>
+<div class="table wide"><table>
+<thead><tr><th>Criterion</th><th>Do nothing</th><th>1. Queue (recommended)</th><th>2. Generate on first request, cache on CDN</th><th>3. Raise timeout to 120s</th></tr></thead>
+<tbody>
+<tr><th>Seller wait, 20 images</th><td>48s of processing, over the 30s limit</td><td>No thumbnail processing in the request. Response time unmeasured.</td><td>No generation at upload. Response time unmeasured.</td><td>48s</td></tr>
+<tr><th>Thumbnail visibility</th><td>Only if the upload succeeds</td><td>About 10s (estimate, unmeasured)</td><td>First viewer waits 2.4s</td><td>When the upload completes</td></tr>
+<tr><th>Main cost or risk</th><td>Upload failures continue (7% over the measured 30 days)</td><td>Worker, queue and indicator to build and run. Placeholders visible meanwhile.</td><td>Origin load spikes</td><td>Web threads stay tied up</td></tr>
+<tr><th>Benefit</th><td>No build work</td><td>Responsive upload and retries</td><td>Saves storage</td><td>Available immediately</td></tr>
+</tbody></table></div>
+<p>Option 3 can be applied immediately, but sellers would still wait 48s. Option 2 saves storage, but moves the delay to the first viewer.</p>
+</section>
+
+<section class="sec">
+<h2>Release behind a flag, and disable it to roll back</h2>
+<p>The flag is the rollback control. The rollout steps and success signals below are proposals. Their thresholds and owners are not yet set.</p>
+<ol>
+<li>Build the worker, queue and placeholder with the flag off.</li>
+<li>Test a 20-image upload, a forced worker failure and a retry.</li>
+<li>Enable the flag for a small share of uploads. Measure before widening.</li>
+</ol>
+<p><strong>Success signals:</strong> upload failure rate compared with the 7% baseline, upload response time, time until thumbnails are visible, queue age and jobs that fail after retries.</p>
+<p><strong>Rollback:</strong> disable the flag. New uploads return to synchronous generation, assuming the flag gates the whole new path. That also brings back the 30s timeout failure.</p>
+<p><strong>Check before release:</strong> disabling the flag must not strand jobs already queued. We propose that the worker keeps draining the queue after the flag is off. If the worker itself is at fault, those images need a way to be reprocessed.</p>
+</section>
+
+<section class="sec">
+<h2>Open items before release</h2>
+<div class="table wide"><table>
+<thead><tr><th>Unknown</th><th>What it could change</th></tr></thead>
+<tbody>
+<tr><td>Actual time until thumbnails are visible, including under load</td><td>Worker capacity, and whether publishing with placeholders is acceptable</td></tr>
+<tr><td>Retry limit and what the seller sees after the final failure</td><td>Placeholder design and whether an error or re-upload action is needed</td></tr>
+<tr><td>Who operates the queue and worker</td><td>Alerting and the manual work of handling failed jobs</td></tr>
+<tr><td>Rollback thresholds and who can disable the flag</td><td>Whether the rollout is ready to start</td></tr>
+</tbody></table></div>
+</section>

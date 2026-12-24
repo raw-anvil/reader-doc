@@ -1,0 +1,13 @@
+{
+  "model": "claude-sonnet-5-6",
+  "usd": 0.089838,
+  "output_sha256": "855743c189b56dbd4d5ccc69394e3694a014661bf489f9169a1822fe116788fb",
+  "checks": [
+    "",
+    "",
+    "",
+    "",
+    "The code matches and the opening has a summary, but the contents are empty: the Contents nav holds only an empty `<ol class=\"list\"></ol>`, and the document has no script or static links to fill it."
+  ],
+  "extra": ""
+}

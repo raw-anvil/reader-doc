@@ -1,0 +1,28 @@
+{
+  "name": "howto-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 8,
+    "outputTokens": 2405,
+    "cacheReadInputTokens": 35482,
+    "cacheCreationInputTokens": 11863,
+    "webSearchRequests": 0,
+    "costUSD": 0.0750662,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 643,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 11863,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.0750662,
+  "duration_ms": 18078,
+  "output_sha256": "99ea6e49c5de23e9b4c18293b6127a34bb42175956ecde33a0d51dcd350d8e5a",
+  "denials": 0,
+  "reads": []
+}

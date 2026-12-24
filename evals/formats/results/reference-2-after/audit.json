@@ -1,0 +1,13 @@
+{
+  "model": "claude-sonnet-5-6",
+  "usd": 0.027686000000000002,
+  "output_sha256": "d149496bdf4475d1f46dbc01a99bf603ca3c70a794d6f9573a49f58565382b34",
+  "checks": [
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "extra": "The closing section says the timeout no-retry rule \"is not part of the field list above\", but the `retries` row in the Fields table states it (\"Retry setting for failures, not timeouts\"), so the document contradicts itself."
+}

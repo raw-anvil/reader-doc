@@ -1,0 +1,28 @@
+{
+  "name": "deep-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 22,
+    "outputTokens": 18897,
+    "cacheReadInputTokens": 296087,
+    "cacheCreationInputTokens": 42405,
+    "webSearchRequests": 0,
+    "costUSD": 0.3882427,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 5087,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 42405,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.3882427,
+  "duration_ms": 117528,
+  "output_sha256": "855743c189b56dbd4d5ccc69394e3694a014661bf489f9169a1822fe116788fb",
+  "denials": 3,
+  "reads": []
+}

@@ -1,0 +1,13 @@
+{
+  "model": "claude-sonnet-5-6",
+  "usd": 0.09328800000000001,
+  "output_sha256": "d2e9989fa455516cdf300562c23b506bd7949c9bd367c821230fdda963521dc0",
+  "checks": [
+    "",
+    "",
+    "",
+    "",
+    "The contents panel is empty: its list (`<ol class=\"list\"></ol>`) has no entries or links, and the document has no script to fill it, so the first screen has a summary but no usable contents. The code matches the supplied excerpt."
+  ],
+  "extra": ""
+}

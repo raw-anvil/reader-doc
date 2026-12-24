@@ -1,0 +1,289 @@
+<header class="hero">
+<h1>Order 8801 is charged once because the retry asks the provider before paying</h1>
+<p class="lead">The server died after the provider approved tx 77, so the local record never learned of it. The 12:01:10 retry finds tx 77 and saves it without paying again. This protection has gaps: a pay call slower than 60 seconds, or two keys for one order, can still reach <code>pay</code> twice.</p>
+<lanes title="Order 8801, KRW 39,000, key a1f3: the 12:00:05 retry is refused and the 12:01:10 retry recovers tx 77">
+Time | Server | Local record | Provider
+12:00:00 | First request starts | RUNNING, stamped 12:00:00 | No payment
+12:00:01 | Calls pay | RUNNING | Approves tx 77
+12:00:02 | Dies before saving | Still RUNNING | Holds tx 77
+12:00:05 | Retry gets 409 | Still RUNNING | Not called
+12:01:10 | Retry takes over | DONE, tx 77 saved | Lookup finds tx 77
+</lanes>
+<ul class="gist">
+<li><b>The key stops overlapping retries</b>One record per key, and a RUNNING record stamped less than 60 seconds ago answers 409.</li>
+<li><b>The provider lookup stops a repeat charge after a crash</b>It works only if the provider already shows the first payment.</li>
+<li><b>The guarantee is conditional</b>The code shown sends no idempotency key to the provider and does not lock by order.</li>
+</ul>
+<p class="meta">Based on shop@3f9a2c1 (written 2026-12-24), source <code>pay/idem.py</code> lines 10–31, as supplied in the request. The repository was not opened and the code was not run. Outcomes are traced by reading the excerpt and its stated behavior.</p>
+</header>
+
+<section class="chapter" id="parts">
+<header><h2>Who takes part, and what does each one remember?</h2></header>
+<section class="sec" id="parts-roles">
+<h3>Four parts share the job</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Part</th><th>Does</th><th>Does not, as far as shown</th></tr></thead>
+<tbody>
+<tr><th>App</th><td>Makes one key per button press and retries with that key.</td><td>Share a key between two presses.</td></tr>
+<tr><th><code>charge</code></th><td>Decides whether to replay, refuse, recover or pay.</td><td>Catch errors or refresh its timestamp during a long call.</td></tr>
+<tr><th><code>idem_keys</code> (local table)</th><td>Keeps one record per unique <code>key</code>.</td><td>Keep <code>order_id</code> unique.</td></tr>
+<tr><th>Payment provider (<code>gateway</code>)</th><td>Looks up a payment by order and takes new payments.</td><td>Receive the app's key: <code>pay(order_id, amount)</code> has no key argument.</td></tr>
+</tbody>
+</table></div>
+</section>
+<section class="sec" id="parts-record">
+<h3>The local record holds the request's fingerprint, progress and answer</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Field</th><th>Meaning</th><th>Written by</th><th>Read for</th></tr></thead>
+<tbody>
+<tr><th><code>key</code></th><td>Identity of one button press. Unique.</td><td><code>insert_or_get</code></td><td>Finding the record.</td></tr>
+<tr><th><code>body_hash</code></th><td>Fingerprint (SHA-256) of <code>order_id:amount</code>, such as <code>8801:39000</code>.</td><td><code>insert_or_get</code></td><td>Rejecting a reused key with different values.</td></tr>
+<tr><th><code>status</code></th><td><code>RUNNING</code> means not finished locally. It does not say whether money moved. <code>DONE</code> means a result is saved.</td><td>Insert, then <code>finish</code></td><td>Choosing replay or recovery.</td></tr>
+<tr><th><code>updated_at</code></th><td>Time of the latest claim on the work. Setting it at insert is inferred. Takeover sets it to now.</td><td>Insert (inferred), <code>take_over</code></td><td>The 60-second gate and the takeover match.</td></tr>
+<tr><th><code>saved_result</code></th><td>Transaction ID and amount. Its value while RUNNING is not shown.</td><td><code>finish</code></td><td>Replaying a DONE request.</td></tr>
+</tbody>
+</table></div>
+<p><code>row.created</code> is a return flag from <code>insert_or_get</code>. It is true only for the caller that created the record.</p>
+</section>
+</section>
+
+<section class="chapter" id="code">
+<header><h2>What does the code do, in order?</h2></header>
+<section class="sec" id="code-excerpt">
+<h3>One function makes every decision</h3>
+<div class="code wide"><p>shop@3f9a2c1 · pay/idem.py, lines 10–31 as cited</p>
+<pre tabindex="0"><code>def charge(key: str, order_id: int, amount: int) -&gt; Result:
+    body_hash = sha256(f"{order_id}:{amount}")
+    row = IdemKey.insert_or_get(key, body_hash, status="RUNNING")
+    if not row.created:
+        if row.body_hash != body_hash:
+            raise KeyReused(422)
+        if row.status == "DONE":
+            return row.saved_result
+        if row.updated_at &gt; now() - timedelta(seconds=60):
+            raise InProgress(409)
+        if not row.take_over():
+            raise InProgress(409)
+    pg = gateway.find_by_order(order_id)
+    if pg is None:
+        pg = gateway.pay(order_id, amount)
+    result = Result(pg.tx_id, amount)
+    row.finish(status="DONE", saved_result=result)
+    return result</code></pre>
+<ol class="lines">
+<li><b>①</b><span><code>body_hash = …</code> fingerprints the order and amount.</span></li>
+<li><b>②</b><span><code>insert_or_get</code> creates the record or returns the existing one. The unique key lets only one caller create it.</span></li>
+<li><b>③</b><span><code>if not row.created</code> sends only repeat callers through the gates. The creator goes straight to the lookup.</span></li>
+<li><b>④</b><span><code>body_hash</code> mismatch raises 422, whatever the status or age.</span></li>
+<li><b>⑤</b><span><code>DONE</code> returns the saved answer without calling the provider.</span></li>
+<li><b>⑥</b><span>A timestamp later than now minus 60 seconds raises 409.</span></li>
+<li><b>⑦</b><span><code>take_over</code> succeeds only if the timestamp still matches what this caller read. Losers get 409.</span></li>
+<li><b>⑧</b><span><code>find_by_order</code> runs on every path that gets this far, including the very first request.</span></li>
+<li><b>⑨</b><span><code>pay</code> runs only when the lookup returns nothing.</span></li>
+<li><b>⑩</b><span><code>Result</code> takes the transaction ID from the provider but the amount from the current request.</span></li>
+<li><b>⑪</b><span><code>finish</code> saves <code>DONE</code> and the answer. A crash before it completes is assumed to leave RUNNING.</span></li>
+</ol></div>
+<p class="note">The cited range spans 22 lines and the supplied excerpt has 18. The difference is unexplained, so the notes above follow statement order instead of file line numbers. Check the file at that commit before citing single lines.</p>
+</section>
+</section>
+
+<section class="chapter" id="trace">
+<header><h2>How does order 8801 travel through a crash?</h2></header>
+<section class="sec" id="trace-first">
+<h3>The first request is approved but never records it</h3>
+<ol class="trace wide">
+<li><div><h4>12:00:00: claim key a1f3</h4><p>The insert succeeds, so <code>created</code> is true and the gates are skipped.</p></div><pre tabindex="0"><code>a1f3 | RUNNING
+updated_at 12:00:00
+hash of 8801:39000</code></pre></li>
+<li><div><h4>Look up order 8801</h4><p>Nothing exists yet.</p></div><pre tabindex="0"><code>find_by_order → None</code></pre></li>
+<li><div><h4>12:00:01: pay KRW 39,000</h4><p>The provider approves. Money has now moved.</p></div><pre tabindex="0"><code>pg.tx_id = 77</code></pre></li>
+<li><div><h4>12:00:02: the server dies</h4><p><code>finish</code> never completes. The record and the provider now disagree.</p></div><pre tabindex="0"><code>local: RUNNING
+provider: tx 77</code></pre></li>
+</ol>
+</section>
+<section class="sec" id="trace-early">
+<h3>The 12:00:05 retry is told to wait</h3>
+<p>The hash matches and the status is RUNNING. The cutoff is 12:00:05 minus 60 seconds, or 11:59:05. The stamp 12:00:00 is later, so the retry gets <code>InProgress(409)</code>.</p>
+<p>The code cannot tell a dead worker from a slow one. It waits either way. The record and its timestamp stay unchanged, assuming <code>insert_or_get</code> does not touch existing records.</p>
+</section>
+<section class="sec" id="trace-late">
+<h3>The 12:01:10 retry recovers tx 77</h3>
+<ol class="trace wide">
+<li><div><h4>Pass the age gate</h4><p>The cutoff is 12:00:10. The stamp 12:00:00 is not later.</p></div><pre tabindex="0"><code>stale → continue</code></pre></li>
+<li><div><h4>Take over</h4><p>The stamp still matches the value read.</p></div><pre tabindex="0"><code>updated_at 12:01:10</code></pre></li>
+<li><div><h4>Look up order 8801</h4><p>The provider shows the earlier approval, so <code>pay</code> is skipped.</p></div><pre tabindex="0"><code>find_by_order → tx 77</code></pre></li>
+<li><div><h4>Save and return</h4><p>Later retries replay this answer.</p></div><pre tabindex="0"><code>DONE
+Result(77, 39000)</code></pre></li>
+</ol>
+</section>
+</section>
+
+<section class="chapter" id="gates">
+<header><h2>What answer does a repeat request get?</h2></header>
+<section class="sec" id="gates-map">
+<h3>Three checks run before a retry may reach the provider</h3>
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 424" role="img" aria-label="A repeat request is rejected for different values, replayed if DONE, refused if the RUNNING stamp is under 60 seconds old or takeover fails, and otherwise looks up the order before paying">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="box" x="40" y="0" width="360" height="42" rx="8"/><text class="t m" x="220" y="26">Same key, same order and amount?</text>
+<path class="ln" d="M400 21H558" marker-end="url(#ah)"/><text class="s m" x="480" y="13">no</text>
+<rect class="box w" x="560" y="0" width="260" height="42" rx="8"/><text class="t m" x="690" y="26">422 KeyReused</text>
+<path class="ln" d="M220 42V88" marker-end="url(#ah)"/><text class="s" x="231" y="69">yes</text>
+<rect class="box" x="40" y="90" width="360" height="42" rx="8"/><text class="t m" x="220" y="116">Status is DONE?</text>
+<path class="ln" d="M400 111H558" marker-end="url(#ah)"/><text class="s m" x="480" y="103">yes</text>
+<rect class="box a" x="560" y="90" width="260" height="42" rx="8"/><text class="t m" x="690" y="116">Return saved result</text>
+<path class="ln" d="M220 132V178" marker-end="url(#ah)"/><text class="s" x="231" y="159">no, RUNNING</text>
+<rect class="box" x="40" y="180" width="360" height="42" rx="8"/><text class="t m" x="220" y="206">Stamp under 60 s old, or takeover lost?</text>
+<path class="ln" d="M400 201H558" marker-end="url(#ah)"/><text class="s m" x="480" y="193">yes</text>
+<rect class="box b" x="560" y="180" width="260" height="42" rx="8"/><text class="t m" x="690" y="206">409 InProgress</text>
+<path class="ln" d="M220 222V268" marker-end="url(#ah)"/><text class="s" x="231" y="249">no, takeover won</text>
+<rect class="box" x="40" y="270" width="360" height="42" rx="8"/><text class="t m" x="220" y="296">Provider has a payment for the order?</text>
+<path class="ln a" d="M400 291H558" marker-end="url(#ah)"/><text class="s m" x="480" y="283">yes</text>
+<rect class="box a" x="560" y="270" width="260" height="42" rx="8"/><text class="t m" x="690" y="296">Save it, do not pay</text>
+<path class="ln" d="M220 312V368" marker-end="url(#ah)"/><text class="s" x="231" y="344">no</text>
+<rect class="box b" x="40" y="370" width="360" height="42" rx="8"/><text class="t m" x="220" y="396">Pay, then save DONE</text>
+</svg></div><figcaption>A first request skips the top three checks and starts at the provider lookup.</figcaption></figure>
+</section>
+<section class="sec" id="gates-boundary">
+<h3>The wait ends at exactly 60 seconds</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Retry time</th><th>Age of 12:00:00 stamp</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><th>12:00:59.999</th><td>59.999 s</td><td>409</td></tr>
+<tr><th>12:01:00.000</th><td>60 s</td><td>May take over, because the test is strictly “later than”.</td></tr>
+<tr><th>12:01:10</th><td>70 s</td><td>May take over.</td></tr>
+</tbody>
+</table></div>
+<p>The millisecond values are illustrative. The real edge depends on timestamp precision and on which clock sets <code>updated_at</code> and <code>now()</code>. Clock differences between servers would shorten or lengthen the window.</p>
+</section>
+<section class="sec" id="gates-race">
+<h3>Simultaneous retries with one key have one winner</h3>
+<dl class="facets wide">
+<div><dt>Two first requests</dt><dd>The unique key lets one create the record. The other sees a fresh RUNNING record and gets 409.</dd></div>
+<div><dt>Two late retries</dt><dd>Both may read stamp 12:00:00. Only one <code>take_over</code> still matches it. The other gets 409. This relies on the match and update being one atomic operation.</dd></div>
+<div><dt>Changed values</dt><dd>Key a1f3 with 8801 and 45,000 gets 422 while the record exists.</dd></div>
+<div><dt>After DONE</dt><dd>The same request gets <code>Result(77, 39000)</code> with no provider call.</dd></div>
+</dl>
+</section>
+<section class="sec" id="gates-expiry">
+<h3>After seven days the key is new, and the lookup is the only guard</h3>
+<p>An expired DONE record is gone. The same request creates a fresh record, finds tx 77 at the provider and saves it without paying.</p>
+<p>This needs the provider to keep and return the payment that long. Its retention period is unknown. It is also not stated whether the seven days start at creation or completion.</p>
+<p>Expiry is stated for DONE records only. No expiry or cleanup of RUNNING records is described.</p>
+</section>
+</section>
+
+<section class="chapter" id="failures">
+<header><h2>What is left behind when something fails?</h2></header>
+<section class="sec" id="failures-points">
+<h3>A retry after 60 seconds can recover, if the provider's answer is current</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Failure point</th><th>Left behind</th><th>Next retry after the wait</th></tr></thead>
+<tbody>
+<tr><th>Crash after insert, before <code>pay</code></th><td>RUNNING, no payment</td><td>Lookup finds nothing and pays once.</td></tr>
+<tr><th>Crash after approval (the 8801 case)</th><td>RUNNING, tx 77</td><td>Lookup finds tx 77.</td></tr>
+<tr><th>Lookup times out</th><td>RUNNING. Payment state is whatever it was before.</td><td>Looks up again.</td></tr>
+<tr><th><code>pay</code> times out or loses the response</th><td>Expected to stay RUNNING, since the excerpt catches nothing. Provider outcome unknown.</td><td>Finds the payment if visible. Otherwise calls <code>pay</code> again.</td></tr>
+<tr><th>Saving DONE fails</th><td>RUNNING, payment exists</td><td>Lookup finds it.</td></tr>
+<tr><th>Response lost after DONE</th><td>DONE, saved result</td><td>Replays the result. No 60-second wait is needed.</td></tr>
+</tbody>
+</table></div>
+</section>
+<section class="sec" id="failures-timeout">
+<h3>A lookup timeout during recovery starts another 60-second wait</h3>
+<p>Suppose the 12:01:10 retry takes over and its lookup times out. This variation is hypothetical. The record stays RUNNING with stamp 12:01:10.</p>
+<p>A retry before 12:02:10 gets 409. A retry at or after 12:02:10 may take over and look up again. The timeout itself reaches the caller.</p>
+</section>
+<section class="sec" id="failures-silent">
+<h3>Recovery needs someone to send the request again</h3>
+<p>Nothing in the excerpt wakes up a stuck record. If the app stops retrying after 12:00:05, tx 77 stays approved while the record stays RUNNING.</p>
+<p>Whether a webhook, reconciliation job or support process covers this is unknown. To detect it, compare old RUNNING records with provider payments. The record as described holds only a hash of the order, so mapping it back to order 8801 needs another source, such as logs.</p>
+</section>
+</section>
+
+<section class="chapter" id="gaps">
+<header><h2>Where can protection still fail?</h2></header>
+<section class="sec" id="gaps-slow">
+<h3>A pay call slower than 60 seconds can be sent twice</h3>
+<p>This is a hypothetical variation in which the first server is alive but slow.</p>
+<lanes title="Hypothetical: the first pay call is still pending when a retry takes over">
+Time | First request | Retry, same key
+12:00:00 | Calls pay | Not started
+12:01:10 | Still waiting | Takes over, lookup finds nothing
+12:01:10 onward | May be approved | Calls pay, may also be approved
+</lanes>
+<p>The timestamp is not refreshed during the call, so slow work looks abandoned. A second charge happens if the provider accepts both calls for order 8801. The same risk exists if an approval is not yet visible to <code>find_by_order</code>.</p>
+<p><b>To verify:</b> the longest possible duration of <code>pay</code>, how quickly a payment becomes searchable and whether the provider rejects a second payment for one order.</p>
+</section>
+<section class="sec" id="gaps-keys">
+<h3>Two button presses are not protected from each other while both are in flight</h3>
+<p>Two presses create two keys, such as a1f3 and a hypothetical b2c4. Each gets its own record. Both can look up order 8801 before either payment exists, and both can call <code>pay</code>.</p>
+<p>If the second press comes after tx 77 is visible, its lookup finds tx 77 and no new charge is made. The difference is timing. Disabling the button in the app would not by itself cover two devices or screens.</p>
+</section>
+<section class="sec" id="gaps-amount">
+<h3>A lookup by order can report the wrong amount</h3>
+<p>After tx 77 for KRW 39,000, suppose a new key asks for order 8801 at KRW 45,000. The lookup returns tx 77, <code>pay</code> is skipped, and the answer is <code>Result(77, 45000)</code>. The record says 45,000 although tx 77 was 39,000.</p>
+<p>The 422 check does not help, because it compares requests under one key. The same happens with key a1f3 after its record expires.</p>
+</section>
+<section class="sec" id="gaps-unknown">
+<h3>Some safety depends on behavior the excerpt does not show</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Open question</th><th>Why it matters</th></tr></thead>
+<tbody>
+<tr><th>Can <code>find_by_order</code> return a declined, cancelled or refunded payment?</th><td>The code would save it as DONE. A legitimate new payment for the order would also be skipped.</td></tr>
+<tr><th>Does <code>pay</code> raise on decline?</th><td>If it returns an object instead, a decline is saved as DONE.</td></tr>
+<tr><th>Does <code>finish</code> check that its caller still owns the record?</th><td>Without a check, a slow first worker can overwrite the retry's saved transaction ID. After a double charge, one ID would be lost locally.</td></tr>
+<tr><th>Is the insert committed before <code>pay</code>?</th><td>If it can roll back on a crash, the record disappears and the 60-second history is lost.</td></tr>
+<tr><th>Does the app keep the key across its own restart?</th><td>A new key makes the retry an unrelated request locally.</td></tr>
+<tr><th>Is the caller allowed to use this order and amount?</th><td>Idempotency does not authorize a payment. Any validation outside this function is not shown.</td></tr>
+</tbody>
+</table></div>
+</section>
+</section>
+
+<section class="chapter" id="lookup">
+<header><h2>How can I predict or test a case?</h2></header>
+<section class="sec" id="lookup-scenarios">
+<h3>Use this table as expected results for tests</h3>
+<p>These are predictions from reading the code. No test was run.</p>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Scenario for order 8801</th><th>Expected answer</th><th>Calls to <code>pay</code> in total</th></tr></thead>
+<tbody>
+<tr><th>Normal first request</th><td>tx 77, 39,000</td><td>1</td></tr>
+<tr><th>Crash after approval, retry at 12:00:05</th><td>409</td><td>1</td></tr>
+<tr><th>Then retry at 12:01:10</th><td>tx 77, 39,000</td><td>1</td></tr>
+<tr><th>Same key after DONE</th><td>Saved tx 77</td><td>1</td></tr>
+<tr><th>Same key, amount 45,000, record present</th><td>422</td><td>1</td></tr>
+<tr><th>Same request after expiry</th><td>tx 77, if provider still returns it</td><td>1</td></tr>
+<tr><th>New key, amount 45,000, after tx 77</th><td>tx 77 labelled 45,000 (wrong)</td><td>1</td></tr>
+<tr><th>Retry takes over while first <code>pay</code> is pending</th><td>Depends on provider</td><td>2</td></tr>
+<tr><th>Two keys, both look up before either pays</th><td>Depends on provider</td><td>2</td></tr>
+</tbody>
+</table></div>
+<p>To test these, use a controllable clock and a fake provider that can delay approval, hide a new payment from lookup and time out. Count calls to <code>pay</code> and successful charges separately.</p>
+</section>
+</section>
+
+<section class="chapter" id="reference">
+<header><h2>What is the complete inventory?</h2></header>
+<section class="sec" id="reference-all">
+<h3>One entry point, two stores, three record calls and two provider calls</h3>
+<div class="facets wide">
+<div><dt>Entry point</dt><dd><code>charge(key, order_id, amount)</code>. The API route that calls it is not shown.</dd></div>
+<div><dt>Stores</dt><dd><code>idem_keys</code> locally and the provider's payment records.</dd></div>
+<div><dt>Record calls</dt><dd><code>IdemKey.insert_or_get</code>, <code>row.take_over</code>, <code>row.finish</code>.</dd></div>
+<div><dt>Provider calls</dt><dd><code>gateway.find_by_order</code>, <code>gateway.pay</code>.</dd></div>
+<div><dt>Statuses</dt><dd><code>RUNNING</code>, <code>DONE</code>. No failed status appears.</dd></div>
+<div><dt>Errors</dt><dd><code>KeyReused(422)</code>; <code>InProgress(409)</code> from two places; lookup timeouts pass through.</dd></div>
+<div><dt>Constants</dt><dd>60-second takeover age. Seven-day DONE expiry, implemented outside the excerpt.</dd></div>
+</div>
+</section>
+<section class="sec" id="reference-reading">
+<h3>Read the source in execution order</h3>
+<ol>
+<li><code>pay/idem.py:10–31@3f9a2c1</code>: the gates and provider calls.</li>
+<li>The <code>IdemKey</code> implementation (location unknown): transaction boundaries, timestamps, takeover condition, finish condition and expiry.</li>
+<li>The <code>gateway</code> implementation (location unknown): timeouts, lookup statuses, visibility delay and duplicate-order handling.</li>
+<li>The app's retry code (location unknown): key storage, retry delay and when it gives up.</li>
+</ol>
+</section>
+</section>

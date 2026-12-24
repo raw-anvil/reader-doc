@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Move thumbnail generation out of the upload request</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--fg:#17202b;--fg2:#465364;--line:#dfe4ea;--a:#0b6e5f;--a-soft:#e0f2ee;--warn:#b3261e;--warn-soft:#fdeceb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12161b;--fg:#edf1f5;--fg2:#b6c0cc;--line:#303944;--a:#5fcdb8;--a-soft:#153832;--warn:#ff9c94;--warn-soft:#431f1d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:920px;margin:0 auto;padding:40px 20px 96px}
+h1{font-size:clamp(28px,3.6vw,38px);line-height:1.25;margin:0 0 16px}
+h2{font-size:24px;line-height:1.3;margin:48px 0 14px}
+.lead{font-size:18px;color:var(--fg2)}
+.ask{border:2px solid var(--a);border-radius:10px;padding:4px 20px}
+li{margin-bottom:6px}
+figure{margin:24px 0 0}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+svg{display:block;width:100%;height:auto;min-width:720px}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg)}
+svg .t{font-weight:700}svg .m{text-anchor:middle}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg .head{fill:var(--fg2)}
+figcaption{font-size:14px;color:var(--fg2);margin-top:8px}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px;line-height:1.55}
+th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}
+thead th{border-bottom:2px solid var(--fg)}
+td{color:var(--fg2)}
+</style>
+</head>
+<body>
+<main>
+<h1>Move thumbnail generation out of the upload request</h1>
+<p class="lead">Upload builds five thumbnail sizes before it responds, at 2.4 s per image. Twenty images take 48 s, past the 30 s limit. This failed 7% of uploads over 30 days.</p>
+<div class="ask">
+<p><strong>Lead approval requested</strong> (decision deadline: not set)</p>
+<ol>
+<li><strong>Adopt Option 1, store originals and queue the thumbnails?</strong> Recommended: yes, for a responsive upload and retryable work.</li>
+<li><strong>Publish while thumbnails are processing?</strong> Recommended: yes, with a gray placeholder, so publishing does not wait for the queue.</li>
+<li><strong>Keep the 12 million existing images unchanged?</strong> Recommended: yes. The failure is in new uploads, so this change needs no backfill.</li>
+</ol>
+</div>
+
+<figure>
+<div class="fig" tabindex="0"><svg viewBox="-1 -1 842 162" role="img" aria-label="Today a 20-image upload builds thumbnails for 48 seconds and fails at the 30 second limit. With Option 1 it stores originals, queues work and responds, and a worker builds thumbnails in about 10 seconds, estimated.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="t" x="0" y="37">Today</text>
+<rect class="box" x="90" y="0" width="220" height="64" rx="8"/><text class="m" x="200" y="37">Receive 20 images</text>
+<path class="ln" d="M310 32H354" marker-end="url(#ah)"/>
+<rect class="box" x="355" y="0" width="220" height="64" rx="8"/><text class="m" x="465" y="28">Build thumbnails</text><text class="m" x="465" y="50">in the request: 48 s</text>
+<path class="ln" d="M575 32H619" marker-end="url(#ah)"/>
+<rect class="box w" x="620" y="0" width="220" height="64" rx="8"/><text class="t m" x="730" y="28">✕ Upload fails</text><text class="m" x="730" y="50">at the 30 s limit</text>
+<text class="t" x="0" y="133">Option 1</text>
+<rect class="box a" x="90" y="96" width="220" height="64" rx="8"/><text class="m" x="200" y="124">Store originals,</text><text class="m" x="200" y="146">queue the work</text>
+<path class="ln" d="M310 128H354" marker-end="url(#ah)"/>
+<rect class="box a" x="355" y="96" width="220" height="64" rx="8"/><text class="m" x="465" y="124">Respond and show</text><text class="m" x="465" y="146">gray placeholders</text>
+<path class="ln" d="M575 128H619" marker-end="url(#ah)"/>
+<rect class="box a" x="620" y="96" width="220" height="64" rx="8"/><text class="m" x="730" y="124">Worker: visible in</text><text class="m" x="730" y="146">about 10 s (estimate)</text>
+</svg></div>
+<figcaption>The 10 s visibility figure is expected, not measured.</figcaption>
+</figure>
+
+<h2>Option 1 trades new infrastructure for a responsive upload</h2>
+<div class="table" tabindex="0"><table>
+<thead><tr><th>Criterion</th><th>1. Queue (recommended)</th><th>2. On first request, CDN cache</th><th>3. Timeout to 120 s</th><th>Do nothing</th></tr></thead>
+<tbody>
+<tr><th>Seller's upload wait</th><td>No thumbnail wait; storing originals still takes time</td><td>No thumbnail wait, assuming upload only stores originals</td><td>48 s for 20 images</td><td>Fails at the 30 s limit for 20 images</td></tr>
+<tr><th>When thumbnails appear</th><td>About 10 s (estimate, unmeasured)</td><td>First viewer waits 2.4 s</td><td>When upload completes</td><td>Only if upload succeeds</td></tr>
+<tr><th>Main cost or risk</th><td>Worker, queue and processing indicator to build and run</td><td>Origin load spikes</td><td>Web threads stay tied up</td><td>Uploads keep failing (7% over 30 days)</td></tr>
+<tr><th>Advantage</th><td>Work can be retried outside the request</td><td>Saves storage</td><td>Can be done immediately</td><td>No work</td></tr>
+</tbody></table></div>
+<p><strong>The main downside of Option 1</strong> is that we take on a queue and a worker. Placeholders can also be visible to viewers, for longer if the queue backs up.</p>
+<p><strong>Option 3 is immediate</strong>, but it keeps the long wait. At 2.4 s per image, 120 s covers at most 50 images, fewer with any other request time.</p>
+
+<h2>A 20-image upload no longer waits 48 s for thumbnails</h2>
+<ol>
+<li>The upload request stores the 20 originals.</li>
+<li>It queues the thumbnail work and responds.</li>
+<li>The listing can be published. Unfinished thumbnails show a gray placeholder.</li>
+<li>The worker builds five sizes per image and the thumbnails replace the placeholders.</li>
+<li>If a job fails, it can be retried from the stored original.</li>
+</ol>
+<p><strong>The 10 s estimate needs parallel processing.</strong> The work totals 48 s. If 10 s means all 20 images, at least five must be processed at once, even with no queue delay.</p>
+
+<h2>Release behind a flag and disable it to roll back</h2>
+<p>Flag rollback is part of the plan. The other steps and signals here are proposals.</p>
+<ol>
+<li>Deploy the queue, worker and placeholder with the flag off.</li>
+<li>Enable the flag for a small share of uploads. Measure upload failures, time to visible thumbnail, queue age and failed jobs.</li>
+<li>Expand once the lead accepts those results.</li>
+</ol>
+<p><strong>Rollback:</strong> disable the flag. New uploads return to synchronous generation, so the 30 s failures return too. Keep the worker running until queued jobs finish, so published listings do not keep gray placeholders.</p>
+<p><strong>Success signals:</strong> upload failures fall from the 7% baseline, and measured time to visibility is close to 10 s. Exact targets and rollback triggers are not set.</p>
+<p><strong>New operating work:</strong> someone must monitor the queue and handle jobs that exhaust retries. No owner is assigned.</p>
+
+<h2>Open items to settle before full rollout</h2>
+<div class="table" tabindex="0"><table>
+<thead><tr><th>Unknown</th><th>What it could change</th></tr></thead>
+<tbody>
+<tr><td>Actual time to visibility under peak load</td><td>Worker capacity, and whether publishing with placeholders stays acceptable</td></tr>
+<tr><td>Retry limit and what the seller sees after the last failure</td><td>Processing indicator design and support work</td></tr>
+<tr><td>Share of the 7% caused by the 30 s limit</td><td>How far failures should fall</td></tr>
+<tr><td>Queue and worker cost, build effort, delivery date</td><td>Whether to use Option 3 as a temporary measure</td></tr>
+<tr><td>Operating owner, rollout share and rollback thresholds</td><td>When the flag can be expanded</td></tr>
+</tbody></table></div>
+</main>
+</body>
+</html>

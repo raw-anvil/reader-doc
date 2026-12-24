@@ -1,0 +1,68 @@
+<header class="hero">
+<h1>Move thumbnail generation out of the upload request</h1>
+<p class="lead">Upload builds five thumbnail sizes before it responds, at 2.4 s per image. Twenty images take 48 s, past the 30 s limit. This failed 7% of uploads over 30 days.</p>
+<div class="ask">
+<p><strong>Lead approval requested</strong> (decision deadline: not set)</p>
+<ol>
+<li><strong>Adopt Option 1, store originals and queue the thumbnails?</strong> Recommended: yes, for a responsive upload and retryable work.</li>
+<li><strong>Publish while thumbnails are processing?</strong> Recommended: yes, with a gray placeholder, so publishing does not wait for the queue.</li>
+<li><strong>Keep the 12 million existing images unchanged?</strong> Recommended: yes. The failure is in new uploads, so this change needs no backfill.</li>
+</ol>
+</div>
+<lanes title="Today the seller waits for every thumbnail. With Option 1 the upload responds once originals are stored and work is queued.">
+Today (20 images) | Upload originals | Build all thumbnails: 48 s | Over 30 s limit: fails
+Option 1 | Store originals, queue work | Respond; show placeholders | Worker builds; visible in about 10 s (estimate)
+</lanes>
+</header>
+
+<section class="sec">
+<h2>Option 1 trades new infrastructure for a responsive upload</h2>
+<div class="table wide"><table>
+<thead><tr><th>Criterion</th><th>1. Queue (recommended)</th><th>2. On first request, CDN cache</th><th>3. Timeout to 120 s</th><th>Do nothing</th></tr></thead>
+<tbody>
+<tr><th>Seller's upload wait</th><td>No thumbnail wait; storing originals still takes time</td><td>No thumbnail wait, assuming upload only stores originals</td><td>48 s for 20 images</td><td>Fails at the 30 s limit for 20 images</td></tr>
+<tr><th>When thumbnails appear</th><td>About 10 s (estimate, unmeasured)</td><td>First viewer waits 2.4 s</td><td>When upload completes</td><td>Only if upload succeeds</td></tr>
+<tr><th>Main cost or risk</th><td>Worker, queue and processing indicator to build and run</td><td>Origin load spikes</td><td>Web threads stay tied up</td><td>Uploads keep failing (7% over 30 days)</td></tr>
+<tr><th>Advantage</th><td>Work can be retried outside the request</td><td>Saves storage</td><td>Can be done immediately</td><td>No work</td></tr>
+</tbody></table></div>
+<p><strong>The main downside of Option 1</strong> is that we take on a queue and a worker. Placeholders can also be visible to viewers, for longer if the queue backs up.</p>
+<p><strong>Option 3 is immediate</strong>, but it keeps the long wait. At 2.4 s per image, 120 s covers at most 50 images, fewer with any other request time.</p>
+</section>
+
+<section class="sec">
+<h2>A 20-image upload no longer waits 48 s for thumbnails</h2>
+<ol>
+<li>The upload request stores the 20 originals.</li>
+<li>It queues the thumbnail work and responds.</li>
+<li>The listing can be published. Unfinished thumbnails show a gray placeholder.</li>
+<li>The worker builds five sizes per image and the thumbnails replace the placeholders.</li>
+<li>If a job fails, it can be retried from the stored original.</li>
+</ol>
+<p><strong>The 10 s estimate needs parallel processing.</strong> The work totals 48 s. If 10 s means all 20 images, at least five must be processed at once, even with no queue delay.</p>
+</section>
+
+<section class="sec">
+<h2>Release behind a flag and disable it to roll back</h2>
+<p>Flag rollback is part of the plan. The other steps and signals here are proposals.</p>
+<ol>
+<li>Deploy the queue, worker and placeholder with the flag off.</li>
+<li>Enable the flag for a small share of uploads. Measure upload failures, time to visible thumbnail, queue age and failed jobs.</li>
+<li>Expand once the lead accepts those results.</li>
+</ol>
+<p><strong>Rollback:</strong> disable the flag. New uploads return to synchronous generation, so the 30 s failures return too. Keep the worker running until queued jobs finish, so published listings do not keep gray placeholders.</p>
+<p><strong>Success signals:</strong> upload failures fall from the 7% baseline, and measured time to visibility is close to 10 s. Exact targets and rollback triggers are not set.</p>
+<p><strong>New operating work:</strong> someone must monitor the queue and handle jobs that exhaust retries. No owner is assigned.</p>
+</section>
+
+<section class="sec">
+<h2>Open items to settle before full rollout</h2>
+<div class="table wide"><table>
+<thead><tr><th>Unknown</th><th>What it could change</th></tr></thead>
+<tbody>
+<tr><td>Actual time to visibility under peak load</td><td>Worker capacity, and whether publishing with placeholders stays acceptable</td></tr>
+<tr><td>Retry limit and what the seller sees after the last failure</td><td>Processing indicator design and support work</td></tr>
+<tr><td>Share of the 7% caused by the 30 s limit</td><td>How far failures should fall</td></tr>
+<tr><td>Queue and worker cost, build effort, delivery date</td><td>Whether to use Option 3 as a temporary measure</td></tr>
+<tr><td>Operating owner, rollout share and rollback thresholds</td><td>When the flag can be expanded</td></tr>
+</tbody></table></div>
+</section>

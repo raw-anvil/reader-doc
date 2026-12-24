@@ -1,0 +1,60 @@
+<header class="hero"><h1>Move thumbnail generation to a background queue</h1>
+<p class="lead">Upload creates five sizes while the seller waits, at 2.4s per image. A 20-image upload takes 48s, past the 30s limit. This failed 7% of uploads over 30 days.</p>
+<div class="ask">
+<p><strong>For lead approval. Decision deadline: not set.</strong></p>
+<ol>
+<li><strong>Adopt Option 1, the background queue?</strong> Recommended: yes. Sellers no longer wait for thumbnails, and failed jobs can be retried.</li>
+<li><strong>Publish while thumbnails are processing?</strong> Recommended: yes, with a gray placeholder. Publishing then does not wait for the worker.</li>
+<li><strong>Keep the 12 million existing images unchanged?</strong> Recommended: yes. The change then covers new uploads without a migration.</li>
+</ol></div>
+<lanes title="A 20-image upload, today and with Option 1">
+Today | Upload 20 images → | Make thumbnails: 48s → | Exceeds 30s limit
+Option 1: seller | Upload 20 images → | Store originals, queue jobs → | Response; gray placeholders
+Option 1: worker | Take queued job → | Make five sizes → | Thumbnails visible (~10s, unmeasured)
+</lanes>
+</header>
+
+<section class="sec"><h2>Option 1 moves the slow work out of the upload request</h2>
+<ol>
+<li>The upload stores the originals immediately.</li>
+<li>It queues the thumbnail work and returns without waiting for it.</li>
+<li>The listing can be published with a gray processing placeholder, if decision 2 is approved.</li>
+<li>A worker makes the five sizes. A failed job can be retried without another upload.</li>
+<li>Thumbnails replace the placeholders. The expected delay is about 10s.</li>
+</ol>
+<p>This needs three new pieces: a queue, a worker and a processing indicator. The queue and worker also need someone to operate them. No owner is named yet.</p>
+</section>
+
+<section class="sec"><h2>Option 1 trades new components for a shorter wait</h2>
+<div class="table wide"><table>
+<thead><tr><th>Criterion</th><th>Keep as is</th><th>1. Queue (recommended)</th><th>2. Generate on first request</th><th>3. 120s timeout</th></tr></thead>
+<tbody>
+<tr><th>Seller wait, 20 images</th><td>48s, over the limit</td><td>No thumbnail wait. Time to store originals is unmeasured.</td><td>No thumbnail generation at upload</td><td>48s</td></tr>
+<tr><th>Thumbnail availability</th><td>When upload succeeds</td><td>About 10s (estimate)</td><td>First viewer waits 2.4s; then cached on CDN</td><td>When upload finishes</td></tr>
+<tr><th>Main cost or risk</th><td>7% of uploads failed over 30 days</td><td>New worker, queue and indicator to build and run</td><td>Origin traffic spikes</td><td>Web threads stay occupied</td></tr>
+<tr><th>Other benefit</th><td>No work</td><td>Retries</td><td>Saves storage</td><td>Available immediately</td></tr>
+</tbody></table></div>
+<p><strong>Why not Option 2:</strong> it saves storage, but moves the 2.4s delay to the first viewer and risks origin spikes.</p>
+<p><strong>Why not Option 3:</strong> it can be applied immediately, but sellers still wait 48s and web threads stay tied up.</p>
+</section>
+
+<section class="sec"><h2>Rollback is disabling the flag</h2>
+<p>Put the queued path behind a flag. To roll back, disable it.</p>
+<ul>
+<li><strong>What returns:</strong> assuming the flag restores today's synchronous path, the 30s limit problem returns with it.</li>
+<li><strong>Jobs already queued:</strong> their handling is not yet defined. Proposed: keep the worker running until the queue is empty. If the worker itself is at fault, reprocess those jobs after a fix.</li>
+<li><strong>Rollout stages and rollback triggers:</strong> not yet decided.</li>
+<li><strong>Proposed success signals:</strong> upload failure rate against the 7% baseline, and measured time from upload to visible thumbnail against the 10s estimate. Targets are not set.</li>
+</ul>
+</section>
+
+<section class="sec"><h2>Open items to settle before release</h2>
+<div class="table wide"><table>
+<thead><tr><th>Unknown</th><th>Why it matters</th></tr></thead>
+<tbody>
+<tr><th>Actual time to visible thumbnails</th><td>The 10s figure is unmeasured. If it covers all 20 images, at 2.4s each the worker must process at least 5 images at once (48s ÷ 10s, rounded up). This sets worker capacity.</td></tr>
+<tr><th>Time to store 20 originals</th><td>The new upload request must finish within 30s.</td></tr>
+<tr><th>What sellers and buyers see if retries run out</th><td>A gray placeholder could otherwise stay on a published listing indefinitely.</td></tr>
+<tr><th>Owner of the queue and worker</th><td>Someone must watch the backlog and failed jobs.</td></tr>
+</tbody></table></div>
+</section>

@@ -1,0 +1,30 @@
+{
+  "name": "explain-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 22,
+    "outputTokens": 10784,
+    "cacheReadInputTokens": 214359,
+    "cacheCreationInputTokens": 32796,
+    "webSearchRequests": 0,
+    "costUSD": 0.2605039,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 2184,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 32796,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.2605039,
+  "duration_ms": 67376,
+  "output_sha256": "5497393f377be84c833a130305dc5568cf19881439f2ba3f84eee1cd6ea2a6c5",
+  "denials": 4,
+  "reads": [
+    "page.html"
+  ]
+}

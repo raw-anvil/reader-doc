@@ -79,6 +79,20 @@ In a separate run, both versions invoked reader-doc on the same six tasks (two p
 
 Both versions passed 60/60 source checks and showed a figure on all six first screens. Layout errors affected one previous report and zero compact reports. The original relationship rules matched fewer phrasings (23/24 → 19/24). [Inspect the misses, screenshots, raw reports and reproduction steps](evals/cost/README.md). These results cover only the two incident prompts.
 
+### How about the other eight types?
+
+We ran the same eight prompts twice per revision and kept the original 32 documents. The first pass saved **11.8%** in average generation cost. After eight follow-up runs on four revised types, the combined estimate was **32.8%**. HTML can reuse the page template locally. Standard Markdown requests can skip additional outline reads.
+
+| Per document or sample | Previous | First pass | With targeted revisions |
+|---|---:|---:|---:|
+| Generation USD | $0.2680 | $0.2363 | $0.1802 |
+| Tokens including cache reads | 183,324 | 180,945 | 145,119 |
+| Output tokens | 13,809 | 11,715 | 8,000 |
+| Source expectations passed in text review | 77/80 | 79/80 | 78/80 |
+| HTML pages free of layout errors | 4/8 | 7/8 | 8/8 |
+
+These are development results from known prompts. The revised column combines multiple revisions. [See all eight types, screenshots, raw outputs and two disputed contents checks](evals/formats/README.md).
+
 ## Install
 
 On macOS or Linux, run these commands, then open a new session.

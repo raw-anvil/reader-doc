@@ -1,0 +1,17 @@
+{
+  "output_sha256": "0413d9b112f32e96f0e70a37b71605b06cdee6839e5ca9b7211ea4215c40d149",
+  "replay": false,
+  "first": true,
+  "errors": {
+    "light": [
+      "Column too narrow (41px): Priority"
+    ],
+    "dark": [
+      "Column too narrow (41px): Priority"
+    ],
+    "phone": [
+      "Column too narrow (33px): Priority"
+    ]
+  },
+  "warnings": {}
+}
