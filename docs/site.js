@@ -7,7 +7,7 @@ const titles = {
   fastapi: ['FastAPI', 'Which fields survive JSON encoding?'],
   axios: ['Axios', 'Can a stale interceptor ID remove a new handler?']
 };
-let data, active, expanded, mode='revision';
+let data, active, expanded;
 Array.from($('mobile').children).forEach((button,i) => {
   button.onclick=()=>{
     for(const b of $('mobile').children) b.setAttribute('aria-pressed', b===button);
@@ -33,16 +33,31 @@ $('copy').onclick = async () => {
 $('install').onclick = () => show('Install for Claude Code and Codex',
   'git clone https://github.com/raw-anvil/reader-doc.git\ncd reader-doc\nsh install.sh both');
 $('prompt').onclick = () => show('Shared prompt', data[active].prompt);
+function route(project, kind, mode) {
+  return project + '/' + kind + (mode === 'plain' ? '/plain' : '');
+}
+function selectComparison(project, kind, mode) {
+  const hash = '#' + route(project, kind, mode);
+  if (location.hash === hash) return;
+  history.pushState(null, '', hash);
+  navigate();
+}
 function navigate() {
-  let [project, kind] = location.hash.slice(1).split('/');
+  if (active && ['#community','#benchmark'].includes(location.hash)) return;
+  let [project, kind, baseline] = location.hash.slice(1).split('/');
   if (!Object.hasOwn(titles,project)) project='react';
   if (kind !== 'deep') kind='explain';
+  const mode = baseline === 'plain' ? 'plain' : 'revision';
+  const url = new URL(location.pathname,location.origin);
+  url.hash = route(project,kind,mode);
+  $('share-link').disabled = false;
+  $('share-link').onclick = () => show('Share this comparison',url.href);
   active = project + '-' + kind;
   expanded = null;
   const pair=data[active];
   for (const button of document.querySelectorAll('[data-mode]')) {
     button.setAttribute('aria-pressed',button.dataset.mode===mode);
-    button.onclick = () => { mode=button.dataset.mode; navigate(); };
+    button.onclick = () => selectComparison(project,kind,button.dataset.mode);
   }
   const previous = mode==='revision';
   const {closed,full} = pair.after;
@@ -52,11 +67,11 @@ function navigate() {
     (closed.folds ? 'Open any disclosure triangle to inspect the evidence.' : 'All evidence is visible.');
   for (const button of $('projects').children) {
     button.setAttribute('aria-pressed', button.dataset.key===project);
-    button.onclick = () => location.hash = button.dataset.key + '/' + kind;
+    button.onclick = () => selectComparison(button.dataset.key,kind,mode);
   }
   for (const button of $('kinds').children) {
     button.setAttribute('aria-pressed', button.dataset.kind===kind);
-    button.onclick = () => location.hash = project + '/' + button.dataset.kind;
+    button.onclick = () => selectComparison(project,button.dataset.kind,mode);
   }
   $('topic').textContent=titles[project][1];
   $('source').href=pair.source;
