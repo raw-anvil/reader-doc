@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Print complete evidence](evals/expanded/README.md#printed-evidence) in newly assembled pages. Long code lines wrap in print and named accordions return to their prior selection after preview.
+
 - Align [team timing](evals/human/README.md#interpret-local-results) with the public duration limits. See exclusion counts and expand the previous medians for comparison. Accuracy and saved files are unchanged.
 
 - Add [project-local installation](README.md#manual-installation) with `sh install.sh both --project DIRECTORY`. Unexpected arguments now fail before writing links. In temporary homes, the old command ignored the extra arguments and created three personal links. The new command created all three in the requested project and none in the home directory.
