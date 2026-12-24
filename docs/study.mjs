@@ -1,5 +1,5 @@
 import {contribute,refresh} from './community.mjs';
-import {plan, invitationSlots, arms, score, validate, summarize, balanced} from './metrics.mjs';
+import {plan, invitationSlots, arms, score, validate, summarize, timingStatus, balanced} from './metrics.mjs';
 
 const $ = id => document.getElementById(id);
 const names = {react:'React', spring:'Spring', kafka:'Kafka', fastapi:'FastAPI', axios:'Axios'};
@@ -112,7 +112,7 @@ $('quiz').onsubmit = event => {
 };
 
 function comparison(records, personal) {
-  const stats = summarize(records);
+  const stats = summarize(records, personal);
   const box = el('div','','report');
   const kind = types[records[0].kind];
   box.append(el('h2', personal ? kind + ' · 2 rounds' : kind + ' · ' + stats.count + ' sessions'));
@@ -135,9 +135,30 @@ function comparison(records, personal) {
   const difference = stats.delta === null ? 'Time comparison unavailable' :
     (personal ? 'Elapsed difference ' : 'Median paired difference ') + signed(stats.delta/1000) + ' s';
   box.append(el('strong', 'With minus without · ' + signed(stats.points) + ' percentage points · ' + difference));
-  box.append(el('p',stats.timed + ' of ' + stats.count + ' sessions included in timing. Lower times are faster. A hidden tab excludes both times, while both scores still count.', 'note'));
+  if (personal) {
+    const message = {
+      eligible:'Both rounds qualify for timing comparisons.',
+      interrupted:'An interruption excludes both times from comparisons.',
+      duration:'Your elapsed difference is for personal reference only. One or both rounds fell outside the 5-second to 1-hour range.'
+    };
+    box.append(el('p',message[timingStatus(records[0])]+' Both scores count. Lower times are faster.', 'note'));
+  }
   if (!personal) {
-    const timed = records.filter(s => !s.rounds.some(r => r.interrupted));
+    const timed = records.filter(s => timingStatus(s) === 'eligible');
+    const interrupted = records.filter(s => timingStatus(s) === 'interrupted').length;
+    const outside = records.length - timed.length - interrupted;
+    box.append(el('p',stats.timed + ' of ' + stats.count + ' sessions included in timing. ' +
+      interrupted + ' interrupted · ' + outside + ' outside the duration range. ' +
+      'Each round must take 5 seconds to 1 hour. All scores count.', 'note'));
+    if (outside) {
+      const all = summarize(records, true);
+      const details = el('details','');
+      details.append(el('summary','Include all uninterrupted durations for comparison'));
+      details.append(el('p',all.timed+' sessions · Median without skill '+seconds(all.plain.ms)+
+        ' · Median with skill '+seconds(all.skill.ms)+' · Median paired difference '+
+        signed(all.delta/1000)+' s', 'note'));
+      box.append(details);
+    }
     const coverage = rows => {
       const first = rows.filter(row => row.rounds[0].arm === 'plain').length;
       const blocks = balanced(rows) ? 'complete blocks' : 'partial or uneven blocks';
@@ -248,7 +269,7 @@ function offerContribution() {
   refresh($('community'));
   if (location.origin !== 'https://raw-anvil.github.io') return;
   const [plain,skill] = arms.map(arm => session.rounds.find(r => r.arm === arm));
-  const timed = session.rounds.every(r => !r.interrupted && r.ms >= 5000 && r.ms <= 3600000);
+  const timed = timingStatus(session) === 'eligible';
   const payload = {
     version:session.version, id:hex(crypto.getRandomValues(new Uint8Array(16))),
     kind:session.kind, plain:score(plain), skill:score(skill),

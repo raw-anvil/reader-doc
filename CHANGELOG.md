@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Align [team timing](evals/human/README.md#interpret-local-results) with the public duration limits. See exclusion counts and expand the previous medians for comparison. Accuracy and saved files are unchanged.
+
 - Add [project-local installation](README.md#manual-installation) with `sh install.sh both --project DIRECTORY`. Unexpected arguments now fail before writing links. In temporary homes, the old command ignored the extra arguments and created three personal links. The new command created all three in the requested project and none in the home directory.
 
 - [Alternate the starting condition](evals/human/README.md#small-teams-and-invitation-order) for team links. Local reports now show how many readers started with each version, including the subset with uninterrupted timing.
