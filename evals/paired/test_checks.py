@@ -9,6 +9,7 @@ from unittest.mock import patch
 from collect import HERE, ROOT, digest
 
 sys.path.insert(0, str(ROOT / "scripts"))
+from summary import validate
 import review
 from facts import check
 
@@ -24,6 +25,20 @@ def failures(text, case="login"):
 
 
 class TestChecks(unittest.TestCase):
+    def test_invalid_comparisons(self):
+        runs = json.loads((RESULTS / "runs.json").read_text())
+        audits = json.loads((RESULTS / "audits.json").read_text())
+        validate(runs, audits)
+        for key, value in [("skills", []), ("prompt_sha256", "different"),
+                           ("model", "different"), ("output_sha256", "different")]:
+            altered = [dict(r, **{key: value}) if i == 0 else r for i, r in enumerate(runs)]
+            with self.assertRaises(ValueError):
+                validate(altered, audits)
+        with self.assertRaises(ValueError):
+            validate(runs[1:], [a for a in audits if a["output"] != runs[0]["output"]])
+        with self.assertRaises(ValueError):
+            validate(runs, audits + audits[:1])
+
     def test_source_mutations(self):
         good = (RESULTS / "repair/revision-1.html").read_text()
         self.assertFalse(failures(good))
