@@ -7,7 +7,28 @@ description: Create or revise technical documents and diagrams for human readers
 
 Rewrite investigation notes around what the reader needs to do. When priorities conflict, choose accuracy first, then a visible answer, a clear diagram, brevity and finally visual polish.
 
-## Short path for incident reports
+## Direct paths for new English documents
+
+Use the matching path below when the supplied material is sufficient. Check each fact, omission and inference against the source. Keep the verification and writing rules below. Use the full workflow for revisions, unusual requirements or unsupported formats.
+
+### Markdown
+
+For these four standard tasks, write the finished text directly in one pass without reading outline or template files. Avoid intermediate drafts and repeating the file in chat. Use Obsidian frontmatter and a summary callout or a Notion quote when requested. Preserve source identifiers, units, dates and explicit unknowns. Never invent commands, test results or commitments.
+
+- **ADR** (400 words). Lead with decision and reason, status, date and decider. Compare measured outcomes in a table, rejected options and reasons, accepted cost, mitigation, revisit triggers and known implementation links.
+- **Runbook** (600). Trigger, risk, done condition, duration, prerequisites and access check. Number exact commands in fenced blocks with location, saved values and success signals. Add stop checks before risky steps, normal delays, final verification, rollback window, command and verification, error/action table, escalation and last test date or Untested.
+- **Reference** (500). Pin source and give extraction command with verification status. Answer common lookups with examples. One ordered field table with required status, defaults, units, allowed values and unknowns. Interpret a complete example, traps and code-only exceptions. Avoid copying changing inventories.
+- **Slack/email** (150). Lead with recipient, action, deadline and impact. Include exceptions and reply route. No heading, table or diagram. Slack manual paste uses plain bullets, connector Markdown uses double asterisks, mrkdwn uses single. For PRs use the message outline.
+
+### HTML explanations, proposals, deep dives and study guides
+
+With Python and shell access, read only the matching type outline for content. Skip its template and layout instructions. Write trusted main content in `body.html` and run `python3 .claude/skills/reader-doc/scripts/page.py body.html doc.html` (adjust paths as needed). Use fresh paths. The script adds the page template, styles, navigation and scripts. Continue at step 5. If unavailable, follow the full workflow.
+
+- Start with `<header class="hero"><h1>…</h1><p class="lead">…</p>`, decisions in `.ask`, then the first-screen diagram and close the header.
+- For aligned comparisons or traces use `<lanes title="What changes">` with one plain line per row, then `</lanes>`. Each line has a lane name and one to three short cells separated by |. Include times, sequence or arrows in labels. For branches or layers use inline SVG in `<figure><div class="fig" tabindex="0">` with viewBox, aria-label, .box, .ln, .t (bold), .m (center). Keep assets offline.
+- Use `<section class="chapter" id="slug"><header><h2>…</h2></header>…</section>` for automatic contents on long guides. Optional nested .sec with id needs h3. Short documents use .sec without ids and h2. Wrap tables in .table.wide with thead and tbody, code in pre. Keep exact code, source references and all outline requirements.
+
+### Incident reports
 
 For a standard English offline HTML handoff with four known same-day times (onset, alert, intervention, recovery), use this path when Python and a shell are available. Skip outline and template reads. Write `incident.json` with plain text, then run `python3 .claude/skills/reader-doc/scripts/incident.py incident.json report.html` from the project (adjust skill and output paths if needed). It creates a new file. Preserve existing files. The renderer supplies styles, diagram, duration and intervals.
 
