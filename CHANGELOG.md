@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Share the selected demo comparison, including the no-skill baseline. The [reload test](evals/disclosure/README.md#share-a-comparison) restored 20 of 20 document pairs, up from 10.
+
 - Keep focused quiz answers clear of the sticky reading panel. [Keyboard checks](evals/human/README.md#keyboard-navigation) found 232 obscured focus positions before the fix and none after across four Chrome viewport sizes.
 
 - [Check folded evidence](verification.md#check-expanded-evidence) in desktop, dark and phone layouts. Fix horizontal scrolling for long code in pre elements styled as code panels. [Replay the Spring example](evals/expanded/README.md).

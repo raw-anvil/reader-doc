@@ -44,3 +44,11 @@ python3 evals/disclosure/measure.py --write
 ```
 
 Changing the published pages also requires a [new timed study version](../human/README.md).
+
+## Share a comparison
+
+Choose the baseline, project and document type, then select **Share link** and **Copy**. For example, [Kafka with the previous skill](https://raw-anvil.github.io/reader-doc/#kafka/deep) and [Kafka without the skill](https://raw-anvil.github.io/reader-doc/#kafka/deep/plain) have different URLs. Both compare against the same progressive page. The link omits query parameters and does not capture scroll position or opened evidence.
+
+On revision 9939742, refreshing reset all ten no-skill selections to the previous skill. The same Chrome test restored 10/20 pairs before and 20/20 after the change. The test checks the selected HTML link after reload, mobile sharing, browser history and query removal.
+
+To reproduce, serve docs locally with `python3 -m http.server 8563 --bind 127.0.0.1 -d docs`. Run `node evals/disclosure/links.cjs` with playwright-core available and CHROME_PATH set to the browser executable. Pass a different local base URL as the first argument to test another checkout.
