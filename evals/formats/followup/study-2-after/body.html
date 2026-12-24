@@ -1,0 +1,232 @@
+<header class="hero">
+<h1>An index finds rows quickly, but it does not make the work after the find free</h1>
+<p class="lead">A query can use an index and still be slow: it may read many entries, then fetch every matching row from a second B+ tree. For the orders query, use <code>(user_id, status, created_at)</code>. It filters on two columns, returns rows already sorted, and covers <code>id</code> and <code>created_at</code>. Adding <code>memo</code> keeps the filter and order but brings back one row lookup per match.</p>
+<lanes title="Same index, two projections, for an example user with 250 matching orders">
+SELECT id, created_at | Seek (7, PAID) in secondary index | Read 250 entries, already ordered | Return: 0 row lookups expected
+SELECT id, created_at, memo | Seek (7, PAID) in secondary index | Read 250 entries, already ordered | 250 lookups by id in clustered index, then return
+</lanes>
+<p class="meta">Scope: MySQL 8.0, InnoDB. Behaviour is taken from knowledge of the 8.0 Reference Manual. No SQL here was run on a server, so plans and counts are expected values, not measurements. MySQL 8.0 reached end of life in April 2026; recheck on 8.4 if you upgrade.</p>
+</header>
+
+<section class="chapter" id="setup">
+<header><h2>What are we working with?</h2></header>
+<p>You should already know basic SQL, what a primary key is, and how to run <code>EXPLAIN</code>. If you know clustered and secondary indexes well, skip to "Which index fits the orders query?".</p>
+<p>The question gives column names but not types. This guide assumes the following schema and data. Change the types and some numbers below change too.</p>
+<pre tabindex="0"><code>CREATE TABLE orders (
+  id         BIGINT       NOT NULL AUTO_INCREMENT,
+  user_id    BIGINT       NOT NULL,
+  status     VARCHAR(20)  NOT NULL,
+  created_at DATETIME(6)  NOT NULL,
+  memo       VARCHAR(500),
+  PRIMARY KEY (id),
+  KEY idx_user_status_created (user_id, status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;</code></pre>
+<p>Example data: user 7 has 1,000 orders and 250 of them are <code>PAID</code>.</p>
+</section>
+
+<section class="chapter" id="trees">
+<header><h2>What is stored in each B+ tree?</h2></header>
+<p>A <b>B+ tree</b> is a sorted, shallow tree of fixed-size <b>pages</b> (16 KB by default). Upper pages only direct the search. <b>Leaf</b> pages hold the records and link to their neighbours, so a range is one descent followed by a walk along the leaves.</p>
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 312" role="img" aria-label="The secondary index leaf holds user_id, status, created_at and id; the id is used to search the clustered index, whose leaf holds the full row.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="t" x="0" y="16">Secondary index: idx_user_status_created</text>
+<rect class="box" x="110" y="28" width="180" height="36" rx="7"/><text class="m" x="200" y="51">root / branch pages</text>
+<path class="ln" d="M200 64V98" marker-end="url(#ah)"/><text class="s" x="212" y="86">descend</text>
+<rect class="box a" x="0" y="100" width="390" height="92" rx="7"/><text class="t m" x="195" y="122">leaf, sorted by key then id</text>
+<text class="s m" x="195" y="144">(7, PAID, Jan 03, id 107)</text><text class="s m" x="195" y="164">(7, PAID, Jan 09, id 507)</text><text class="s m" x="195" y="183">next entry → next entry</text>
+<text class="t" x="450" y="16">Clustered index: PRIMARY (the table itself)</text>
+<rect class="box" x="555" y="28" width="180" height="36" rx="7"/><text class="m" x="645" y="51">root / branch pages</text>
+<path class="ln" d="M645 64V98" marker-end="url(#ah)"/><text class="s" x="657" y="86">descend</text>
+<rect class="box b" x="450" y="100" width="390" height="92" rx="7"/><text class="t m" x="645" y="122">leaf, sorted by id</text>
+<text class="s m" x="645" y="147">id 107 → user_id, status, created_at, memo</text><text class="s m" x="645" y="171">id 507 → user_id, status, created_at, memo</text>
+<path class="ln a dash" d="M195 192V250H645V194" marker-end="url(#ah)"/><text class="t m" x="420" y="240">row lookup: search again using id</text>
+<text class="s m" x="420" y="276">Needed when the secondary entry lacks a column the query asks for.</text>
+<text class="s m" x="420" y="298">Ids and dates are examples.</text>
+</svg></div></figure>
+<ul>
+<li>The <b>clustered index</b> is ordered by the primary key and its leaves hold the rows. Very long column values may be stored on separate overflow pages.</li>
+<li>A <b>secondary index</b> entry holds the indexed columns plus the primary key. It holds no physical row address.</li>
+<li>That is why <code>id</code> comes free with every secondary index, and why a wide primary key makes every secondary index larger.</li>
+</ul>
+<details class="fold"><summary>Practice: does <code>SELECT id, user_id FROM orders WHERE user_id = 7</code> need the clustered index?</summary><div><p>No, not for the columns. <code>user_id</code> is in the key and <code>id</code> is appended to each entry.</p></div></details>
+</section>
+
+<section class="chapter" id="slow">
+<header><h2>Why can an indexed query still be slow?</h2></header>
+<p>"Uses an index" says how the search starts. It says nothing about how much work follows.</p>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Cause</th><th>What happens</th><th>What to check</th></tr></thead>
+<tbody>
+<tr><th>Many matching entries</th><td>One descent is cheap; walking 500,000 entries is not.</td><td>Actual rows in <code>EXPLAIN ANALYZE</code></td></tr>
+<tr><th>Row lookups</th><td>Each entry that needs another column causes a clustered index search.</td><td>No <code>Using index</code> in <code>Extra</code></td></tr>
+<tr><th>Filtering late</th><td>Rows are read and then thrown away.</td><td>Rows examined against rows returned</td></tr>
+<tr><th>Sorting</th><td>The index order does not match <code>ORDER BY</code>.</td><td><code>Using filesort</code></td></tr>
+<tr><th>Large <code>OFFSET</code></th><td>Skipped rows are still produced, often with lookups.</td><td>Rows read grows with page number</td></tr>
+<tr><th>Cold cache</th><td>Pages come from storage instead of the buffer pool.</td><td>First run against later runs</td></tr>
+<tr><th>Waiting</th><td>Lock or resource waits, whatever the plan is.</td><td>Performance Schema wait events</td></tr>
+</tbody></table></div>
+<h3>What does a row lookup cost?</h3>
+<p>Take an example tree three levels high. A lookup visits root, branch and leaf. For 250 matches that is up to 750 logical page visits, on top of the secondary index reads.</p>
+<p>Logical visits are not disk reads. Upper pages are usually cached, and InnoDB may shortcut some searches with its adaptive hash index. The risk is the leaves: orders placed months apart have distant ids, so 250 rows can sit on up to 250 different pages. On a cold cache that approaches 250 random reads.</p>
+<p>This is also why the optimizer can ignore your index. If it estimates that a large share of the table matches, one sequential scan can be cheaper than many lookups.</p>
+<details class="fold"><summary>Practice: the same user now has 25,000 <code>PAID</code> orders. What grows?</summary><div><p>Entries read and, when <code>memo</code> is selected, lookups both grow 100 times. The descent to the first entry barely changes.</p></div></details>
+</section>
+
+<section class="chapter" id="prefix">
+<header><h2>What can the leftmost prefix of an index do?</h2></header>
+<p>Entries in <code>(user_id, status, created_at)</code> are sorted by the first column, then the second within it, then the third. A search can narrow the range when it knows the leading values.</p>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Condition and order</th><th>Narrows the range with</th><th>Gives the order?</th></tr></thead>
+<tbody>
+<tr><th><code>user_id = 7</code></th><td>user_id</td><td>Order is status, created_at, id</td></tr>
+<tr><th><code>user_id = 7 AND status = 'PAID' ORDER BY created_at</code></th><td>user_id, status</td><td>Yes</td></tr>
+<tr><th><code>user_id = 7 ORDER BY created_at</code></th><td>user_id</td><td>No: sorted by created_at only inside each status</td></tr>
+<tr><th><code>user_id = 7 AND status IN ('PAID','SHIPPED') ORDER BY created_at</code></th><td>user_id, status (two ranges)</td><td>No: expect a filesort</td></tr>
+<tr><th><code>status = 'PAID'</code></th><td>Nothing in the usual case</td><td>No</td></tr>
+</tbody></table></div>
+<p><b>False:</b> "Without the first column the index can never be used." MySQL 8.0.13 and later can sometimes use an <b>index skip scan</b>, probing each distinct first value. It has restrictions and depends on the optimizer's estimate, and a full index scan is also possible. Do not design around either.</p>
+<p>The order of conditions in <code>WHERE</code> does not matter. The order of columns in the index does.</p>
+<details class="fold"><summary>Practice: <code>user_id = 7 AND status = 'PAID' AND created_at &gt;= '2026-01-01'</code>?</summary><div><p>All three key parts bound the range: two equalities, then one range on the next column. The order by <code>created_at</code> still comes from the index.</p></div></details>
+</section>
+
+<section class="chapter" id="choose">
+<header><h2>Which index fits the orders query?</h2></header>
+<pre tabindex="0"><code>SELECT id, created_at
+FROM orders
+WHERE user_id = 7 AND status = 'PAID'
+ORDER BY created_at;
+
+-- only if the table does not already have it
+CREATE INDEX idx_user_status_created
+  ON orders (user_id, status, created_at);</code></pre>
+<p>The reasoning has three steps.</p>
+<ol>
+<li><b>Filter:</b> both equality columns come first, so only the <code>(7, PAID)</code> range is read.</li>
+<li><b>Order:</b> inside that range entries are already sorted by <code>created_at</code>, so no sort is needed.</li>
+<li><b>Cover:</b> <code>created_at</code> is in the key and <code>id</code> is appended. The index is <b>covering</b>: it holds every column the query uses.</li>
+</ol>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Candidate</th><th>Result for this query (250 of 1,000 match)</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><th><code>(user_id)</code></th><td>1,000 entries, 1,000 lookups to test status, then a sort</td><td>Reject</td></tr>
+<tr><th><code>(user_id, status)</code></th><td>250 entries, 250 lookups to get created_at, then a sort</td><td>Reject</td></tr>
+<tr><th><code>(user_id, created_at)</code></th><td>Ordered, but 1,000 entries and 1,000 lookups to test status</td><td>Reject</td></tr>
+<tr><th><code>(user_id, created_at, status)</code></th><td>Ordered and covering, but reads 1,000 entries and discards 750</td><td>Second best</td></tr>
+<tr><th><code>(status, user_id, created_at)</code></th><td>Same 250 entries, ordered and covering</td><td>Works</td></tr>
+<tr><th><code>(user_id, status, created_at)</code></th><td>250 entries, ordered and covering</td><td><b>Choose</b></td></tr>
+</tbody></table></div>
+<p>The last two are equal for this query. <code>user_id</code> goes first because it also serves queries that filter by user alone, which we assume is the more likely need. If many queries filter by status alone, revisit it. "Most selective column first" does not decide between two equality conditions here.</p>
+<p>The counts describe the straightforward plan for each index. The optimizer may choose a different plan.</p>
+<h3>What should EXPLAIN show?</h3>
+<pre tabindex="0"><code>type: ref
+key: idx_user_status_created
+key_len: 90        -- 8 (BIGINT) + 82 (VARCHAR(20) utf8mb4)
+ref: const,const
+Extra: Using index</code></pre>
+<p>Expected for the assumed schema. There should be no <code>Using filesort</code>. <code>key_len</code> counts the parts used for lookup, so <code>created_at</code> is absent even though it supplies the order.</p>
+<p><b>False:</b> "<code>Using index</code> guarantees the clustered index is never read." Secondary entries carry no full row version information. If a page was recently changed by a transaction your snapshot cannot see, or an entry is delete-marked, InnoDB may check the clustered record. Heavy updates can therefore erode the benefit.</p>
+<p>Rows with equal <code>created_at</code> have no guaranteed order in SQL. For stable pagination use <code>ORDER BY created_at, id</code>. The same index supports it, because <code>id</code> follows <code>created_at</code> in each entry.</p>
+</section>
+
+<section class="chapter" id="memo">
+<header><h2>What changes when memo is selected?</h2></header>
+<pre tabindex="0"><code>SELECT id, created_at, memo
+FROM orders
+WHERE user_id = 7 AND status = 'PAID'
+ORDER BY created_at;</code></pre>
+<p>The index still filters and orders. It no longer covers, because <code>memo</code> is stored with the clustered row. Expect <code>Using index</code> to disappear from <code>Extra</code>, and about 250 row lookups. A bigger result also costs more to send over the network.</p>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Option</th><th>Gain</th><th>Cost or limit</th></tr></thead>
+<tbody>
+<tr><th>Keep the index (start here)</th><td>No extra storage or write cost</td><td>One lookup per returned row</td></tr>
+<tr><th>Add <code>LIMIT</code> with keyset pagination</th><td>Bounds lookups to the page size</td><td>The application must page</td></tr>
+<tr><th>Fetch memo only on the detail screen</th><td>The list stays covered</td><td>Changes the API or UI</td></tr>
+<tr><th>Index <code>(user_id, status, created_at, memo)</code></th><td>Covers again</td><td>Much larger entries; changing memo now updates the index</td></tr>
+</tbody></table></div>
+<p>Keep the three-column index unless measurement shows the lookups matter. MySQL 8.0 has no <code>INCLUDE</code> clause, so a covering <code>memo</code> becomes part of the key. With the assumed <code>VARCHAR(500)</code> it fits under the 3,072-byte limit for DYNAMIC rows. If <code>memo</code> is <code>TEXT</code>, only a prefix can be indexed, and a prefix cannot cover the full value.</p>
+<p>Keyset pagination for the next 50 rows looks like this. The two variables hold the last row already shown.</p>
+<pre tabindex="0"><code>SELECT id, created_at, memo
+FROM orders
+WHERE user_id = 7 AND status = 'PAID'
+  AND (created_at &gt; @last_at
+       OR (created_at = @last_at AND id &gt; @last_id))
+ORDER BY created_at, id
+LIMIT 50;</code></pre>
+<p>Check its plan to confirm the <code>OR</code> form reads a bounded range. If you must keep a large <code>OFFSET</code>, select the page of ids in a covered subquery first, then join to fetch <code>memo</code>. This is a <b>deferred join</b>. Repeat the <code>ORDER BY</code> on the outer query.</p>
+<details class="fold"><summary>Practice: <code>memo</code> is <code>NULL</code> in every matching row. Are the lookups avoided?</summary><div><p>No. The index does not contain <code>memo</code>, so InnoDB must read the row to learn that it is <code>NULL</code>.</p></div></details>
+</section>
+
+<section class="chapter" id="layers">
+<header><h2>Where does one request spend its work?</h2></header>
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 372" role="img" aria-label="mysqld searches both B+ trees in user-space buffer pool memory and crosses into the kernel to read pages that are missing.">
+<rect class="lane" x="0" y="0" width="840" height="150" rx="8"/><text class="t" x="12" y="22">USER MODE: mysqld</text>
+<rect class="box" x="20" y="50" width="200" height="70" rx="7"/><text class="t m" x="120" y="78">SQL layer</text><text class="s m" x="120" y="100">socket fd 30 (example)</text>
+<path class="ln" d="M220 85H338" marker-end="url(#ah)"/><text class="s m" x="280" y="75">asks for rows</text>
+<rect class="box a" x="340" y="40" width="480" height="92" rx="7"/><text class="t m" x="580" y="66">InnoDB buffer pool</text><text class="s m" x="580" y="90">1. search secondary index pages</text><text class="s m" x="580" y="112">2. with memo: search clustered pages by id</text>
+<path class="ln dash" style="stroke-width:3" d="M0 168H840"/><text class="s" x="12" y="190">system call boundary</text>
+<path class="ln a" d="M580 132V216" marker-end="url(#ah)"/><text class="s" x="592" y="162">pread() fd 41 on a page miss</text>
+<rect class="lane" x="0" y="200" width="840" height="84" rx="8"/><text class="t" x="12" y="224">KERNEL MODE</text>
+<rect class="box" x="400" y="218" width="360" height="50" rx="7"/><text class="m" x="580" y="248">file system, page cache, block layer</text>
+<path class="ln dash" style="stroke-width:3" d="M0 302H840"/><text class="s" x="12" y="324">interrupt and DMA boundary</text>
+<path class="ln" d="M580 268V322" marker-end="url(#ah)"/><text class="s" x="592" y="296">read if not in page cache</text>
+<rect class="box b" x="400" y="324" width="360" height="44" rx="7"/><text class="t m" x="580" y="351">HARDWARE: SSD or disk (orders.ibd)</text>
+</svg></div><figcaption>Simplified: read-ahead, asynchronous I/O and network system calls are omitted. The flush method setting decides whether data files bypass the page cache.</figcaption></figure>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Boundary</th><th>Cost</th><th>How the system responds</th></tr></thead>
+<tbody>
+<tr><th><code>pread()</code></th><td>Mode switch and copy</td><td>Buffer pool hits avoid the call entirely</td></tr>
+<tr><th>Device read</th><td>Storage latency</td><td>The kernel page cache may avoid it when buffered I/O is used</td></tr>
+</tbody></table></div>
+<p>Follow one <code>memo</code> request. The client's query arrives on a socket. InnoDB finds the <code>(7, PAID)</code> range in the secondary tree, then uses each <code>id</code> in the clustered tree. A page already in the buffer pool stays in user mode. A missing page crosses into the kernel. A covering index removes step 2 and the misses it could cause.</p>
+</section>
+
+<section class="chapter" id="verify">
+<header><h2>How do you prove it on your own server?</h2></header>
+<p>Run this in a disposable database, never against a real <code>orders</code> table. Create the table from the setup chapter, then load 100,000 rows. By construction user 7 gets 1,000 rows, 250 of them <code>PAID</code>.</p>
+<pre tabindex="0"><code>SET SESSION cte_max_recursion_depth = 100000;
+
+INSERT INTO orders (user_id, status, created_at, memo)
+WITH RECURSIVE s(n) AS (
+  SELECT 0 UNION ALL SELECT n + 1 FROM s WHERE n &lt; 99999
+)
+SELECT n % 100,
+       IF(FLOOR(n / 100) % 4 = 0, 'PAID', 'NEW'),
+       TIMESTAMP '2026-01-01 00:00:00' + INTERVAL n MINUTE,
+       REPEAT('x', 200)
+FROM s;
+
+ANALYZE TABLE orders;
+
+EXPLAIN SELECT id, created_at FROM orders
+WHERE user_id = 7 AND status = 'PAID' ORDER BY created_at;
+
+EXPLAIN ANALYZE SELECT id, created_at, memo FROM orders
+WHERE user_id = 7 AND status = 'PAID' ORDER BY created_at;</code></pre>
+<p><code>EXPLAIN ANALYZE</code> needs 8.0.18 or later and really executes the query. Compare both projections, then drop the index and try each candidate. Record actual rows and time over several runs.</p>
+</section>
+
+<section class="chapter" id="test">
+<header><h2>Can you explain it without looking?</h2></header>
+<p>Answer the first four now.</p>
+<details class="fold"><summary>1. What does a secondary index leaf store?</summary><div><p>The key columns and the primary key.</p></div></details>
+<details class="fold"><summary>2. Why can the chosen index skip sorting?</summary><div><p><code>user_id</code> and <code>status</code> are fixed, so the range is in <code>created_at</code> order.</p></div></details>
+<details class="fold"><summary>3. Which adds row lookups: selecting <code>id</code> or <code>memo</code>?</summary><div><p><code>memo</code>. <code>id</code> is already in every entry.</p></div></details>
+<details class="fold"><summary>4. Is a query with <code>key</code> set in EXPLAIN necessarily fast?</summary><div><p>No. It may read many entries, look up many rows, sort or wait.</p></div></details>
+<p>Come back to these three in a few days.</p>
+<details class="fold"><summary>5. What does <code>status IN ('PAID','SHIPPED')</code> do to the order?</summary><div><p>It reads two ranges, each ordered separately, so expect a filesort.</p></div></details>
+<details class="fold"><summary>6. Why might <code>Using index</code> still touch the clustered index?</summary><div><p>MVCC: InnoDB may need the row to decide what your snapshot can see.</p></div></details>
+<details class="fold"><summary>7. When would you not add <code>memo</code> to the index?</summary><div><p>By default, and especially when it is large, often updated or <code>TEXT</code>, or paging already bounds the lookups.</p></div></details>
+</section>
+
+<section class="chapter" id="sources">
+<header><h2>What is verified, and where can you read more?</h2></header>
+<p><b>Not verified:</b> no SQL was executed, the manual pages were not fetched while writing, and there is no production data distribution, timing or real schema. Page counts and tree height are illustrations. Read in this order:</p>
+<ul>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-index-types.html">Clustered and secondary indexes</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/multiple-column-indexes.html">Multiple-column indexes</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/order-by-optimization.html">ORDER BY optimization</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/range-optimization.html">Range optimization and skip scan</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-multi-versioning.html">Multi-versioning and secondary indexes</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/explain-output.html">EXPLAIN output</a></li>
+</ul>
+</section>

@@ -1,0 +1,13 @@
+{
+  "model": "claude-sonnet-5-6",
+  "usd": 0.08851200000000001,
+  "output_sha256": "9d2e596a7a3897fc825cb58543d93ab9d68637750e8ec8ed57e69cdcc5f06277",
+  "checks": [
+    "",
+    "",
+    "",
+    "",
+    "The contents navigation is empty: its list has no entries and the document has no script to fill it, so the first screen shows a \"Contents\" label with no contents."
+  ],
+  "extra": "Proposal 2 says one durable payment attempt per order makes the slow-request test yield one payment. Uniqueness alone does not ensure this: a retry can still take over that same stale RUNNING attempt after 60s, see no payment at the provider, and call pay while the first call is still in flight. The takeover or unknown-outcome handling would also have to change."
+}

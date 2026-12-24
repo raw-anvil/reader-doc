@@ -1,0 +1,20 @@
+{
+  "output_sha256": "a2e87301e81df7cba6884f9e3cbf9a9c456300a876c7ec2ebd4227263aeb92f2",
+  "replay": false,
+  "first": true,
+  "errors": {
+    "light": [
+      "Text on box edge: sets once per product;",
+      "Text on box edge: reviews"
+    ],
+    "dark": [
+      "Text on box edge: sets once per product;",
+      "Text on box edge: reviews"
+    ],
+    "phone": [
+      "Text on box edge: sets once per product;",
+      "Text on box edge: reviews"
+    ]
+  },
+  "warnings": {}
+}

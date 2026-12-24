@@ -1,0 +1,13 @@
+{
+  "model": "claude-sonnet-5-6",
+  "usd": 0.124076,
+  "output_sha256": "0413d9b112f32e96f0e70a37b71605b06cdee6839e5ca9b7211ea4215c40d149",
+  "checks": [
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "extra": "The opening summary says two paths can still charge twice (a slow first request overlapping its retry, or two keys). The failure table gives another: `pay` times out and that request ends, then a later retry pays again because the first approval is not yet visible to the lookup. The summary's count of two is therefore incomplete."
+}

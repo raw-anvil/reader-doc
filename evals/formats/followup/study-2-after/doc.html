@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An index finds rows quickly, but it does not make the work after the find free</title>
+
+<!-- Fill the title and main content. Remove unused blocks. Use body class="toc" for long guides or "bands" for up to seven chapters without subsections. Embed SVGs inside .fig and keep all assets local. -->
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;
+--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb;
+--sans:system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:24px}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 var(--sans);word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--a);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px;border-radius:4px}
+h1,h2,h3,h4,p,figure,ul,ol,dl,dd,pre{margin:0}
+h1{font-size:clamp(28px,3.6vw,38px);line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.3;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:20px;line-height:1.4;letter-spacing:-.01em;text-wrap:balance}
+h4,h2.small{font-size:16px;line-height:1.5;letter-spacing:0}
+code{font:.87em var(--mono);background:var(--panel);border-radius:4px;padding:1px 5px}
+pre{font:13px/1.65 var(--mono);background:var(--panel);border-radius:8px;padding:14px 16px;overflow-x:auto;word-break:normal;overflow-wrap:normal}
+pre code{font:inherit;background:none;padding:0}
+pre b{color:var(--a)}
+
+
+.side{display:none}
+main{padding:0 20px 96px}
+.hero,.chapter{max-width:880px;margin-inline:auto}
+
+
+.toc .layout{display:grid;grid-template-columns:268px minmax(0,1fr);align-items:start}
+.toc .side{display:block;position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:28px 14px 40px 20px;border-right:1px solid var(--line)}
+.side summary{display:none}
+.list,.list ol{list-style:none;padding:0}
+.list{display:grid;gap:12px}
+.list a{display:block;padding:4px 8px;border-radius:6px;color:var(--fg2);font-size:13.5px;line-height:1.45;text-decoration:none}
+.list>li>a{color:var(--fg);font-weight:700;font-size:14.5px}
+.list ol{margin-left:12px}
+.list a:hover{background:var(--panel)}
+.list a[aria-current]{background:var(--a-soft);color:var(--a);font-weight:700}
+.toc main{padding:0 clamp(20px,4vw,56px) 96px}
+.toc :is(.hero,.chapter){max-width:1040px;margin-inline:0}
+.hero{padding-top:44px;display:grid;gap:22px}
+.chapter{margin-top:52px;display:grid;gap:28px}
+.toc .chapter{margin-top:64px;padding-top:36px;border-top:3px solid var(--fg);gap:44px}
+.chapter>header{display:grid;gap:8px}
+.sec{display:grid;gap:16px}
+.sec>*,.chapter>*,.chapter>header>*,.hero>*{max-width:44em}
+:is(.sec,.chapter,.hero)>:is(.wide,.sec,figure){max-width:none}
+.lead{font-size:18px;color:var(--fg2)}
+.meta,.note,.ref,figcaption{font-size:14px;color:var(--fg2);line-height:1.6}
+.ref{font-family:var(--mono);font-size:12.5px;color:var(--mute)}
+:is(.sec,.chapter) :is(ul,ol):not([class]){padding-left:1.25em;display:grid;gap:6px}
+
+
+.gist{list-style:none;padding:0;display:grid;gap:14px}
+.gist li{border-top:1px solid var(--line);padding-top:12px;color:var(--fg2);font-size:15px}
+.gist b{display:block;color:var(--fg);font-size:16.5px}
+.shot{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.shot>p{padding:10px 16px;font-size:13.5px;color:var(--fg2);border-bottom:1px solid var(--line)}
+.shot>pre{border-radius:0}
+
+
+.ask{border:2px solid var(--a);border-radius:10px;padding:16px 20px;display:grid;gap:8px}
+.ask ol,.ask ul{margin:0;padding-left:1.3em;display:grid;gap:6px}
+
+.nums{display:flex;flex-wrap:wrap;gap:14px 36px}
+.nums b{display:block;font-size:28px;line-height:1.25;letter-spacing:-.02em}
+.nums span{font-size:14px;color:var(--fg2)}
+
+
+.tag{display:inline-block;font:700 12px/1.6 var(--sans);padding:0 7px;border-radius:4px;background:var(--b-soft);color:var(--b);white-space:nowrap;vertical-align:2px}
+
+
+.trace{list-style:none;padding:0;counter-reset:s}
+.trace>li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,1fr);gap:6px 18px;padding:18px 0;border-top:1px solid var(--line)}
+.trace>li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--a-soft);color:var(--a);font-weight:800;font-size:14px;display:grid;place-items:center}
+.trace p{color:var(--fg2);font-size:15px}
+
+
+.code{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.code>p{padding:9px 16px;font:12.5px/1.5 var(--mono);color:var(--mute);border-bottom:1px solid var(--line)}
+.code>pre{border-radius:0}
+.code i{font-style:normal;font-family:var(--sans);font-weight:800;color:var(--b)}
+.code>.lines{list-style:none;padding:12px 16px;display:grid;gap:7px;border-top:1px solid var(--line);font-size:15px;color:var(--fg2)}
+.lines li{display:grid;grid-template-columns:22px minmax(0,1fr)}
+.lines li>b{color:var(--b)}
+
+
+.facets{display:grid;border-top:1px solid var(--line)}
+.facets>div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.facets dt{font-weight:700;font-size:14.5px}
+.facets dd{font-size:15px;color:var(--fg2)}
+
+
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:15px;line-height:1.55}
+th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;color:var(--mute);border-bottom:2px solid var(--fg);white-space:nowrap}
+tbody th{font-weight:700}
+td{color:var(--fg2)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.pair>div{display:grid;gap:10px;align-content:start;border-top:3px solid var(--a);padding-top:12px}
+.pair>.other{border-color:var(--b)}
+.pair p,.pair li{font-size:15px;color:var(--fg2)}
+
+
+figure{display:grid;gap:10px}
+.swipe{display:none}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;height:auto;min-width:720px}
+svg text{font:14px var(--sans);fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.b{fill:var(--b-soft);stroke:var(--b)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg .ln.a{stroke:var(--a);stroke-width:2.2}svg .dash{stroke-dasharray:5 4}
+svg .head{fill:var(--fg2)}
+svg .lane{fill:var(--panel)}svg .rule,svg .mark{fill:none;stroke:var(--line);stroke-width:1.4}svg .mark{stroke:var(--fg2)}
+svg .box.off2{stroke:var(--line);stroke-dasharray:5 4}svg .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg .band{fill:var(--warn-soft)}svg .bar{fill:var(--mute)}svg .bar.a{fill:var(--a)}svg .bar.w{fill:var(--warn)}svg .hatch{fill:var(--mute)}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{font:600 14px var(--sans);min-height:38px;padding:6px 14px;border-radius:19px;border:1px solid var(--line);background:var(--bg);color:var(--fg2);cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.off{opacity:.18}
+.panel{border-left:3px solid var(--a);padding:2px 0 2px 16px;display:grid;gap:8px}
+
+
+.fold{border:1px solid var(--line);border-radius:8px}
+.fold>summary{cursor:pointer;padding:12px 16px;font-weight:700}
+.fold>summary span{font-weight:400;color:var(--fg2);font-size:14px;margin-left:6px}
+.fold>div{padding:4px 16px 16px;display:grid;gap:14px}
+
+
+.bands .layout{display:block}
+.bands .side{display:block;position:sticky;top:0;z-index:5;max-height:none;padding:0;border:0;border-bottom:1px solid var(--line);background:var(--bg)}
+.bands .list{display:flex;overflow-x:auto;gap:4px;padding:8px max(20px,calc(50vw - 540px))}
+.bands .list>li{flex:none}
+.bands .list a{white-space:nowrap;font-size:15px;padding:8px 12px}
+.bands .list ol{display:none}
+.bands main{padding-inline:0}
+.bands .hero,.bands .chapter{max-width:none;margin:0;padding:clamp(44px,6vw,80px) max(20px,calc(50vw - 540px))}
+.bands .chapter:nth-of-type(odd){background:var(--panel)}
+.bands .chapter:nth-of-type(odd) :is(pre,code){background:var(--bg)}
+.bands h2{font-size:clamp(28px,4vw,40px)}
+.bands :is(.chapter,.sec){scroll-margin-top:48px}
+
+@media(max-width:960px){
+ html{scroll-padding-top:68px}
+ .toc .layout{display:block}
+ .toc .side{z-index:5;max-height:none;overflow:visible;padding:0;border-right:0;border-bottom:1px solid var(--line);background:var(--bg)}
+ .toc .side summary{display:flex;gap:10px;padding:13px 20px;font-size:14.5px;font-weight:700;cursor:pointer}
+ .side .now{font-weight:400;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .toc .list{max-height:70vh;overflow-y:auto;padding:4px 12px 20px}
+ .hero{padding-top:28px}
+}
+@media(max-width:760px){
+ .pair{grid-template-columns:minmax(0,1fr)}
+ .facets>div{grid-template-columns:minmax(0,1fr);gap:2px}
+ .trace>li{grid-template-columns:32px minmax(0,1fr)}
+ .trace>li>:nth-child(n+2){grid-column:2}
+ .swipe{display:block;font-size:13px;color:var(--mute)}
+
+ table{min-width:0}table,tbody,tr,th,td{display:block}thead{display:none}
+ tr{padding:14px 0;border-bottom:1px solid var(--line)}
+ tbody th,td{border:0;padding:0}tbody th{font-size:16px;margin-bottom:6px}
+ td{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;padding:3px 0}
+ td::before{content:attr(data-th);font-size:13px;color:var(--mute);line-height:1.8}
+}
+@media print{.side,.pick,.swipe{display:none!important}.layout{display:block!important}.off{opacity:1}}
+</style>
+</head>
+<body class="toc">
+<div class="layout">
+<aside class="side"><details open><summary>Contents <span class="now"></span></summary><nav aria-label="Contents"><ol class="list"></ol></nav></details></aside>
+<main>
+<header class="hero">
+<h1>An index finds rows quickly, but it does not make the work after the find free</h1>
+<p class="lead">A query can use an index and still be slow: it may read many entries, then fetch every matching row from a second B+ tree. For the orders query, use <code>(user_id, status, created_at)</code>. It filters on two columns, returns rows already sorted, and covers <code>id</code> and <code>created_at</code>. Adding <code>memo</code> keeps the filter and order but brings back one row lookup per match.</p>
+<figure><div class="fig" tabindex="0"><svg viewBox="0 0 832 168" role="img" aria-label="Same index, two projections, for an example user with 250 matching orders"><rect class="box a" x="4" y="4" width="166" height="62" rx="7"/><text class="t" x="14" y="30">SELECT id,</text><text class="t" x="14" y="50">created_at</text><rect class="box" x="184" y="4" width="200" height="62" rx="7"/><text class="m" x="284" y="30">Seek (7, PAID) in</text><text class="m" x="284" y="50">secondary index</text><rect class="box" x="398" y="4" width="200" height="62" rx="7"/><text class="m" x="498" y="30">Read 250 entries,</text><text class="m" x="498" y="50">already ordered</text><rect class="box" x="612" y="4" width="200" height="62" rx="7"/><text class="m" x="712" y="30">Return: 0 row</text><text class="m" x="712" y="50">lookups expected</text><rect class="box a" x="4" y="76" width="166" height="82" rx="7"/><text class="t" x="14" y="112">SELECT id,</text><text class="t" x="14" y="132">created_at, memo</text><rect class="box" x="184" y="76" width="200" height="82" rx="7"/><text class="m" x="284" y="112">Seek (7, PAID) in</text><text class="m" x="284" y="132">secondary index</text><rect class="box" x="398" y="76" width="200" height="82" rx="7"/><text class="m" x="498" y="112">Read 250 entries,</text><text class="m" x="498" y="132">already ordered</text><rect class="box" x="612" y="76" width="200" height="82" rx="7"/><text class="m" x="712" y="102">250 lookups by id in</text><text class="m" x="712" y="122">clustered index,</text><text class="m" x="712" y="142">then return</text></svg></div><figcaption>Same index, two projections, for an example user with 250 matching orders</figcaption></figure>
+<p class="meta">Scope: MySQL 8.0, InnoDB. Behaviour is taken from knowledge of the 8.0 Reference Manual. No SQL here was run on a server, so plans and counts are expected values, not measurements. MySQL 8.0 reached end of life in April 2026; recheck on 8.4 if you upgrade.</p>
+</header>
+
+<section class="chapter" id="setup">
+<header><h2>What are we working with?</h2></header>
+<p>You should already know basic SQL, what a primary key is, and how to run <code>EXPLAIN</code>. If you know clustered and secondary indexes well, skip to "Which index fits the orders query?".</p>
+<p>The question gives column names but not types. This guide assumes the following schema and data. Change the types and some numbers below change too.</p>
+<pre tabindex="0"><code>CREATE TABLE orders (
+  id         BIGINT       NOT NULL AUTO_INCREMENT,
+  user_id    BIGINT       NOT NULL,
+  status     VARCHAR(20)  NOT NULL,
+  created_at DATETIME(6)  NOT NULL,
+  memo       VARCHAR(500),
+  PRIMARY KEY (id),
+  KEY idx_user_status_created (user_id, status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;</code></pre>
+<p>Example data: user 7 has 1,000 orders and 250 of them are <code>PAID</code>.</p>
+</section>
+
+<section class="chapter" id="trees">
+<header><h2>What is stored in each B+ tree?</h2></header>
+<p>A <b>B+ tree</b> is a sorted, shallow tree of fixed-size <b>pages</b> (16 KB by default). Upper pages only direct the search. <b>Leaf</b> pages hold the records and link to their neighbours, so a range is one descent followed by a walk along the leaves.</p>
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 312" role="img" aria-label="The secondary index leaf holds user_id, status, created_at and id; the id is used to search the clustered index, whose leaf holds the full row.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="t" x="0" y="16">Secondary index: idx_user_status_created</text>
+<rect class="box" x="110" y="28" width="180" height="36" rx="7"/><text class="m" x="200" y="51">root / branch pages</text>
+<path class="ln" d="M200 64V98" marker-end="url(#ah)"/><text class="s" x="212" y="86">descend</text>
+<rect class="box a" x="0" y="100" width="390" height="92" rx="7"/><text class="t m" x="195" y="122">leaf, sorted by key then id</text>
+<text class="s m" x="195" y="144">(7, PAID, Jan 03, id 107)</text><text class="s m" x="195" y="164">(7, PAID, Jan 09, id 507)</text><text class="s m" x="195" y="183">next entry → next entry</text>
+<text class="t" x="450" y="16">Clustered index: PRIMARY (the table itself)</text>
+<rect class="box" x="555" y="28" width="180" height="36" rx="7"/><text class="m" x="645" y="51">root / branch pages</text>
+<path class="ln" d="M645 64V98" marker-end="url(#ah)"/><text class="s" x="657" y="86">descend</text>
+<rect class="box b" x="450" y="100" width="390" height="92" rx="7"/><text class="t m" x="645" y="122">leaf, sorted by id</text>
+<text class="s m" x="645" y="147">id 107 → user_id, status, created_at, memo</text><text class="s m" x="645" y="171">id 507 → user_id, status, created_at, memo</text>
+<path class="ln a dash" d="M195 192V250H645V194" marker-end="url(#ah)"/><text class="t m" x="420" y="240">row lookup: search again using id</text>
+<text class="s m" x="420" y="276">Needed when the secondary entry lacks a column the query asks for.</text>
+<text class="s m" x="420" y="298">Ids and dates are examples.</text>
+</svg></div></figure>
+<ul>
+<li>The <b>clustered index</b> is ordered by the primary key and its leaves hold the rows. Very long column values may be stored on separate overflow pages.</li>
+<li>A <b>secondary index</b> entry holds the indexed columns plus the primary key. It holds no physical row address.</li>
+<li>That is why <code>id</code> comes free with every secondary index, and why a wide primary key makes every secondary index larger.</li>
+</ul>
+<details class="fold"><summary>Practice: does <code>SELECT id, user_id FROM orders WHERE user_id = 7</code> need the clustered index?</summary><div><p>No, not for the columns. <code>user_id</code> is in the key and <code>id</code> is appended to each entry.</p></div></details>
+</section>
+
+<section class="chapter" id="slow">
+<header><h2>Why can an indexed query still be slow?</h2></header>
+<p>"Uses an index" says how the search starts. It says nothing about how much work follows.</p>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Cause</th><th>What happens</th><th>What to check</th></tr></thead>
+<tbody>
+<tr><th>Many matching entries</th><td>One descent is cheap; walking 500,000 entries is not.</td><td>Actual rows in <code>EXPLAIN ANALYZE</code></td></tr>
+<tr><th>Row lookups</th><td>Each entry that needs another column causes a clustered index search.</td><td>No <code>Using index</code> in <code>Extra</code></td></tr>
+<tr><th>Filtering late</th><td>Rows are read and then thrown away.</td><td>Rows examined against rows returned</td></tr>
+<tr><th>Sorting</th><td>The index order does not match <code>ORDER BY</code>.</td><td><code>Using filesort</code></td></tr>
+<tr><th>Large <code>OFFSET</code></th><td>Skipped rows are still produced, often with lookups.</td><td>Rows read grows with page number</td></tr>
+<tr><th>Cold cache</th><td>Pages come from storage instead of the buffer pool.</td><td>First run against later runs</td></tr>
+<tr><th>Waiting</th><td>Lock or resource waits, whatever the plan is.</td><td>Performance Schema wait events</td></tr>
+</tbody></table></div>
+<h3>What does a row lookup cost?</h3>
+<p>Take an example tree three levels high. A lookup visits root, branch and leaf. For 250 matches that is up to 750 logical page visits, on top of the secondary index reads.</p>
+<p>Logical visits are not disk reads. Upper pages are usually cached, and InnoDB may shortcut some searches with its adaptive hash index. The risk is the leaves: orders placed months apart have distant ids, so 250 rows can sit on up to 250 different pages. On a cold cache that approaches 250 random reads.</p>
+<p>This is also why the optimizer can ignore your index. If it estimates that a large share of the table matches, one sequential scan can be cheaper than many lookups.</p>
+<details class="fold"><summary>Practice: the same user now has 25,000 <code>PAID</code> orders. What grows?</summary><div><p>Entries read and, when <code>memo</code> is selected, lookups both grow 100 times. The descent to the first entry barely changes.</p></div></details>
+</section>
+
+<section class="chapter" id="prefix">
+<header><h2>What can the leftmost prefix of an index do?</h2></header>
+<p>Entries in <code>(user_id, status, created_at)</code> are sorted by the first column, then the second within it, then the third. A search can narrow the range when it knows the leading values.</p>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Condition and order</th><th>Narrows the range with</th><th>Gives the order?</th></tr></thead>
+<tbody>
+<tr><th><code>user_id = 7</code></th><td>user_id</td><td>Order is status, created_at, id</td></tr>
+<tr><th><code>user_id = 7 AND status = 'PAID' ORDER BY created_at</code></th><td>user_id, status</td><td>Yes</td></tr>
+<tr><th><code>user_id = 7 ORDER BY created_at</code></th><td>user_id</td><td>No: sorted by created_at only inside each status</td></tr>
+<tr><th><code>user_id = 7 AND status IN ('PAID','SHIPPED') ORDER BY created_at</code></th><td>user_id, status (two ranges)</td><td>No: expect a filesort</td></tr>
+<tr><th><code>status = 'PAID'</code></th><td>Nothing in the usual case</td><td>No</td></tr>
+</tbody></table></div>
+<p><b>False:</b> "Without the first column the index can never be used." MySQL 8.0.13 and later can sometimes use an <b>index skip scan</b>, probing each distinct first value. It has restrictions and depends on the optimizer's estimate, and a full index scan is also possible. Do not design around either.</p>
+<p>The order of conditions in <code>WHERE</code> does not matter. The order of columns in the index does.</p>
+<details class="fold"><summary>Practice: <code>user_id = 7 AND status = 'PAID' AND created_at &gt;= '2026-01-01'</code>?</summary><div><p>All three key parts bound the range: two equalities, then one range on the next column. The order by <code>created_at</code> still comes from the index.</p></div></details>
+</section>
+
+<section class="chapter" id="choose">
+<header><h2>Which index fits the orders query?</h2></header>
+<pre tabindex="0"><code>SELECT id, created_at
+FROM orders
+WHERE user_id = 7 AND status = 'PAID'
+ORDER BY created_at;
+
+-- only if the table does not already have it
+CREATE INDEX idx_user_status_created
+  ON orders (user_id, status, created_at);</code></pre>
+<p>The reasoning has three steps.</p>
+<ol>
+<li><b>Filter:</b> both equality columns come first, so only the <code>(7, PAID)</code> range is read.</li>
+<li><b>Order:</b> inside that range entries are already sorted by <code>created_at</code>, so no sort is needed.</li>
+<li><b>Cover:</b> <code>created_at</code> is in the key and <code>id</code> is appended. The index is <b>covering</b>: it holds every column the query uses.</li>
+</ol>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Candidate</th><th>Result for this query (250 of 1,000 match)</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><th><code>(user_id)</code></th><td>1,000 entries, 1,000 lookups to test status, then a sort</td><td>Reject</td></tr>
+<tr><th><code>(user_id, status)</code></th><td>250 entries, 250 lookups to get created_at, then a sort</td><td>Reject</td></tr>
+<tr><th><code>(user_id, created_at)</code></th><td>Ordered, but 1,000 entries and 1,000 lookups to test status</td><td>Reject</td></tr>
+<tr><th><code>(user_id, created_at, status)</code></th><td>Ordered and covering, but reads 1,000 entries and discards 750</td><td>Second best</td></tr>
+<tr><th><code>(status, user_id, created_at)</code></th><td>Same 250 entries, ordered and covering</td><td>Works</td></tr>
+<tr><th><code>(user_id, status, created_at)</code></th><td>250 entries, ordered and covering</td><td><b>Choose</b></td></tr>
+</tbody></table></div>
+<p>The last two are equal for this query. <code>user_id</code> goes first because it also serves queries that filter by user alone, which we assume is the more likely need. If many queries filter by status alone, revisit it. "Most selective column first" does not decide between two equality conditions here.</p>
+<p>The counts describe the straightforward plan for each index. The optimizer may choose a different plan.</p>
+<h3>What should EXPLAIN show?</h3>
+<pre tabindex="0"><code>type: ref
+key: idx_user_status_created
+key_len: 90        -- 8 (BIGINT) + 82 (VARCHAR(20) utf8mb4)
+ref: const,const
+Extra: Using index</code></pre>
+<p>Expected for the assumed schema. There should be no <code>Using filesort</code>. <code>key_len</code> counts the parts used for lookup, so <code>created_at</code> is absent even though it supplies the order.</p>
+<p><b>False:</b> "<code>Using index</code> guarantees the clustered index is never read." Secondary entries carry no full row version information. If a page was recently changed by a transaction your snapshot cannot see, or an entry is delete-marked, InnoDB may check the clustered record. Heavy updates can therefore erode the benefit.</p>
+<p>Rows with equal <code>created_at</code> have no guaranteed order in SQL. For stable pagination use <code>ORDER BY created_at, id</code>. The same index supports it, because <code>id</code> follows <code>created_at</code> in each entry.</p>
+</section>
+
+<section class="chapter" id="memo">
+<header><h2>What changes when memo is selected?</h2></header>
+<pre tabindex="0"><code>SELECT id, created_at, memo
+FROM orders
+WHERE user_id = 7 AND status = 'PAID'
+ORDER BY created_at;</code></pre>
+<p>The index still filters and orders. It no longer covers, because <code>memo</code> is stored with the clustered row. Expect <code>Using index</code> to disappear from <code>Extra</code>, and about 250 row lookups. A bigger result also costs more to send over the network.</p>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Option</th><th>Gain</th><th>Cost or limit</th></tr></thead>
+<tbody>
+<tr><th>Keep the index (start here)</th><td>No extra storage or write cost</td><td>One lookup per returned row</td></tr>
+<tr><th>Add <code>LIMIT</code> with keyset pagination</th><td>Bounds lookups to the page size</td><td>The application must page</td></tr>
+<tr><th>Fetch memo only on the detail screen</th><td>The list stays covered</td><td>Changes the API or UI</td></tr>
+<tr><th>Index <code>(user_id, status, created_at, memo)</code></th><td>Covers again</td><td>Much larger entries; changing memo now updates the index</td></tr>
+</tbody></table></div>
+<p>Keep the three-column index unless measurement shows the lookups matter. MySQL 8.0 has no <code>INCLUDE</code> clause, so a covering <code>memo</code> becomes part of the key. With the assumed <code>VARCHAR(500)</code> it fits under the 3,072-byte limit for DYNAMIC rows. If <code>memo</code> is <code>TEXT</code>, only a prefix can be indexed, and a prefix cannot cover the full value.</p>
+<p>Keyset pagination for the next 50 rows looks like this. The two variables hold the last row already shown.</p>
+<pre tabindex="0"><code>SELECT id, created_at, memo
+FROM orders
+WHERE user_id = 7 AND status = 'PAID'
+  AND (created_at &gt; @last_at
+       OR (created_at = @last_at AND id &gt; @last_id))
+ORDER BY created_at, id
+LIMIT 50;</code></pre>
+<p>Check its plan to confirm the <code>OR</code> form reads a bounded range. If you must keep a large <code>OFFSET</code>, select the page of ids in a covered subquery first, then join to fetch <code>memo</code>. This is a <b>deferred join</b>. Repeat the <code>ORDER BY</code> on the outer query.</p>
+<details class="fold"><summary>Practice: <code>memo</code> is <code>NULL</code> in every matching row. Are the lookups avoided?</summary><div><p>No. The index does not contain <code>memo</code>, so InnoDB must read the row to learn that it is <code>NULL</code>.</p></div></details>
+</section>
+
+<section class="chapter" id="layers">
+<header><h2>Where does one request spend its work?</h2></header>
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 372" role="img" aria-label="mysqld searches both B+ trees in user-space buffer pool memory and crosses into the kernel to read pages that are missing.">
+<rect class="lane" x="0" y="0" width="840" height="150" rx="8"/><text class="t" x="12" y="22">USER MODE: mysqld</text>
+<rect class="box" x="20" y="50" width="200" height="70" rx="7"/><text class="t m" x="120" y="78">SQL layer</text><text class="s m" x="120" y="100">socket fd 30 (example)</text>
+<path class="ln" d="M220 85H338" marker-end="url(#ah)"/><text class="s m" x="280" y="75">asks for rows</text>
+<rect class="box a" x="340" y="40" width="480" height="92" rx="7"/><text class="t m" x="580" y="66">InnoDB buffer pool</text><text class="s m" x="580" y="90">1. search secondary index pages</text><text class="s m" x="580" y="112">2. with memo: search clustered pages by id</text>
+<path class="ln dash" style="stroke-width:3" d="M0 168H840"/><text class="s" x="12" y="190">system call boundary</text>
+<path class="ln a" d="M580 132V216" marker-end="url(#ah)"/><text class="s" x="592" y="162">pread() fd 41 on a page miss</text>
+<rect class="lane" x="0" y="200" width="840" height="84" rx="8"/><text class="t" x="12" y="224">KERNEL MODE</text>
+<rect class="box" x="400" y="218" width="360" height="50" rx="7"/><text class="m" x="580" y="248">file system, page cache, block layer</text>
+<path class="ln dash" style="stroke-width:3" d="M0 302H840"/><text class="s" x="12" y="324">interrupt and DMA boundary</text>
+<path class="ln" d="M580 268V322" marker-end="url(#ah)"/><text class="s" x="592" y="296">read if not in page cache</text>
+<rect class="box b" x="400" y="324" width="360" height="44" rx="7"/><text class="t m" x="580" y="351">HARDWARE: SSD or disk (orders.ibd)</text>
+</svg></div><figcaption>Simplified: read-ahead, asynchronous I/O and network system calls are omitted. The flush method setting decides whether data files bypass the page cache.</figcaption></figure>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Boundary</th><th>Cost</th><th>How the system responds</th></tr></thead>
+<tbody>
+<tr><th><code>pread()</code></th><td>Mode switch and copy</td><td>Buffer pool hits avoid the call entirely</td></tr>
+<tr><th>Device read</th><td>Storage latency</td><td>The kernel page cache may avoid it when buffered I/O is used</td></tr>
+</tbody></table></div>
+<p>Follow one <code>memo</code> request. The client's query arrives on a socket. InnoDB finds the <code>(7, PAID)</code> range in the secondary tree, then uses each <code>id</code> in the clustered tree. A page already in the buffer pool stays in user mode. A missing page crosses into the kernel. A covering index removes step 2 and the misses it could cause.</p>
+</section>
+
+<section class="chapter" id="verify">
+<header><h2>How do you prove it on your own server?</h2></header>
+<p>Run this in a disposable database, never against a real <code>orders</code> table. Create the table from the setup chapter, then load 100,000 rows. By construction user 7 gets 1,000 rows, 250 of them <code>PAID</code>.</p>
+<pre tabindex="0"><code>SET SESSION cte_max_recursion_depth = 100000;
+
+INSERT INTO orders (user_id, status, created_at, memo)
+WITH RECURSIVE s(n) AS (
+  SELECT 0 UNION ALL SELECT n + 1 FROM s WHERE n &lt; 99999
+)
+SELECT n % 100,
+       IF(FLOOR(n / 100) % 4 = 0, 'PAID', 'NEW'),
+       TIMESTAMP '2026-01-01 00:00:00' + INTERVAL n MINUTE,
+       REPEAT('x', 200)
+FROM s;
+
+ANALYZE TABLE orders;
+
+EXPLAIN SELECT id, created_at FROM orders
+WHERE user_id = 7 AND status = 'PAID' ORDER BY created_at;
+
+EXPLAIN ANALYZE SELECT id, created_at, memo FROM orders
+WHERE user_id = 7 AND status = 'PAID' ORDER BY created_at;</code></pre>
+<p><code>EXPLAIN ANALYZE</code> needs 8.0.18 or later and really executes the query. Compare both projections, then drop the index and try each candidate. Record actual rows and time over several runs.</p>
+</section>
+
+<section class="chapter" id="test">
+<header><h2>Can you explain it without looking?</h2></header>
+<p>Answer the first four now.</p>
+<details class="fold"><summary>1. What does a secondary index leaf store?</summary><div><p>The key columns and the primary key.</p></div></details>
+<details class="fold"><summary>2. Why can the chosen index skip sorting?</summary><div><p><code>user_id</code> and <code>status</code> are fixed, so the range is in <code>created_at</code> order.</p></div></details>
+<details class="fold"><summary>3. Which adds row lookups: selecting <code>id</code> or <code>memo</code>?</summary><div><p><code>memo</code>. <code>id</code> is already in every entry.</p></div></details>
+<details class="fold"><summary>4. Is a query with <code>key</code> set in EXPLAIN necessarily fast?</summary><div><p>No. It may read many entries, look up many rows, sort or wait.</p></div></details>
+<p>Come back to these three in a few days.</p>
+<details class="fold"><summary>5. What does <code>status IN ('PAID','SHIPPED')</code> do to the order?</summary><div><p>It reads two ranges, each ordered separately, so expect a filesort.</p></div></details>
+<details class="fold"><summary>6. Why might <code>Using index</code> still touch the clustered index?</summary><div><p>MVCC: InnoDB may need the row to decide what your snapshot can see.</p></div></details>
+<details class="fold"><summary>7. When would you not add <code>memo</code> to the index?</summary><div><p>By default, and especially when it is large, often updated or <code>TEXT</code>, or paging already bounds the lookups.</p></div></details>
+</section>
+
+<section class="chapter" id="sources">
+<header><h2>What is verified, and where can you read more?</h2></header>
+<p><b>Not verified:</b> no SQL was executed, the manual pages were not fetched while writing, and there is no production data distribution, timing or real schema. Page counts and tree height are illustrations. Read in this order:</p>
+<ul>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-index-types.html">Clustered and secondary indexes</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/multiple-column-indexes.html">Multiple-column indexes</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/order-by-optimization.html">ORDER BY optimization</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/range-optimization.html">Range optimization and skip scan</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-multi-versioning.html">Multi-versioning and secondary indexes</a></li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/explain-output.html">EXPLAIN output</a></li>
+</ul>
+</section>
+</main>
+</div>
+<script>
+(function () {
+  var $$ = function (q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); };
+  var box = document.querySelector('.side details'), toc = document.querySelector('.list'), now = document.querySelector('.now');
+  var small = matchMedia('(max-width:960px)'), bands = document.body.classList.contains('bands'), nav = bands || document.body.classList.contains('toc'), items = [];
+  function link(el, title, parent) {
+    var li = document.createElement('li'), a = document.createElement('a');
+    a.href = '#' + el.id; a.textContent = title.textContent; li.appendChild(a); parent.appendChild(li);
+    a.addEventListener('click', function () { if (small.matches && !bands) box.open = false; });
+    items.push({ a: a, el: el }); return li;
+  }
+  $$('.chapter[id]').forEach(function (c) {
+    if (!nav) return;
+    var li = link(c, c.querySelector('h2'), toc), secs = $$('.sec[id]', c);
+    if (!secs.length || bands) return;
+    var ol = document.createElement('ol'); li.appendChild(ol);
+    secs.forEach(function (s) { link(s, s.querySelector('h3'), ol); });
+  });
+  function fit() { box.open = bands || !small.matches; }
+  fit(); small.addEventListener('change', fit);
+  var cur, wait;
+  function mark() {
+    wait = false; var hit = null;
+    items.forEach(function (x) { if (x.el.getBoundingClientRect().top <= 130) hit = x; });
+    if (hit === cur) return;
+    if (cur) cur.a.removeAttribute('aria-current');
+    cur = hit; now.textContent = hit ? hit.a.textContent : '';
+    if (hit) { hit.a.setAttribute('aria-current', 'true'); if (bands) toc.scrollLeft = hit.a.offsetLeft - 40; else if (!small.matches) { var s = document.querySelector('.side'), y = hit.a.offsetTop; if (y < s.scrollTop + 40 || y > s.scrollTop + s.clientHeight - 80) s.scrollTop = y - s.clientHeight / 3; } }
+  }
+  addEventListener('scroll', function () { if (!wait) { wait = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
+
+  $$('.table table').forEach(function (t) {
+    var hs = $$('thead th', t).map(function (h) { return h.textContent; });
+    $$('tbody tr', t).forEach(function (r) { $$('th,td', r).forEach(function (c, i) {
+      if (c.tagName !== 'TD') return;
+      var s = document.createElement('span'); while (c.firstChild) s.appendChild(c.firstChild); c.appendChild(s);
+      c.dataset.th = hs[i] || '';
+    }); });
+  });
+  $$('.fig').forEach(function (f) { var p = document.createElement('p'); p.className = 'swipe'; p.textContent = 'Swipe horizontally to view the diagram.'; f.before(p); });
+
+  $$('[data-picker]').forEach(function (p) {
+    var bs = $$('[data-pick]', p);
+    function show(k) {
+      bs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.pick === k)); });
+      $$('[data-on]', p).forEach(function (e) { e.classList.toggle('off', !!k && e.dataset.on.split(' ').indexOf(k) < 0); });
+      $$('[data-panel]', p).forEach(function (e) { e.hidden = e.dataset.panel !== k; });
+    }
+    bs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.pick); }); });
+    show(bs[0].dataset.pick);
+  });
+
+  function open() { var t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); while (t) { if (t.tagName === 'DETAILS' && t !== box) t.open = true; t = t.parentElement; } }
+  addEventListener('hashchange', open); open();
+})();
+</script>
+</body>
+</html>

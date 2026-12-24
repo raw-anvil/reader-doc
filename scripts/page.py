@@ -8,6 +8,17 @@ from textwrap import wrap
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates/page.html"
 
 
+def lines_for(cell, width):
+    # Reserve more room for wide capitals and full-width glyphs.
+    lines = wrap(cell, width=width)
+    result = []
+    for line in lines:
+        units = sum(16 if char in "MW@%" or not char.isascii() else
+                    11 if char.isupper() else 5 if char in " il." else 9 for char in line)
+        result.extend(wrap(line, width=max(1, width * 9 // 16)) if units > width * 9 else [line])
+    return result
+
+
 def lanes(match):
     caption = escape(unescape(match[1]))
     rows = []
@@ -19,7 +30,7 @@ def lanes(match):
         if not 2 <= len(cells) <= 4 or not all(cells):
             raise ValueError("Use a lane name and one to three nonempty cells per row")
         width = 644 // (len(cells) - 1)
-        labels = [wrap(c, width=(16 if i == 0 else (width - 30) // 9))
+        labels = [lines_for(c, width=(16 if i == 0 else (width - 30) // 9))
                   for i, c in enumerate(cells)]
         height = max(map(len, labels)) * 20 + 22
         for i, lines in enumerate(labels):

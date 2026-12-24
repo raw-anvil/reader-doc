@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order 8801 is charged once, but the key alone does not guarantee that for every order</title>
+
+<!-- Fill the title and main content. Remove unused blocks. Use body class="toc" for long guides or "bands" for up to seven chapters without subsections. Embed SVGs inside .fig and keep all assets local. -->
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;
+--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb;
+--sans:system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:24px}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 var(--sans);word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--a);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px;border-radius:4px}
+h1,h2,h3,h4,p,figure,ul,ol,dl,dd,pre{margin:0}
+h1{font-size:clamp(28px,3.6vw,38px);line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.3;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:20px;line-height:1.4;letter-spacing:-.01em;text-wrap:balance}
+h4,h2.small{font-size:16px;line-height:1.5;letter-spacing:0}
+code{font:.87em var(--mono);background:var(--panel);border-radius:4px;padding:1px 5px}
+pre{font:13px/1.65 var(--mono);background:var(--panel);border-radius:8px;padding:14px 16px;overflow-x:auto;word-break:normal;overflow-wrap:normal}
+pre code{font:inherit;background:none;padding:0}
+pre b{color:var(--a)}
+
+
+.side{display:none}
+main{padding:0 20px 96px}
+.hero,.chapter{max-width:880px;margin-inline:auto}
+
+
+.toc .layout{display:grid;grid-template-columns:268px minmax(0,1fr);align-items:start}
+.toc .side{display:block;position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:28px 14px 40px 20px;border-right:1px solid var(--line)}
+.side summary{display:none}
+.list,.list ol{list-style:none;padding:0}
+.list{display:grid;gap:12px}
+.list a{display:block;padding:4px 8px;border-radius:6px;color:var(--fg2);font-size:13.5px;line-height:1.45;text-decoration:none}
+.list>li>a{color:var(--fg);font-weight:700;font-size:14.5px}
+.list ol{margin-left:12px}
+.list a:hover{background:var(--panel)}
+.list a[aria-current]{background:var(--a-soft);color:var(--a);font-weight:700}
+.toc main{padding:0 clamp(20px,4vw,56px) 96px}
+.toc :is(.hero,.chapter){max-width:1040px;margin-inline:0}
+.hero{padding-top:44px;display:grid;gap:22px}
+.chapter{margin-top:52px;display:grid;gap:28px}
+.toc .chapter{margin-top:64px;padding-top:36px;border-top:3px solid var(--fg);gap:44px}
+.chapter>header{display:grid;gap:8px}
+.sec{display:grid;gap:16px}
+.sec>*,.chapter>*,.chapter>header>*,.hero>*{max-width:44em}
+:is(.sec,.chapter,.hero)>:is(.wide,.sec,figure){max-width:none}
+.lead{font-size:18px;color:var(--fg2)}
+.meta,.note,.ref,figcaption{font-size:14px;color:var(--fg2);line-height:1.6}
+.ref{font-family:var(--mono);font-size:12.5px;color:var(--mute)}
+:is(.sec,.chapter) :is(ul,ol):not([class]){padding-left:1.25em;display:grid;gap:6px}
+
+
+.gist{list-style:none;padding:0;display:grid;gap:14px}
+.gist li{border-top:1px solid var(--line);padding-top:12px;color:var(--fg2);font-size:15px}
+.gist b{display:block;color:var(--fg);font-size:16.5px}
+.shot{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.shot>p{padding:10px 16px;font-size:13.5px;color:var(--fg2);border-bottom:1px solid var(--line)}
+.shot>pre{border-radius:0}
+
+
+.ask{border:2px solid var(--a);border-radius:10px;padding:16px 20px;display:grid;gap:8px}
+.ask ol,.ask ul{margin:0;padding-left:1.3em;display:grid;gap:6px}
+
+.nums{display:flex;flex-wrap:wrap;gap:14px 36px}
+.nums b{display:block;font-size:28px;line-height:1.25;letter-spacing:-.02em}
+.nums span{font-size:14px;color:var(--fg2)}
+
+
+.tag{display:inline-block;font:700 12px/1.6 var(--sans);padding:0 7px;border-radius:4px;background:var(--b-soft);color:var(--b);white-space:nowrap;vertical-align:2px}
+
+
+.trace{list-style:none;padding:0;counter-reset:s}
+.trace>li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,1fr);gap:6px 18px;padding:18px 0;border-top:1px solid var(--line)}
+.trace>li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--a-soft);color:var(--a);font-weight:800;font-size:14px;display:grid;place-items:center}
+.trace p{color:var(--fg2);font-size:15px}
+
+
+.code{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.code>p{padding:9px 16px;font:12.5px/1.5 var(--mono);color:var(--mute);border-bottom:1px solid var(--line)}
+.code>pre{border-radius:0}
+.code i{font-style:normal;font-family:var(--sans);font-weight:800;color:var(--b)}
+.code>.lines{list-style:none;padding:12px 16px;display:grid;gap:7px;border-top:1px solid var(--line);font-size:15px;color:var(--fg2)}
+.lines li{display:grid;grid-template-columns:22px minmax(0,1fr)}
+.lines li>b{color:var(--b)}
+
+
+.facets{display:grid;border-top:1px solid var(--line)}
+.facets>div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.facets dt{font-weight:700;font-size:14.5px}
+.facets dd{font-size:15px;color:var(--fg2)}
+
+
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:15px;line-height:1.55}
+th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;color:var(--mute);border-bottom:2px solid var(--fg);white-space:nowrap}
+tbody th{font-weight:700}
+td{color:var(--fg2)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.pair>div{display:grid;gap:10px;align-content:start;border-top:3px solid var(--a);padding-top:12px}
+.pair>.other{border-color:var(--b)}
+.pair p,.pair li{font-size:15px;color:var(--fg2)}
+
+
+figure{display:grid;gap:10px}
+.swipe{display:none}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;height:auto;min-width:720px}
+svg text{font:14px var(--sans);fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.b{fill:var(--b-soft);stroke:var(--b)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg .ln.a{stroke:var(--a);stroke-width:2.2}svg .dash{stroke-dasharray:5 4}
+svg .head{fill:var(--fg2)}
+svg .lane{fill:var(--panel)}svg .rule,svg .mark{fill:none;stroke:var(--line);stroke-width:1.4}svg .mark{stroke:var(--fg2)}
+svg .box.off2{stroke:var(--line);stroke-dasharray:5 4}svg .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg .band{fill:var(--warn-soft)}svg .bar{fill:var(--mute)}svg .bar.a{fill:var(--a)}svg .bar.w{fill:var(--warn)}svg .hatch{fill:var(--mute)}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{font:600 14px var(--sans);min-height:38px;padding:6px 14px;border-radius:19px;border:1px solid var(--line);background:var(--bg);color:var(--fg2);cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.off{opacity:.18}
+.panel{border-left:3px solid var(--a);padding:2px 0 2px 16px;display:grid;gap:8px}
+
+
+.fold{border:1px solid var(--line);border-radius:8px}
+.fold>summary{cursor:pointer;padding:12px 16px;font-weight:700}
+.fold>summary span{font-weight:400;color:var(--fg2);font-size:14px;margin-left:6px}
+.fold>div{padding:4px 16px 16px;display:grid;gap:14px}
+
+
+.bands .layout{display:block}
+.bands .side{display:block;position:sticky;top:0;z-index:5;max-height:none;padding:0;border:0;border-bottom:1px solid var(--line);background:var(--bg)}
+.bands .list{display:flex;overflow-x:auto;gap:4px;padding:8px max(20px,calc(50vw - 540px))}
+.bands .list>li{flex:none}
+.bands .list a{white-space:nowrap;font-size:15px;padding:8px 12px}
+.bands .list ol{display:none}
+.bands main{padding-inline:0}
+.bands .hero,.bands .chapter{max-width:none;margin:0;padding:clamp(44px,6vw,80px) max(20px,calc(50vw - 540px))}
+.bands .chapter:nth-of-type(odd){background:var(--panel)}
+.bands .chapter:nth-of-type(odd) :is(pre,code){background:var(--bg)}
+.bands h2{font-size:clamp(28px,4vw,40px)}
+.bands :is(.chapter,.sec){scroll-margin-top:48px}
+
+@media(max-width:960px){
+ html{scroll-padding-top:68px}
+ .toc .layout{display:block}
+ .toc .side{z-index:5;max-height:none;overflow:visible;padding:0;border-right:0;border-bottom:1px solid var(--line);background:var(--bg)}
+ .toc .side summary{display:flex;gap:10px;padding:13px 20px;font-size:14.5px;font-weight:700;cursor:pointer}
+ .side .now{font-weight:400;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .toc .list{max-height:70vh;overflow-y:auto;padding:4px 12px 20px}
+ .hero{padding-top:28px}
+}
+@media(max-width:760px){
+ .pair{grid-template-columns:minmax(0,1fr)}
+ .facets>div{grid-template-columns:minmax(0,1fr);gap:2px}
+ .trace>li{grid-template-columns:32px minmax(0,1fr)}
+ .trace>li>:nth-child(n+2){grid-column:2}
+ .swipe{display:block;font-size:13px;color:var(--mute)}
+
+ table{min-width:0}table,tbody,tr,th,td{display:block}thead{display:none}
+ tr{padding:14px 0;border-bottom:1px solid var(--line)}
+ tbody th,td{border:0;padding:0}tbody th{font-size:16px;margin-bottom:6px}
+ td{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;padding:3px 0}
+ td::before{content:attr(data-th);font-size:13px;color:var(--mute);line-height:1.8}
+}
+@media print{.side,.pick,.swipe{display:none!important}.layout{display:block!important}.off{opacity:1}}
+</style>
+</head>
+<body class="toc">
+<div class="layout">
+<aside class="side"><details open><summary>Contents <span class="now"></span></summary><nav aria-label="Contents"><ol class="list"></ol></nav></details></aside>
+<main>
+<header class="hero">
+<h1>Order 8801 is charged once, but the key alone does not guarantee that for every order</h1>
+<p class="lead">In the traced crash, the retry at 12:01:10 finds provider payment tx 77 and records it without paying again. A first request still running after 60 seconds, or a second key for the same order, can still reach <code>pay</code> twice unless something outside this code blocks it.</p>
+<figure><div class="fig" tabindex="0"><svg viewBox="0 0 832 264" role="img" aria-label="Order 8801, KRW 39,000, key a1f3: the server dies after approval and a later retry finishes the record"><rect class="box a" x="4" y="4" width="166" height="42" rx="7"/><text class="t" x="14" y="30">12:00:00</text><rect class="box" x="184" y="4" width="308" height="42" rx="7"/><text class="m" x="338" y="30">App sends key a1f3</text><rect class="box" x="506" y="4" width="308" height="42" rx="7"/><text class="m" x="660" y="30">Row is created as RUNNING</text><rect class="box a" x="4" y="56" width="166" height="42" rx="7"/><text class="t" x="14" y="82">12:00:01</text><rect class="box" x="184" y="56" width="308" height="42" rx="7"/><text class="m" x="338" y="82">Provider approves tx 77</text><rect class="box" x="506" y="56" width="308" height="42" rx="7"/><text class="m" x="660" y="82">KRW 39,000 is charged</text><rect class="box a" x="4" y="108" width="166" height="42" rx="7"/><text class="t" x="14" y="134">12:00:02</text><rect class="box" x="184" y="108" width="308" height="42" rx="7"/><text class="m" x="338" y="134">Server dies before DONE</text><rect class="box" x="506" y="108" width="308" height="42" rx="7"/><text class="m" x="660" y="134">Row stays RUNNING</text><rect class="box a" x="4" y="160" width="166" height="42" rx="7"/><text class="t" x="14" y="186">12:00:05</text><rect class="box" x="184" y="160" width="308" height="42" rx="7"/><text class="m" x="338" y="186">Retry 1: row time is 5 s old</text><rect class="box" x="506" y="160" width="308" height="42" rx="7"/><text class="m" x="660" y="186">InProgress 409, no provider call</text><rect class="box a" x="4" y="212" width="166" height="42" rx="7"/><text class="t" x="14" y="238">12:01:10</text><rect class="box" x="184" y="212" width="308" height="42" rx="7"/><text class="m" x="338" y="238">Retry 2: row time is 70 s old</text><rect class="box" x="506" y="212" width="308" height="42" rx="7"/><text class="m" x="660" y="238">Finds tx 77, saves DONE</text></svg></div><figcaption>Order 8801, KRW 39,000, key a1f3: the server dies after approval and a later retry finishes the record</figcaption></figure>
+<ul class="gist">
+<li><b>The key stops repeats of one button press</b>A unique <code>idem_keys.key</code> gives every retry the same row.</li>
+<li><b>The provider lookup covers the crash gap</b>Money can move before the local row says DONE, so <code>find_by_order</code> runs before <code>pay</code>.</li>
+<li><b>Sixty seconds does not prove the first request is dead</b>See <a href="#gaps">when it can still charge twice</a>.</li>
+</ul>
+<p class="meta">Based on shop@3f9a2c1 (commit date unknown), source pay/idem.py, stated lines 10–31. The excerpt and behaviour notes were supplied as text. The repository was not available, and the payment code was not run.</p>
+</header>
+
+<section class="chapter" id="who">
+<header><h2>Who takes part, and what does each one remember?</h2></header>
+<section class="sec" id="who-parts">
+<h3>Four parts share the job</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Part</th><th>What it does</th><th>What it remembers</th></tr></thead>
+<tbody>
+<tr><th>App</th><td>Makes one key per button press and retries with that key.</td><td>The key, for retries of that press. Whether it survives an app restart is unknown.</td></tr>
+<tr><th><code>charge</code> (server function)</th><td>Decides whether to reject, replay, wait or call the provider.</td><td>Nothing that survives a crash.</td></tr>
+<tr><th><code>idem_keys</code> (table)</th><td>Holds one row per key. The key column is unique.</td><td>Request fingerprint, status, saved result and update time.</td></tr>
+<tr><th><code>gateway</code> (provider client)</th><td><code>find_by_order</code> looks for a payment. <code>pay</code> requests one.</td><td>The payment record lives at the provider.</td></tr>
+</tbody></table></div>
+</section>
+<section class="sec" id="who-row">
+<h3>The row records the request, while the provider knows whether money moved</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Field or value</th><th>Meaning</th><th>Written by</th><th>Read for</th></tr></thead>
+<tbody>
+<tr><th><code>key</code></th><td>Identity of one button press. Unique.</td><td><code>insert_or_get</code></td><td>Finding the existing row</td></tr>
+<tr><th><code>body_hash</code></th><td><code>sha256</code> of <code>"8801:39000"</code> in the example</td><td><code>insert_or_get</code> on creation</td><td>Rejecting a reused key with different input</td></tr>
+<tr><th><code>status</code></th><td><code>RUNNING</code> and <code>DONE</code> are the values in the excerpt</td><td>Insert, then <code>finish</code></td><td>Replaying a finished result</td></tr>
+<tr><th><code>saved_result</code></th><td><code>Result(tx_id, amount)</code>. Its value before DONE is not shown.</td><td><code>finish</code></td><td>Replay</td></tr>
+<tr><th><code>updated_at</code></th><td>Time of the last update. The trace assumes insert sets it to 12:00:00.</td><td>Insert and <code>take_over</code>. Whether <code>finish</code> changes it is not shown.</td><td>The 60 second test and the takeover comparison</td></tr>
+<tr><th><code>created</code></th><td>Says whether this caller inserted the row. It is a return value and need not be a column.</td><td><code>insert_or_get</code></td><td>Choosing the first-request path</td></tr>
+</tbody></table></div>
+<p>A RUNNING row can mean "not paid", "being paid" or "paid but not recorded".</p>
+</section>
+</section>
+
+<section class="chapter" id="trace">
+<header><h2>How does order 8801 get through a crash?</h2></header>
+<section class="sec" id="trace-first">
+<h3>12:00:00: the first request wins the insert and pays</h3>
+<p>No row exists for a1f3, so <code>insert_or_get</code> returns <code>created=True</code>. The function skips every replay check. The trace assumes the lookup returns nothing for this new order, so <code>pay</code> is called. The provider approves tx 77 at 12:00:01.</p>
+<pre tabindex="0"><code>before: (no row)
+after:  key=a1f3  status=RUNNING  updated_at=12:00:00
+        body_hash=sha256("8801:39000")
+provider at 12:00:01: order 8801, tx 77 approved, KRW 39,000</code></pre>
+</section>
+<section class="sec" id="trace-crash">
+<h3>12:00:02: the crash leaves a paid order marked RUNNING</h3>
+<p>The server dies before DONE is saved. The row does not change, and the app has no successful result. Nothing in the excerpt detects this by itself. A later request with the key does.</p>
+<pre tabindex="0"><code>row:      a1f3  RUNNING  updated_at=12:00:00  saved_result: none
+provider: tx 77 approved</code></pre>
+</section>
+<section class="sec" id="trace-early">
+<h3>12:00:05: the first retry is told to wait</h3>
+<p>The insert returns the existing row. The hash matches and the status is not DONE. The cutoff is 11:59:05, and 12:00:00 is newer than that. The server raises <code>InProgress(409)</code>. It does not call the provider or change the row.</p>
+</section>
+<section class="sec" id="trace-recover">
+<h3>12:01:10: the second retry takes over and finds tx 77</h3>
+<ol>
+<li>The cutoff is 12:00:10. The row time, 12:00:00, is older.</li>
+<li><code>take_over</code> sees that <code>updated_at</code> still matches, sets it to 12:01:10 and succeeds.</li>
+<li><code>find_by_order(8801)</code> returns tx 77. This assumes the provider lookup shows the approval by now and does not time out.</li>
+<li><code>pay</code> is skipped.</li>
+<li><code>finish</code> saves DONE, and the function returns the result.</li>
+</ol>
+<pre tabindex="0"><code>row:    a1f3  DONE  saved_result=Result(77, 39000)
+return: Result(77, 39000)
+provider payments for order 8801 in this trace: 1</code></pre>
+</section>
+</section>
+
+<section class="chapter" id="code">
+<header><h2>What does the function decide, in order?</h2></header>
+<section class="sec" id="code-map">
+<h3>A new row goes to the provider check, and an old row must pass four tests first</h3>
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 630" role="img" aria-label="A new key goes directly to the provider lookup. An existing key is rejected, replayed or told to wait unless it is stale and this caller wins the takeover.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="box a" x="120" y="0" width="340" height="46" rx="8"/><text class="t m" x="290" y="28">insert_or_get(key, hash)</text>
+<path class="ln a" d="M120 23H40V423H118" marker-end="url(#ah)"/><text class="s" x="48" y="17">created</text>
+<path class="ln" d="M290 46V78" marker-end="url(#ah)"/><text class="s" x="301" y="66">row already exists</text>
+<rect class="box" x="120" y="80" width="340" height="46" rx="8"/><text class="t m" x="290" y="108">Is body_hash different?</text>
+<path class="ln" d="M460 103H598" marker-end="url(#ah)"/><text class="s m" x="530" y="94">yes</text>
+<rect class="box w" x="600" y="80" width="230" height="46" rx="8"/><text class="t m" x="715" y="108">KeyReused 422</text>
+<path class="ln" d="M290 126V158" marker-end="url(#ah)"/><text class="s" x="301" y="146">no</text>
+<rect class="box" x="120" y="160" width="340" height="46" rx="8"/><text class="t m" x="290" y="188">Is status DONE?</text>
+<path class="ln" d="M460 183H598" marker-end="url(#ah)"/><text class="s m" x="530" y="174">yes</text>
+<rect class="box a" x="600" y="160" width="230" height="46" rx="8"/><text class="t m" x="715" y="188">Return saved result</text>
+<path class="ln" d="M290 206V238" marker-end="url(#ah)"/><text class="s" x="301" y="226">no</text>
+<rect class="box" x="120" y="240" width="340" height="46" rx="8"/><text class="t m" x="290" y="268">Updated under 60 s ago?</text>
+<path class="ln" d="M460 263H598" marker-end="url(#ah)"/><text class="s m" x="530" y="254">yes</text>
+<rect class="box w" x="600" y="240" width="230" height="46" rx="8"/><text class="t m" x="715" y="268">InProgress 409</text>
+<path class="ln" d="M290 286V318" marker-end="url(#ah)"/><text class="s" x="301" y="306">no</text>
+<rect class="box" x="120" y="320" width="340" height="46" rx="8"/><text class="t m" x="290" y="348">Did take_over() fail?</text>
+<path class="ln" d="M460 343H598" marker-end="url(#ah)"/><text class="s m" x="530" y="334">yes</text>
+<rect class="box w" x="600" y="320" width="230" height="46" rx="8"/><text class="t m" x="715" y="348">InProgress 409</text>
+<path class="ln" d="M290 366V398" marker-end="url(#ah)"/><text class="s" x="301" y="386">no</text>
+<rect class="box a" x="120" y="400" width="340" height="46" rx="8"/><text class="t m" x="290" y="428">find_by_order(order_id)</text>
+<path class="ln" d="M460 423H715V478" marker-end="url(#ah)"/><text class="s m" x="580" y="414">none found</text>
+<rect class="box b" x="600" y="480" width="230" height="46" rx="8"/><text class="t m" x="715" y="508">pay(order_id, amount)</text>
+<path class="ln a" d="M290 446V558" marker-end="url(#ah)"/><text class="s" x="301" y="508">payment found</text>
+<path class="ln" d="M715 526V583H462" marker-end="url(#ah)"/><text class="s m" x="590" y="574">returns</text>
+<rect class="box a" x="120" y="560" width="340" height="46" rx="8"/><text class="t m" x="290" y="588">finish DONE, return result</text>
+</svg></div></figure>
+</section>
+<section class="sec" id="code-excerpt">
+<h3>The deciding code is one function</h3>
+<p class="ref">pay/idem.py, stated lines 10–31, at shop@3f9a2c1</p>
+<p class="note">The supplied excerpt has 18 lines, while lines 10–31 span 22. Omitted blank lines or comments could explain this, but that is unverified. The notes below therefore point to statements, not file line numbers.</p>
+<div class="code wide"><p>charge · excerpt as supplied</p>
+<pre tabindex="0"><code>def charge(key: str, order_id: int, amount: int) -&gt; Result:
+    body_hash = sha256(f"{order_id}:{amount}")
+    row = IdemKey.insert_or_get(key, body_hash, status="RUNNING")
+    if not row.created:
+        if row.body_hash != body_hash:
+            raise KeyReused(422)
+        if row.status == "DONE":
+            return row.saved_result
+        if row.updated_at &gt; now() - timedelta(seconds=60):
+            raise InProgress(409)
+        if not row.take_over():
+            raise InProgress(409)
+    pg = gateway.find_by_order(order_id)
+    if pg is None:
+        pg = gateway.pay(order_id, amount)
+    result = Result(pg.tx_id, amount)
+    row.finish(status="DONE", saved_result=result)
+    return result</code></pre>
+<ol class="lines">
+<li><b>①</b><span><code>body_hash = …</code> fingerprints the order and amount. The key is not part of it.</span></li>
+<li><b>②</b><span><code>insert_or_get</code> creates the row or returns the existing one. The unique key lets only one caller create it.</span></li>
+<li><b>③</b><span><code>if not row.created</code> applies the next four tests to repeat requests only.</span></li>
+<li><b>④</b><span>A different hash raises before status or age is considered.</span></li>
+<li><b>⑤</b><span>A DONE row returns the stored result with no provider call.</span></li>
+<li><b>⑥</b><span>The age test uses a strict <code>&gt;</code>. A row exactly 60 seconds old moves on to takeover.</span></li>
+<li><b>⑦</b><span><code>take_over</code> lets one of several stale readers continue.</span></li>
+<li><b>⑧</b><span><code>find_by_order</code> runs for new rows and taken-over rows alike.</span></li>
+<li><b>⑨</b><span><code>pay</code> runs only when the lookup returns <code>None</code>.</span></li>
+<li><b>⑩</b><span><code>Result</code> takes the transaction ID from the provider and the amount from this request.</span></li>
+<li><b>⑪</b><span><code>finish</code> records DONE after the provider step. A crash between them leaves RUNNING.</span></li>
+</ol></div>
+</section>
+</section>
+
+<section class="chapter" id="rules">
+<header><h2>What happens at each boundary?</h2></header>
+<section class="sec" id="rules-key">
+<h3>A key is bound to one order and amount while its row exists</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Request with a1f3, row present</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><th>Order 8801, 39,000</th><td>Hash matches. Continue to the status test.</td></tr>
+<tr><th>Order 8801, 40,000 (invented)</th><td><code>KeyReused(422)</code>, whether the row is RUNNING or DONE.</td></tr>
+<tr><th>Order 8802, 39,000 (invented)</th><td><code>KeyReused(422)</code>.</td></tr>
+</tbody></table></div>
+<p>The hash has no currency or user in it. Whether the caller's right to use the key or order is checked elsewhere is unknown.</p>
+</section>
+<section class="sec" id="rules-age">
+<h3>A RUNNING row becomes eligible for takeover at 60 seconds</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Retry time (row time 12:00:00)</th><th>Row age</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><th>12:00:05</th><td>5 s</td><td><code>InProgress(409)</code></td></tr>
+<tr><th>12:00:59.999</th><td>59.999 s</td><td><code>InProgress(409)</code></td></tr>
+<tr><th>12:01:00</th><td>60 s</td><td>Attempts <code>take_over</code></td></tr>
+<tr><th>12:01:10</th><td>70 s</td><td>Attempts <code>take_over</code></td></tr>
+</tbody></table></div>
+<p>These rows assume <code>now()</code> and <code>updated_at</code> use comparable clocks. The clock source is not shown. The supplied material does not say why 60 seconds was chosen.</p>
+</section>
+<section class="sec" id="rules-take">
+<h3>Two stale retries cannot both take over from the same reading</h3>
+<p>Suppose two retries both read <code>updated_at=12:00:00</code> at 12:01:10 (invented). The first <code>take_over</code> changes the time and succeeds. The second no longer matches, so it gets <code>InProgress(409)</code>. This assumes the compare and update are one atomic database operation.</p>
+<p>The takeover starts a new 60 second window. It does not stop the original request if that request is still alive.</p>
+</section>
+<section class="sec" id="rules-done">
+<h3>DONE replays for seven days, then the provider check is the remaining guard</h3>
+<p>While the DONE row exists, a matching retry gets <code>Result(77, 39000)</code> without contacting the provider. After expiry the same key inserts a new row. The lookup finds tx 77, provided the provider still returns it, so <code>pay</code> is skipped and a new DONE row is saved.</p>
+<p>Expiry also removes the stored hash. A request for order 8801 with 40,000 (invented) would not get 422. It would find tx 77 and return <code>Result(77, 40000)</code>, although the provider charged 39,000.</p>
+<p>The seven days apply to DONE rows. No expiry of RUNNING rows is described.</p>
+</section>
+</section>
+
+<section class="chapter" id="failures">
+<header><h2>What is left behind when a step fails?</h2></header>
+<section class="sec" id="failures-points">
+<h3>Recovery depends on a later request arriving</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Failure point</th><th>Left behind</th><th>Next matching retry, once the row is 60 s old</th></tr></thead>
+<tbody>
+<tr><th>Before the insert commits</th><td>No row, no payment</td><td>Starts as new, with no wait</td></tr>
+<tr><th>After insert, before <code>pay</code></th><td>RUNNING, no payment</td><td>Lookup finds none and pays</td></tr>
+<tr><th>Lookup times out</th><td>RUNNING. The error propagates.</td><td>Looks up again</td></tr>
+<tr><th><code>pay</code> times out or errors (assumed to raise)</th><td>RUNNING. Payment may or may not exist.</td><td>Pays only if the lookup finds none</td></tr>
+<tr><th>Approved, server dies before DONE</th><td>RUNNING, payment exists</td><td>Lookup finds it and saves DONE</td></tr>
+<tr><th><code>finish</code> fails without committing</th><td>RUNNING, payment exists</td><td>Lookup finds it and saves DONE</td></tr>
+<tr><th>DONE commits, response is lost</th><td>DONE</td><td>Replays the result, with no wait</td></tr>
+</tbody></table></div>
+<p>A successful takeover refreshes the row time even if the lookup then fails. A lookup that times out after the 12:01:10 takeover makes retries wait until 12:02:10.</p>
+<p>If the app stops retrying, for example after the 409 at 12:00:05, order 8801 stays paid and RUNNING. Whether a background job or provider webhook reconciles such rows is unknown.</p>
+</section>
+</section>
+
+<section class="chapter" id="gaps">
+<header><h2>When can it still go wrong?</h2></header>
+<section class="sec" id="gaps-slow">
+<h3>A slow first request can be overtaken, and both can pay</h3>
+<p>This case is invented. It differs from the traced crash because the first server is alive.</p>
+<figure><div class="fig" tabindex="0"><svg viewBox="0 0 832 232" role="img" aria-label="Invented race: request A is slow, request B takes over, and both call pay"><rect class="box a" x="4" y="4" width="166" height="42" rx="7"/><text class="t" x="14" y="30">12:00:00</text><rect class="box" x="184" y="4" width="308" height="42" rx="7"/><text class="m" x="338" y="30">A finds no payment and calls pay</text><rect class="box" x="506" y="4" width="308" height="42" rx="7"/><text class="m" x="660" y="30">The call stays in flight</text><rect class="box a" x="4" y="56" width="166" height="42" rx="7"/><text class="t" x="14" y="82">12:01:10</text><rect class="box" x="184" y="56" width="308" height="42" rx="7"/><text class="m" x="338" y="82">B takes over the stale row</text><rect class="box" x="506" y="56" width="308" height="42" rx="7"/><text class="m" x="660" y="82">Its lookup still finds none</text><rect class="box a" x="4" y="108" width="166" height="62" rx="7"/><text class="t" x="14" y="144">12:01:11</text><rect class="box" x="184" y="108" width="308" height="62" rx="7"/><text class="m" x="338" y="144">B calls pay</text><rect class="box" x="506" y="108" width="308" height="62" rx="7"/><text class="m" x="660" y="134">A second request reaches the</text><text class="m" x="660" y="154">provider</text><rect class="box a" x="4" y="180" width="166" height="42" rx="7"/><text class="t" x="14" y="206">Later</text><rect class="box" x="184" y="180" width="308" height="42" rx="7"/><text class="m" x="338" y="206">Both calls are approved</text><rect class="box" x="506" y="180" width="308" height="42" rx="7"/><text class="m" x="660" y="206">Two charges for order 8801</text></svg></div><figcaption>Invented race: request A is slow, request B takes over, and both call pay</figcaption></figure>
+<p>The takeover only changes the local row. It cannot cancel A's provider call, and <code>pay</code> receives no idempotency key in this code. The outcome is safe only if the provider or its client rejects or merges a second payment for the same <code>order_id</code>, or if A can no longer reach the provider by the time B looks. The supplied material establishes neither.</p>
+</section>
+<section class="sec" id="gaps-lag">
+<h3>A delayed lookup result has the same effect after a crash</h3>
+<p>The check and the payment are two separate calls. If an approved or pending payment is not yet visible to <code>find_by_order</code>, the takeover calls <code>pay</code> again. The provider's visibility delay and treatment of pending payments are unknown.</p>
+</section>
+<section class="sec" id="gaps-keys">
+<h3>Two keys for one order do not block each other</h3>
+<p>A second button press, another device or an app that loses its key produces a different key. Each key gets its own row. If both requests look up order 8801 before either payment is visible, both call <code>pay</code>. If the first payment is already visible, the second reuses it. The excerpt has no lock on the order. A guard may exist elsewhere.</p>
+</section>
+<section class="sec" id="gaps-result">
+<h3>A found payment is accepted without checking its amount or state</h3>
+<p>Any non-<code>None</code> value from <code>find_by_order</code> skips <code>pay</code> and, if it has a <code>tx_id</code>, leads to DONE. The code does not compare the provider's amount. It shows no check for declined, cancelled, refunded or pending status, and none on the value from <code>pay</code>. Whether the gateway client filters these states or raises is unknown.</p>
+</section>
+<section class="sec" id="gaps-finish">
+<h3>An overtaken request may still write the row</h3>
+<p>After B takes over, A can return from the provider and call <code>finish</code>. The implementation of <code>finish</code> is not shown, so it is unknown whether it rejects a former owner. If it does not, the last write decides which transaction ID is saved.</p>
+</section>
+<section class="sec" id="gaps-check">
+<h3>Five questions decide whether these gaps are real</h3>
+<ol>
+<li>Does the provider enforce one payment per <code>order_id</code>, including concurrent calls?</li>
+<li>How soon does <code>find_by_order</code> show a payment, and which states and amounts does it return?</li>
+<li>How long can a <code>charge</code> request stay alive, including provider client retries?</li>
+<li>Does anything outside this function allow only one active payment per order?</li>
+<li>Does <code>finish</code> verify ownership, and does anything reconcile old RUNNING rows?</li>
+</ol>
+</section>
+</section>
+
+<section class="chapter" id="lookup">
+<header><h2>Where can I look up an outcome or a name?</h2></header>
+<section class="sec" id="lookup-scenarios">
+<h3>Scenario outcomes</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Scenario</th><th>Outcome</th><th>Details</th></tr></thead>
+<tbody>
+<tr><th>New key, no provider payment</th><td>Pay, save DONE</td><td><a href="#trace-first">First request</a></td></tr>
+<tr><th>New key, payment already visible</th><td>Reuse it, save DONE</td><td><a href="#gaps-result">Found payments</a></td></tr>
+<tr><th>Same key, different order or amount, row present</th><td>422</td><td><a href="#rules-key">Key binding</a></td></tr>
+<tr><th>Same request, DONE</th><td>Saved result</td><td><a href="#rules-done">Replay</a></td></tr>
+<tr><th>Same request, RUNNING under 60 s</th><td>409</td><td><a href="#rules-age">Age boundary</a></td></tr>
+<tr><th>Same request, stale, takeover lost</th><td>409</td><td><a href="#rules-take">Takeover</a></td></tr>
+<tr><th>Same request, stale, takeover won</th><td>Look up, then pay only if none</td><td><a href="#trace-recover">Recovery</a></td></tr>
+<tr><th>Expired DONE row</th><td>New row, provider check again</td><td><a href="#rules-done">Expiry</a></td></tr>
+<tr><th>Slow original or two concurrent keys</th><td>Two charges possible</td><td><a href="#gaps">Gaps</a></td></tr>
+</tbody></table></div>
+</section>
+<section class="sec" id="lookup-names">
+<h3>Calls, errors and constants</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Name</th><th>Role</th><th>Not shown</th></tr></thead>
+<tbody>
+<tr><th><code>charge</code></th><td>Entry point</td><td>Its API route and callers</td></tr>
+<tr><th><code>sha256</code></th><td>Fingerprints the formatted string. It accepts a string here, so it is presumably a project helper.</td><td>Its definition</td></tr>
+<tr><th><code>IdemKey.insert_or_get</code></th><td>Creates or reads the row</td><td>Commit behaviour. Recovery needs the insert committed before the provider call.</td></tr>
+<tr><th><code>row.take_over</code></th><td>Compares and updates <code>updated_at</code></td><td>Query and time precision</td></tr>
+<tr><th><code>row.finish</code></th><td>Saves DONE and the result</td><td>Ownership check</td></tr>
+<tr><th><code>gateway.find_by_order</code></th><td>Finds a payment by order</td><td>Visibility, states, multiple matches</td></tr>
+<tr><th><code>gateway.pay</code></th><td>Requests a payment</td><td>Deduplication, timeout and decline behaviour</td></tr>
+<tr><th><code>now</code>, <code>timedelta</code></th><td>Compute the cutoff</td><td>Clock source</td></tr>
+<tr><th><code>Result</code></th><td>Transaction ID and requested amount</td><td>Its definition</td></tr>
+<tr><th><code>KeyReused(422)</code></th><td>Raised on a hash mismatch</td><td>HTTP response mapping</td></tr>
+<tr><th><code>InProgress(409)</code></th><td>Raised for a recent row or a lost takeover</td><td>HTTP response mapping and app retry policy</td></tr>
+<tr><th>60 seconds</th><td>Takeover threshold in the code</td><td>Reason for the value</td></tr>
+<tr><th>7 days</th><td>DONE row expiry from the description</td><td>Expiry job and when the period starts</td></tr>
+</tbody></table></div>
+<p>To follow the <a href="#code-excerpt">excerpt</a>, read the hash and insert, then the four repeat-request tests, then lookup, payment and <code>finish</code>.</p>
+<p class="ref">pay/idem.py:10–31@3f9a2c1 (range as supplied)</p>
+</section>
+</section>
+</main>
+</div>
+<script>
+(function () {
+  var $$ = function (q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); };
+  var box = document.querySelector('.side details'), toc = document.querySelector('.list'), now = document.querySelector('.now');
+  var small = matchMedia('(max-width:960px)'), bands = document.body.classList.contains('bands'), nav = bands || document.body.classList.contains('toc'), items = [];
+  function link(el, title, parent) {
+    var li = document.createElement('li'), a = document.createElement('a');
+    a.href = '#' + el.id; a.textContent = title.textContent; li.appendChild(a); parent.appendChild(li);
+    a.addEventListener('click', function () { if (small.matches && !bands) box.open = false; });
+    items.push({ a: a, el: el }); return li;
+  }
+  $$('.chapter[id]').forEach(function (c) {
+    if (!nav) return;
+    var li = link(c, c.querySelector('h2'), toc), secs = $$('.sec[id]', c);
+    if (!secs.length || bands) return;
+    var ol = document.createElement('ol'); li.appendChild(ol);
+    secs.forEach(function (s) { link(s, s.querySelector('h3'), ol); });
+  });
+  function fit() { box.open = bands || !small.matches; }
+  fit(); small.addEventListener('change', fit);
+  var cur, wait;
+  function mark() {
+    wait = false; var hit = null;
+    items.forEach(function (x) { if (x.el.getBoundingClientRect().top <= 130) hit = x; });
+    if (hit === cur) return;
+    if (cur) cur.a.removeAttribute('aria-current');
+    cur = hit; now.textContent = hit ? hit.a.textContent : '';
+    if (hit) { hit.a.setAttribute('aria-current', 'true'); if (bands) toc.scrollLeft = hit.a.offsetLeft - 40; else if (!small.matches) { var s = document.querySelector('.side'), y = hit.a.offsetTop; if (y < s.scrollTop + 40 || y > s.scrollTop + s.clientHeight - 80) s.scrollTop = y - s.clientHeight / 3; } }
+  }
+  addEventListener('scroll', function () { if (!wait) { wait = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
+
+  $$('.table table').forEach(function (t) {
+    var hs = $$('thead th', t).map(function (h) { return h.textContent; });
+    $$('tbody tr', t).forEach(function (r) { $$('th,td', r).forEach(function (c, i) {
+      if (c.tagName !== 'TD') return;
+      var s = document.createElement('span'); while (c.firstChild) s.appendChild(c.firstChild); c.appendChild(s);
+      c.dataset.th = hs[i] || '';
+    }); });
+  });
+  $$('.fig').forEach(function (f) { var p = document.createElement('p'); p.className = 'swipe'; p.textContent = 'Swipe horizontally to view the diagram.'; f.before(p); });
+
+  $$('[data-picker]').forEach(function (p) {
+    var bs = $$('[data-pick]', p);
+    function show(k) {
+      bs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.pick === k)); });
+      $$('[data-on]', p).forEach(function (e) { e.classList.toggle('off', !!k && e.dataset.on.split(' ').indexOf(k) < 0); });
+      $$('[data-panel]', p).forEach(function (e) { e.hidden = e.dataset.panel !== k; });
+    }
+    bs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.pick); }); });
+    show(bs[0].dataset.pick);
+  });
+
+  function open() { var t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); while (t) { if (t.tagName === 'DETAILS' && t !== box) t.open = true; t = t.parentElement; } }
+  addEventListener('hashchange', open); open();
+})();
+</script>
+</body>
+</html>

@@ -16,3 +16,4 @@ jobs:
       - run: python3 evals/paired/test_timeline.py
       - run: python3 evals/paired/test_bindings.py
       - run: python3 evals/cost/test_cost.py
+      - run: python3 evals/formats/test_page.py

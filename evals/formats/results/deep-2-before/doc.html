@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duplicate payment protection in charge()</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;
+--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb;
+--sans:system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 var(--sans);overflow-wrap:anywhere}
+a{color:var(--a);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px;border-radius:4px}
+h1,h2,h3,h4,p,figure,ul,ol,dl,dd,pre{margin:0}
+h1{font-size:clamp(28px,3.6vw,38px);line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.3;text-wrap:balance}
+h3{font-size:20px;line-height:1.4;text-wrap:balance}
+h4{font-size:16px;line-height:1.5}
+code{font:.87em var(--mono);background:var(--panel);border-radius:4px;padding:1px 5px}
+pre{font:13px/1.65 var(--mono);background:var(--panel);border-radius:8px;padding:14px 16px;overflow-x:auto;overflow-wrap:normal}
+pre code{font:inherit;background:none;padding:0}
+.layout{display:grid;grid-template-columns:268px minmax(0,1fr);align-items:start}
+.side{position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:28px 14px 40px 20px;border-right:1px solid var(--line)}
+.side summary{display:none}
+.list,.list ol{list-style:none;padding:0}
+.list{display:grid;gap:12px}
+.list a{display:block;padding:3px 8px;border-radius:6px;color:var(--fg2);font-size:13.5px;line-height:1.45;text-decoration:none}
+.list>li>a{color:var(--fg);font-weight:700;font-size:14.5px}
+.list ol{margin-left:12px}
+.list a:hover{background:var(--panel)}
+.list a[aria-current]{background:var(--a-soft);color:var(--a);font-weight:700}
+main{padding:0 clamp(20px,4vw,56px) 96px}
+.hero,.chapter{max-width:1040px}
+.hero{padding-top:44px;display:grid;gap:22px}
+.chapter{margin-top:64px;padding-top:36px;border-top:3px solid var(--fg);display:grid;gap:44px}
+.chapter>header{display:grid;gap:8px}
+.sec{display:grid;gap:16px}
+.sec>*,.chapter>header>*,.hero>*{max-width:44em}
+.sec>.wide,.sec>figure,.hero>figure{max-width:none}
+.lead{font-size:18px;color:var(--fg2)}
+.meta,.note,.ref,figcaption{font-size:14px;color:var(--fg2);line-height:1.6}
+.sec ul,.sec ol:not([class]){padding-left:1.25em;display:grid;gap:6px}
+.gist{list-style:none;padding:0;display:grid;gap:14px}
+.gist li{border-top:1px solid var(--line);padding-top:12px;color:var(--fg2);font-size:15px}
+.gist b{display:block;color:var(--fg);font-size:16.5px}
+.tag{display:inline-block;font:700 12px/1.6 var(--sans);padding:0 7px;border-radius:4px;background:var(--b-soft);color:var(--b);white-space:nowrap}
+.trace{list-style:none;padding:0;counter-reset:s}
+.trace>li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,1fr);gap:6px 18px;padding:18px 0;border-top:1px solid var(--line)}
+.trace>li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--a-soft);color:var(--a);font-weight:800;font-size:14px;display:grid;place-items:center}
+.trace p{color:var(--fg2);font-size:15px}
+.code{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.code>p{padding:9px 16px;font:12.5px/1.5 var(--mono);color:var(--mute);border-bottom:1px solid var(--line)}
+.code>pre{border-radius:0}
+.code i{font-style:normal;font-family:var(--sans);font-weight:800;color:var(--b)}
+.code>.lines{list-style:none;padding:12px 16px;display:grid;gap:7px;border-top:1px solid var(--line);font-size:15px;color:var(--fg2)}
+.lines li{display:grid;grid-template-columns:22px minmax(0,1fr)}
+.lines li>b{color:var(--b)}
+.facets{display:grid;border-top:1px solid var(--line)}
+.facets>div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.facets dt{font-weight:700;font-size:14.5px}
+.facets dd{font-size:15px;color:var(--fg2)}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:15px;line-height:1.55}
+th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;color:var(--mute);border-bottom:2px solid var(--fg)}
+td{color:var(--fg2)}
+figure{display:grid;gap:10px}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;height:auto;min-width:720px}
+svg text{font:14px var(--sans);fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.b{fill:var(--b-soft);stroke:var(--b)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg .ln.a{stroke:var(--a);stroke-width:2.2}svg .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg .head{fill:var(--fg2)}svg .rule{fill:none;stroke:var(--line);stroke-width:1.4}
+@media(max-width:960px){
+ html{scroll-padding-top:68px}
+ .layout{display:block}
+ .side{z-index:5;max-height:none;overflow:visible;padding:0;border-right:0;border-bottom:1px solid var(--line);background:var(--bg)}
+ .side summary{display:block;padding:13px 20px;font-size:14.5px;font-weight:700;cursor:pointer}
+ .list{max-height:70vh;overflow-y:auto;padding:4px 12px 20px}
+ .hero{padding-top:28px}
+}
+@media(max-width:760px){
+ .facets>div{grid-template-columns:minmax(0,1fr);gap:2px}
+ .trace>li{grid-template-columns:32px minmax(0,1fr)}
+ .trace>li>:nth-child(n+2){grid-column:2}
+ table{min-width:520px}
+}
+@media print{.side{display:none}.layout{display:block}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="side"><details open><summary>Contents</summary><nav aria-label="Contents"><ol class="list">
+<li><a href="#who">Who takes part?</a><ol><li><a href="#who-map">The decision maker</a></li><li><a href="#who-data">What the row holds</a></li><li><a href="#who-states">Life of a key</a></li></ol></li>
+<li><a href="#trace">Order 8801 step by step</a><ol><li><a href="#trace-steps">Two retries, one approval</a></li><li><a href="#trace-if">If no retry arrives</a></li></ol></li>
+<li><a href="#rules">How does charge() decide?</a><ol><li><a href="#rules-map">The code</a></li><li><a href="#rules-claim">Claiming a key</a></li><li><a href="#rules-hash">Key reuse</a></li><li><a href="#rules-done">Replay</a></li><li><a href="#rules-lease">The 60-second wait</a></li><li><a href="#rules-takeover">Takeover</a></li><li><a href="#rules-lookup">Provider lookup</a></li><li><a href="#rules-expiry">Seven-day expiry</a></li></ol></li>
+<li><a href="#fail">What if something fails?</a><ol><li><a href="#fail-points">Crash points</a></li><li><a href="#fail-timeout">Lookup timeout</a></li><li><a href="#fail-detect">Monitoring</a></li></ol></li>
+<li><a href="#gaps">Where can it still go wrong?</a><ol><li><a href="#gaps-slow">Slow first request</a></li><li><a href="#gaps-keys">Two keys</a></li><li><a href="#gaps-found">Unchecked payment</a></li><li><a href="#gaps-fix">Proposed fixes</a></li><li><a href="#gaps-test">Tests to run</a></li></ol></li>
+<li><a href="#why">Why this design?</a><ol><li><a href="#why-compare">Key row and lookup</a></li></ol></li>
+<li><a href="#ref">Reference</a><ol><li><a href="#ref-scen">Scenario lookup</a></li><li><a href="#ref-api">Calls and operations</a></li><li><a href="#ref-const">Errors and constants</a></li><li><a href="#ref-read">Code reading map</a></li><li><a href="#ref-unknown">Assumptions and unknowns</a></li></ol></li>
+</ol></nav></details></aside>
+<main>
+
+<header class="hero">
+<h1>Order 8801 is charged once: the 12:01:10 retry finds tx 77 and does not pay again</h1>
+<p class="lead"><code>charge()</code> combines a row per key, a 60-second wait and a provider lookup. This handles the crash below, but <b>it does not by itself guarantee one charge per order</b>.</p>
+<figure>
+<div class="fig" tabindex="0"><svg viewBox="-1 -1 842 602" role="img" aria-label="The server dies after tx 77 is approved. The 12:00:05 retry gets 409. The 12:01:10 retry takes over, finds tx 77 and saves it without paying again.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="box" x="80" y="0" width="140" height="48" rx="8"/><text class="t m" x="150" y="20">App</text><text class="s m" x="150" y="39">key a1f3</text>
+<rect class="box a" x="300" y="0" width="140" height="48" rx="8"/><text class="t m" x="370" y="20">Payment server</text><text class="s m" x="370" y="39">charge()</text>
+<rect class="box" x="505" y="0" width="140" height="48" rx="8"/><text class="t m" x="575" y="20">idem_keys</text><text class="s m" x="575" y="39">one row per key</text>
+<rect class="box b" x="690" y="0" width="140" height="48" rx="8"/><text class="t m" x="760" y="20">Provider</text><text class="s m" x="760" y="39">holds payments</text>
+<path class="rule" d="M150 48V600M370 48V600M575 48V600M760 48V600"/>
+<text class="t" x="0" y="88">12:00:00</text><path class="ln" d="M150 84H370" marker-end="url(#ah)"/><text class="s m" x="260" y="76">sends 8801, ₩39,000</text>
+<path class="ln" d="M370 116H575" marker-end="url(#ah)"/><text class="s m" x="472" y="108">creates RUNNING row</text>
+<path class="ln" d="M370 148H760" marker-end="url(#ah)"/><text class="s m" x="472" y="140">looks up 8801: none</text>
+<path class="ln" d="M370 180H760" marker-end="url(#ah)"/><text class="s m" x="472" y="172">pays ₩39,000</text>
+<text class="t" x="0" y="216">12:00:01</text><path class="ln a" d="M760 212H370" marker-end="url(#ah)"/><text class="s m" x="472" y="204">approves tx 77</text>
+<text class="t" x="0" y="258">12:00:02</text><rect class="box w" x="260" y="236" width="220" height="34" rx="8"/><text class="t m" x="370" y="258">✕ dies before DONE</text>
+<text class="t" x="0" y="308">12:00:05</text><path class="ln" d="M150 304H370" marker-end="url(#ah)"/><text class="s m" x="260" y="296">retries a1f3</text>
+<path class="ln" d="M370 340H150" marker-end="url(#ah)"/><text class="s m" x="260" y="332">replies 409 (row 5 s)</text>
+<text class="t" x="0" y="394">12:01:10</text><path class="ln" d="M150 390H370" marker-end="url(#ah)"/><text class="s m" x="260" y="382">retries a1f3</text>
+<path class="ln" d="M370 426H575" marker-end="url(#ah)"/><text class="s m" x="472" y="418">takes over (70 s)</text>
+<path class="ln" d="M370 462H760" marker-end="url(#ah)"/><text class="s m" x="472" y="454">looks up 8801</text>
+<path class="ln a" d="M760 498H370" marker-end="url(#ah)"/><text class="s m" x="472" y="490">returns tx 77</text>
+<path class="ln" d="M370 534H575" marker-end="url(#ah)"/><text class="s m" x="472" y="526">saves DONE</text>
+<path class="ln a" d="M370 570H150" marker-end="url(#ah)"/><text class="s m" x="260" y="562">returns tx 77</text>
+</svg></div>
+</figure>
+<ul class="gist">
+<li><b>A retry reuses the key.</b>It gets the saved result, a 409 while the row is fresh, or permission to recover a stale row.</li>
+<li><b>The lookup covers the crash gap.</b>The row still says RUNNING after approval, so the server asks the provider before paying.</li>
+<li><b>Two paths can still charge twice.</b>A slow first request overlapping its retry, or two keys for one order, can both see no payment. <a href="#gaps">See the conditions</a>.</li>
+</ul>
+<p class="meta">Based on shop@3f9a2c1 (commit date not supplied), source pay/idem.py lines 10–31 as supplied in text. The behaviour here comes from reading that excerpt and its description. Nothing was run.</p>
+</header>
+
+<section class="chapter" id="who">
+<header><h2>Who takes part, and what does each remember?</h2><p class="lead">The database remembers requests by key. The provider remembers payments.</p></header>
+<section class="sec" id="who-map">
+<h3>charge() makes every decision shown here</h3>
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 172" role="img" aria-label="The app calls charge with a key. charge uses a row in idem_keys and looks up or pays at the provider.">
+<rect class="box" x="0" y="50" width="150" height="58" rx="8"/><text class="t m" x="75" y="75">App</text><text class="s m" x="75" y="94">one key per press</text>
+<rect class="box a" x="300" y="50" width="190" height="58" rx="8"/><text class="t m" x="395" y="75">charge()</text><text class="s m" x="395" y="94">decides</text>
+<rect class="box" x="670" y="0" width="170" height="58" rx="8"/><text class="t m" x="755" y="25">idem_keys</text><text class="s m" x="755" y="44">key is unique</text>
+<rect class="box b" x="670" y="110" width="170" height="58" rx="8"/><text class="t m" x="755" y="135">Provider</text><text class="s m" x="755" y="154">holds payments</text>
+<path class="ln a" d="M150 79H298" marker-end="url(#ah)"/><text class="s m" x="225" y="71">calls with key</text>
+<path class="ln" d="M490 65H570V29H668" marker-end="url(#ah)"/><text class="s m" x="619" y="20">uses row</text>
+<path class="ln" d="M490 93H570V139H668" marker-end="url(#ah)"/><text class="s m" x="619" y="160">looks up, pays</text>
+</svg></div></figure>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Component</th><th>Does</th><th>Does not do (as shown or described)</th></tr></thead>
+<tbody>
+<tr><th>App</th><td>Makes one key per button press and retries with it</td><td>Share a key between two presses</td></tr>
+<tr><th><code>charge(key, order_id, amount)</code></th><td>Claims or reads the row, decides, calls the provider, saves the result</td><td>Catch errors, lock the order, or release the row on failure</td></tr>
+<tr><th><code>IdemKey</code> / <code>idem_keys</code></th><td>Keeps one row per unique key</td><td>Enforce one row per order (only <code>key</code> is stated as unique)</td></tr>
+<tr><th><code>gateway</code></th><td><code>find_by_order</code> looks up a payment. <code>pay</code> creates one</td><td>Receive the idempotency key from this function</td></tr>
+</tbody></table></div>
+</section>
+<section class="sec" id="who-data">
+<h3>The row holds a request fingerprint, progress and the answer</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Field or flag</th><th>Meaning</th><th>Written by</th><th>Read for</th></tr></thead>
+<tbody>
+<tr><th><code>key</code></th><td>Retry identity, here a1f3. Unique</td><td><code>insert_or_get</code></td><td>Finding the row</td></tr>
+<tr><th><code>body_hash</code></th><td>Fingerprint of <code>"8801:39000"</code></td><td><code>insert_or_get</code> on creation</td><td>Rejecting another order or amount</td></tr>
+<tr><th><code>status</code></th><td><code>RUNNING</code> or <code>DONE</code></td><td>Creation and <code>finish</code></td><td>Replaying a finished result</td></tr>
+<tr><th><code>updated_at</code></th><td>Time of the latest claim</td><td>Creation (assumed) and <code>take_over</code>. Effect of <code>finish</code> unknown</td><td>60-second check and takeover comparison</td></tr>
+<tr><th><code>saved_result</code></th><td><code>Result(tx_id, amount)</code></td><td><code>finish</code></td><td>DONE replay. Presumably empty while RUNNING</td></tr>
+<tr><th><code>created</code></th><td>Did this call insert the row? A returned flag, likely not a column</td><td><code>insert_or_get</code></td><td>Choosing the new or retry path</td></tr>
+</tbody></table></div>
+<p>A RUNNING row does not say whether the provider was called. It looks the same before payment, after approval and after a timeout.</p>
+</section>
+<section class="sec" id="who-states">
+<h3>A key moves from no row to RUNNING to DONE, then expires</h3>
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 160" role="img" aria-label="No row becomes RUNNING on creation. A stale retry keeps it RUNNING. finish makes it DONE. DONE returns to no row after seven days.">
+<rect class="box" x="0" y="50" width="150" height="58" rx="8"/><text class="t m" x="75" y="75">No row</text><text class="s m" x="75" y="94">key unseen</text>
+<rect class="box b" x="320" y="50" width="200" height="58" rx="8"/><text class="t m" x="420" y="75">RUNNING</text><text class="s m" x="420" y="94">paid or unpaid</text>
+<rect class="box a" x="690" y="50" width="150" height="58" rx="8"/><text class="t m" x="765" y="75">DONE</text><text class="s m" x="765" y="94">result saved</text>
+<path class="ln" d="M150 79H318" marker-end="url(#ah)"/><text class="s m" x="235" y="71">request creates</text>
+<path class="ln a" d="M520 79H688" marker-end="url(#ah)"/><text class="s m" x="605" y="71">finish saves</text>
+<path class="ln" d="M380 50V22H460V48" marker-end="url(#ah)"/><text class="s m" x="420" y="13">stale retry takes over</text>
+<path class="ln" d="M765 108V138H75V110" marker-end="url(#ah)"/><text class="s m" x="420" y="130">expires after 7 days</text>
+</svg></div>
+<figcaption>Only DONE rows are stated to expire. A RUNNING row that is never retried has no stated exit.</figcaption></figure>
+</section>
+</section>
+
+<section class="chapter" id="trace">
+<header><h2>What happens to order 8801, step by step?</h2><p class="lead">The provider and the database disagree from 12:00:01 until recovery at 12:01:10.</p></header>
+<section class="sec" id="trace-steps">
+<h3>Two retries, one approval</h3>
+<ol class="trace wide">
+<li><div><h4>12:00:00: the first request claims a1f3</h4><p>The row is new, so the retry block is skipped. Creation is assumed to be committed before any provider call.</p></div><pre tabindex="0"><code>key        a1f3
+body_hash  sha256("8801:39000")
+status     RUNNING
+updated_at 12:00:00
+result     (none)</code></pre></li>
+<li><div><h4>12:00:00: the lookup finds nothing, so it pays</h4><p>No earlier payment exists for order 8801.</p></div><pre tabindex="0"><code>find_by_order(8801) -> None
+pay(8801, 39000)</code></pre></li>
+<li><div><h4>12:00:01: the provider approves tx 77</h4><p>Money has moved. The database does not know yet.</p></div><pre tabindex="0"><code>provider: 8801 -> tx 77
+row:      RUNNING</code></pre></li>
+<li><div><h4>12:00:02: the server dies</h4><p><code>finish</code> never runs. Nothing releases or marks the row.</p></div><pre tabindex="0"><code>provider: tx 77 approved
+row:      RUNNING, 12:00:00</code></pre></li>
+<li><div><h4>12:00:05: the first retry gets 409</h4><p>Same hash, not DONE, and the row is 5 s old. Age alone cannot tell a dead request from a slow one.</p></div><pre tabindex="0"><code>12:00:00 > 11:59:05  -> True
+raise InProgress(409)
+row unchanged</code></pre></li>
+<li><div><h4>12:01:10: the second retry takes over</h4><p>The row is 70 s old. The takeover succeeds only if <code>updated_at</code> still matches what was read.</p></div><pre tabindex="0"><code>12:00:00 > 12:00:10  -> False
+take_over()          -> True
+updated_at 12:01:10</code></pre></li>
+<li><div><h4>12:01:10: the lookup recovers tx 77</h4><p>The payment exists, so <code>pay</code> is skipped. This assumes the lookup answers normally.</p></div><pre tabindex="0"><code>find_by_order(8801) -> tx 77
+result = Result(77, 39000)</code></pre></li>
+<li><div><h4>Then: the answer is saved and returned</h4><p>Later retries with a1f3 replay it while the row lasts.</p></div><pre tabindex="0"><code>status       DONE
+saved_result Result(77, 39000)</code></pre></li>
+</ol>
+</section>
+<section class="sec" id="trace-if">
+<h3>Without the second retry, the approval would stay unrecorded</h3>
+<p>Recovery happens only when another request arrives. The excerpt has no background job that resolves stale RUNNING rows. Whether one exists elsewhere is unknown.</p>
+<p>How often the app retries, when it gives up, and what the customer sees on 409 are not stated.</p>
+</section>
+</section>
+
+<section class="chapter" id="rules">
+<header><h2>How does charge() decide what to do?</h2><p class="lead">Checks run in a fixed order. A new row skips them all and goes to the lookup.</p></header>
+<section class="sec" id="rules-map">
+<h3>An existing row passes four checks before any provider call</h3>
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 422" role="img" aria-label="A new row goes straight to the provider lookup. An existing row is checked for a mismatched hash, DONE status, freshness and a lost takeover before the lookup.">
+<rect class="box" x="150" y="0" width="250" height="44" rx="8"/><text class="t m" x="275" y="27">Row already existed?</text>
+<rect class="box a" x="560" y="0" width="230" height="44" rx="8"/><text class="t m" x="675" y="27">no: go to lookup</text>
+<rect class="box" x="150" y="70" width="250" height="44" rx="8"/><text class="t m" x="275" y="97">Hash differs?</text>
+<rect class="box w" x="560" y="70" width="230" height="44" rx="8"/><text class="t m" x="675" y="97">yes: 422</text>
+<rect class="box" x="150" y="140" width="250" height="44" rx="8"/><text class="t m" x="275" y="167">Status DONE?</text>
+<rect class="box a" x="560" y="140" width="230" height="44" rx="8"/><text class="t m" x="675" y="167">yes: saved result</text>
+<rect class="box" x="150" y="210" width="250" height="44" rx="8"/><text class="t m" x="275" y="237">Claimed under 60 s ago?</text>
+<rect class="box w" x="560" y="210" width="230" height="44" rx="8"/><text class="t m" x="675" y="237">yes: 409</text>
+<rect class="box" x="150" y="280" width="250" height="44" rx="8"/><text class="t m" x="275" y="307">Takeover lost?</text>
+<rect class="box w" x="560" y="280" width="230" height="44" rx="8"/><text class="t m" x="675" y="307">yes: 409</text>
+<path class="ln" d="M400 22H558" marker-end="url(#ah)"/><path class="ln" d="M400 92H558" marker-end="url(#ah)"/><path class="ln" d="M400 162H558" marker-end="url(#ah)"/><path class="ln" d="M400 232H558" marker-end="url(#ah)"/><path class="ln" d="M400 302H558" marker-end="url(#ah)"/>
+<path class="ln" d="M275 44V68" marker-end="url(#ah)"/><text class="s" x="286" y="61">yes</text>
+<path class="ln" d="M275 114V138" marker-end="url(#ah)"/><text class="s" x="286" y="131">no</text>
+<path class="ln" d="M275 184V208" marker-end="url(#ah)"/><text class="s" x="286" y="201">no</text>
+<path class="ln" d="M275 254V278" marker-end="url(#ah)"/><text class="s" x="286" y="271">no</text>
+<path class="ln" d="M275 324V358" marker-end="url(#ah)"/><text class="s" x="286" y="345">no</text>
+<path class="ln a" d="M790 22H820V342H340V358" marker-end="url(#ah)"/>
+<rect class="box b" x="150" y="360" width="250" height="58" rx="8"/><text class="t m" x="275" y="385">Look up at provider</text><text class="s m" x="275" y="404">pay only if none</text>
+<path class="ln a" d="M400 389H558" marker-end="url(#ah)"/>
+<rect class="box a" x="560" y="360" width="230" height="58" rx="8"/><text class="t m" x="675" y="385">Save DONE</text><text class="s m" x="675" y="404">return result</text>
+</svg></div></figure>
+<div class="code wide"><p>pay/idem.py@3f9a2c1 · lines 10–31</p><pre tabindex="0"><code>def charge(key: str, order_id: int, amount: int) -> Result:
+    body_hash = sha256(f"{order_id}:{amount}")                    <i>①</i>
+    row = IdemKey.insert_or_get(key, body_hash, status="RUNNING") <i>②</i>
+    if not row.created:
+        if row.body_hash != body_hash:
+            raise KeyReused(422)                                  <i>③</i>
+        if row.status == "DONE":
+            return row.saved_result                               <i>④</i>
+        if row.updated_at > now() - timedelta(seconds=60):
+            raise InProgress(409)                                 <i>⑤</i>
+        if not row.take_over():
+            raise InProgress(409)                                 <i>⑥</i>
+    pg = gateway.find_by_order(order_id)
+    if pg is None:
+        pg = gateway.pay(order_id, amount)                        <i>⑦</i>
+    result = Result(pg.tx_id, amount)
+    row.finish(status="DONE", saved_result=result)                <i>⑧</i>
+    return result</code></pre>
+<ol class="lines">
+<li><b>①</b><span>The fingerprint covers order ID and amount only.</span></li>
+<li><b>②</b><span>Creates the row or returns the existing one. <code>created</code> says which.</span></li>
+<li><b>③</b><span>Same key, different order or amount: rejected, row untouched.</span></li>
+<li><b>④</b><span>A finished key replays its stored answer with no provider call.</span></li>
+<li><b>⑤</b><span>A recently claimed row is treated as still running.</span></li>
+<li><b>⑥</b><span>Of the requests that read the same stale timestamp, the losers get 409.</span></li>
+<li><b>⑦</b><span>The only call that moves money.</span></li>
+<li><b>⑧</b><span>Stores the answer. A crash before this leaves RUNNING.</span></li>
+</ol></div>
+<p class="note">Individual line numbers are omitted: the supplied excerpt has 18 lines, while the cited range 10–31 spans 22.</p>
+</section>
+<section class="sec" id="rules-claim">
+<h3>A unique key lets only one request create the row</h3>
+<p>Two simultaneous first requests with a1f3 cannot both get <code>created=True</code>. The other reads the existing row. While that row is fresh and unfinished, it gets 409.</p>
+<dl class="facets wide">
+<div><dt>Guarantee</dt><dd>One creator per key while the row exists.</dd></div>
+<div><dt>Not covered</dt><dd>A different key for the same order creates a different row.</dd></div>
+<div><dt>Failure</dt><dd>If the insert fails, no provider call has happened.</dd></div>
+<div><dt>Rationale</dt><dd><span class="tag">Inferred</span> A uniqueness rule in the database avoids the gap in “check, then insert”.</dd></div>
+</dl>
+</section>
+<section class="sec" id="rules-hash">
+<h3>Reusing a key for another order or amount gives 422</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Request with key a1f3 (row exists)</th><th>Hash input</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><th>8801, 39000</th><td>8801:39000</td><td>Goes on to the status check</td></tr>
+<tr><th>8801, 45000</th><td>8801:45000</td><td>422, no provider call</td></tr>
+<tr><th>8802, 39000</th><td>8802:39000</td><td>422, no provider call</td></tr>
+</tbody></table></div>
+<p>The check precedes the DONE replay, so a mismatched request never receives tx 77 from the row. Currency and customer are not hashed. Whether they can vary is unknown.</p>
+<p><code>sha256</code> is assumed to be a project helper returning a comparable value. Python’s <code>hashlib.sha256</code> would reject a plain string.</p>
+</section>
+<section class="sec" id="rules-done">
+<h3>A DONE key returns the saved result without calling the provider</h3>
+<p>A retry at 12:05:00 would get <code>Result(77, 39000)</code>. This also covers a response lost after <code>finish</code> succeeded. A later refund or cancellation is not re-checked.</p>
+</section>
+<section class="sec" id="rules-lease">
+<h3>A RUNNING row can be taken over once it is 60 seconds old</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Retry time (claimed 12:00:00)</th><th>Row age</th><th><code>updated_at &gt; now − 60 s</code></th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><th>12:00:05</th><td>5 s</td><td>True</td><td>409</td></tr>
+<tr><th>12:00:59.999</th><td>59.999 s</td><td>True</td><td>409</td></tr>
+<tr><th>12:01:00.000</th><td>60 s</td><td>False</td><td>Tries takeover</td></tr>
+<tr><th>12:01:10</th><td>70 s</td><td>False</td><td>Tries takeover</td></tr>
+</tbody></table></div>
+<dl class="facets wide">
+<div><dt>Clock</dt><dd>Assumes creation set <code>updated_at</code> to 12:00:00 and that server clocks agree. Clock skew shifts the window.</dd></div>
+<div><dt>Meaning</dt><dd>Age says how long since the claim, not whether that request is dead.</dd></div>
+<div><dt>No heartbeat</dt><dd>The excerpt never refreshes <code>updated_at</code> during a slow provider call.</dd></div>
+<div><dt>Rationale</dt><dd><span class="tag">Inferred</span> The wait gives a live request time to finish and still lets a crashed one be recovered. Why 60 s was chosen is unknown.</dd></div>
+</dl>
+</section>
+<section class="sec" id="rules-takeover">
+<h3>Only one of two stale retries wins the takeover</h3>
+<p>Invented example: retries B and C both read <code>updated_at</code> 12:00:00. B’s conditional update succeeds and changes the timestamp. C’s comparison then fails, so C gets 409.</p>
+<p>The stated condition compares the timestamp, not the status. Suppose the original request finishes between a retry’s read and its takeover, and <code>finish</code> leaves <code>updated_at</code> alone. The retry still wins, looks up the payment and saves the result again. <span class="tag">Depends on finish</span></p>
+</section>
+<section class="sec" id="rules-lookup">
+<h3>Every path to payment asks the provider first</h3>
+<p>This includes new keys. <code>pay</code> runs only when <code>find_by_order</code> returns <code>None</code>. These are two separate calls, so the pair is not atomic.</p>
+<p>A found payment is accepted as it is. The code reads only <code>tx_id</code>. It does not check status or amount, and builds the result from the <em>requested</em> amount.</p>
+</section>
+<section class="sec" id="rules-expiry">
+<h3>After seven days the key starts fresh and only the lookup guards it</h3>
+<p>A later a1f3 request creates a new row, finds tx 77 and saves <code>Result(77, 39000)</code> without paying. This relies on the provider still returning tx 77 by then. Its retention period is unknown.</p>
+<p>The old hash is gone too. A request for 8801 with ₩45,000 would no longer get 422. It would find tx 77 and return <code>Result(77, 45000)</code>, although ₩39,000 was charged.</p>
+<p>Whether the seven days count from creation or completion is not stated.</p>
+</section>
+</section>
+
+<section class="chapter" id="fail">
+<header><h2>What is left behind when something fails?</h2><p class="lead">The excerpt catches no errors. After the claim, a failure before the DONE write leaves the row RUNNING.</p></header>
+<section class="sec" id="fail-points">
+<h3>A retry can recover each crash if the lookup is accurate</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Failure point</th><th>Left behind</th><th>Next retry with a1f3</th><th>Money risk</th></tr></thead>
+<tbody>
+<tr><th>Before the row is created</th><td>Nothing</td><td>Starts normally</td><td>None</td></tr>
+<tr><th>After creation, before lookup</th><td>RUNNING, unpaid</td><td>409 until 60 s, then looks up and pays</td><td>None from this failure</td></tr>
+<tr><th>Lookup times out</th><td>RUNNING; payment state not learned</td><td>409 until 60 s after the latest claim, then looks up again</td><td>None from this failure</td></tr>
+<tr><th><code>pay</code> fails or times out</th><td>RUNNING; provider may or may not approve</td><td>After 60 s: uses a found payment, or pays again if none is visible</td><td><b>Double charge</b> if the first approval shows up after the lookup and the provider accepts both</td></tr>
+<tr><th>Approved, before DONE (8801)</th><td>RUNNING; tx 77 approved</td><td>After 60 s: finds tx 77</td><td>None if the lookup returns it</td></tr>
+<tr><th><code>finish</code> fails</th><td>RUNNING, or uncertain if the write outcome is unclear</td><td>Replays if DONE was stored; otherwise recovers after 60 s</td><td>None if the lookup returns it</td></tr>
+<tr><th>After DONE, response lost</th><td>DONE</td><td>Replays the saved result</td><td>None</td></tr>
+</tbody></table></div>
+</section>
+<section class="sec" id="fail-timeout">
+<h3>A lookup timeout delays recovery by another 60 seconds</h3>
+<p>Invented example: the 12:01:10 lookup times out. The takeover already moved <code>updated_at</code> to 12:01:10. A retry at 12:01:20 gets 409. A retry at or after 12:02:10 can take over again.</p>
+<p>The excerpt has no attempt limit and no failed status. A provider outage keeps the key RUNNING as long as it lasts.</p>
+</section>
+<section class="sec" id="fail-detect">
+<h3>Stale RUNNING rows are the thing to monitor</h3>
+<p><b>Proposal, not existing behaviour:</b> alert on RUNNING rows older than a few minutes and compare each order with the provider. The described fields hold a hash, not the order ID, so this needs the order ID on the row or in request logs.</p>
+</section>
+</section>
+
+<section class="chapter" id="gaps">
+<header><h2>Where can a customer still be charged twice, or recorded wrongly?</h2><p class="lead">These follow from the shape of the code. Whether they occur depends on provider behaviour that was not supplied, above all whether <code>pay</code> rejects a second payment for one order.</p></header>
+<section class="sec" id="gaps-slow">
+<h3>A slow first request can overlap its takeover</h3>
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 126" role="img" aria-label="Request A is still paying when retry B takes over, sees no payment and pays too.">
+<text class="t" x="0" y="27">Request A</text><text class="t" x="0" y="107">Retry B</text>
+<rect class="box" x="110" y="0" width="220" height="44" rx="8"/><text class="t m" x="220" y="27">claims at 12:00:00</text>
+<rect class="box" x="110" y="80" width="220" height="44" rx="8"/><text class="t m" x="220" y="107">takes over at 12:01:10</text>
+<path class="ln w" d="M330 22H618" marker-end="url(#ah)"/><text class="s m" x="474" y="14">sees none, pays</text>
+<path class="ln w" d="M330 102H618" marker-end="url(#ah)"/><text class="s m" x="474" y="94">sees none, pays</text>
+<rect class="box w" x="620" y="0" width="220" height="124" rx="8"/><text class="t m" x="730" y="58">Two approvals</text><text class="s m" x="730" y="77">₩39,000 twice</text>
+</svg></div>
+<figcaption>Invented scenario. Requires A to be alive, its payment not yet visible to B’s lookup, and a provider that accepts a second payment.</figcaption></figure>
+<p>The 60-second rule is a waiting period, not a lock: taking over does not stop A. Whether A’s later <code>finish</code> can overwrite B’s result is unknown.</p>
+</section>
+<section class="sec" id="gaps-keys">
+<h3>Two button presses can pay one order at once</h3>
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 126" role="img" aria-label="Two requests with different keys for order 8801 both see no payment and both pay.">
+<text class="t" x="0" y="27">Key a1f3</text><text class="t" x="0" y="107">Key b7c2</text>
+<rect class="box" x="110" y="0" width="220" height="44" rx="8"/><text class="t m" x="220" y="27">first button press</text>
+<rect class="box" x="110" y="80" width="220" height="44" rx="8"/><text class="t m" x="220" y="107">second button press</text>
+<path class="ln w" d="M330 22H618" marker-end="url(#ah)"/><text class="s m" x="474" y="14">sees none, pays</text>
+<path class="ln w" d="M330 102H618" marker-end="url(#ah)"/><text class="s m" x="474" y="94">sees none, pays</text>
+<rect class="box w" x="620" y="0" width="220" height="124" rx="8"/><text class="t m" x="730" y="58">Two approvals</text><text class="s m" x="730" y="77">₩39,000 twice</text>
+</svg></div>
+<figcaption>Key b7c2 is invented. Requires both lookups to run before either payment is visible, and a provider that accepts both.</figcaption></figure>
+<p>Each press has its own key and row, so the key check gives neither a 409. A double tap counted as two presses, or two devices, could do this. If the second press comes after tx 77 is visible, its lookup returns tx 77 and it does not pay.</p>
+</section>
+<section class="sec" id="gaps-found">
+<h3>A found payment is trusted without checking it</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Invented situation</th><th>What the code does</th><th>Depends on</th></tr></thead>
+<tbody>
+<tr><th>New key; order now ₩45,000; tx 77 was ₩39,000</th><td>Saves <code>Result(77, 45000)</code> and collects nothing more</td><td>Whether an order’s price can change</td></tr>
+<tr><th>Lookup returns a declined, cancelled or pending payment</th><td>Saves DONE with its <code>tx_id</code> and does not pay</td><td>Whether <code>find_by_order</code> filters by status</td></tr>
+<tr><th><code>pay</code> returns a decline object instead of raising</th><td>Saves DONE as if it succeeded</td><td>The contract of <code>pay</code></td></tr>
+</tbody></table></div>
+</section>
+<section class="sec" id="gaps-fix">
+<h3>Add a provider-side guard first</h3>
+<p><b>These are proposals.</b> None is in the excerpt, and provider support is unverified.</p>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Priority</th><th>Change</th><th>Addresses</th><th>Cost or limit</th></tr></thead>
+<tbody>
+<tr><th>1</th><td>Send the provider one stable idempotency key per payment attempt on an order, shared by retries and concurrent presses</td><td>Slow overlap and two keys</td><td>Needs provider support. Define when a new attempt is allowed, such as after a decline</td></tr>
+<tr><th>2</th><td>Allow one active payment claim per order in the database</td><td>Two keys</td><td>Needs its own recovery rule. Does not stop slow overlap</td></tr>
+<tr><th>3</th><td>Check status and amount of any found or new payment before saving DONE</td><td>Wrong records</td><td>Needs a path for mismatches, such as manual review</td></tr>
+<tr><th>4</th><td>Reconcile stale RUNNING rows in the background</td><td>Unrecorded approvals when the app stops retrying</td><td>Look up only. Do not pay automatically</td></tr>
+<tr><th>5</th><td>Make <code>finish</code> conditional on claim owner and status</td><td>Late writes by an old request</td><td>Protects the row, not the provider call</td></tr>
+</tbody></table></div>
+<p>A longer wait than 60 seconds would narrow the overlap window without removing it, and would delay recovery.</p>
+</section>
+<section class="sec" id="gaps-test">
+<h3>Six tests would settle the open behaviour</h3>
+<p>Suggested. None has been run.</p>
+<ol>
+<li>Kill the process after approval, then retry at 5 s and 70 s. Expect 409, then tx 77 and one approval.</li>
+<li>Delay <code>pay</code> beyond 60 s and retry. Count approvals.</li>
+<li>Send two keys for one order at once. Count approvals.</li>
+<li>Return a declined payment from the lookup. A safe result is no DONE success.</li>
+<li>Change the amount after a payment exists. A safe result is a reported mismatch.</li>
+<li>Expire the row and retry. Confirm the provider still returns the payment.</li>
+</ol>
+</section>
+</section>
+
+<section class="chapter" id="why">
+<header><h2>Why both a key table and a provider lookup?</h2><p class="lead">Each covers something the other cannot. These reasons are inferred from the code. No design record was supplied.</p></header>
+<section class="sec" id="why-compare">
+<h3>The table handles repeats and the lookup repairs what the table missed</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Design</th><th>Handles the 8801 crash?</th><th>Weakness</th></tr></thead>
+<tbody>
+<tr><th>Key row only</th><td>No. RUNNING cannot say whether tx 77 exists</td><td>Stays stuck or pays again</td></tr>
+<tr><th>Provider lookup only</th><td>Yes, for a sequential retry</td><td>Simultaneous requests can both see nothing. No 422 or saved replay</td></tr>
+<tr><th>Both, as written</th><td>Yes</td><td>Lookup then pay is still not atomic across keys or after takeover</td></tr>
+</tbody></table></div>
+<p>A database rollback cannot undo an approval at the provider. That is why recovery has to ask the provider.</p>
+</section>
+</section>
+
+<section class="chapter" id="ref">
+<header><h2>Where do I look things up?</h2><p class="lead">Summaries of the supplied excerpt and description.</p></header>
+<section class="sec" id="ref-scen">
+<h3>Scenario lookup</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Scenario</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><th>New key, no payment for the order</th><td>Pays, saves DONE</td></tr>
+<tr><th>New key, payment already visible</th><td>Saves and returns that payment, no pay</td></tr>
+<tr><th>Same key, different order or amount, row exists</th><td>422</td></tr>
+<tr><th>Same key and body, DONE</th><td>Saved result</td></tr>
+<tr><th>RUNNING, under 60 s</th><td>409</td></tr>
+<tr><th>RUNNING, 60 s or more, takeover wins</th><td>Looks up, pays only if nothing found</td></tr>
+<tr><th>RUNNING, 60 s or more, takeover loses</th><td>409</td></tr>
+<tr><th>Lookup times out</th><td>Error propagates, row stays RUNNING</td></tr>
+<tr><th>Same key after DONE expired</th><td>New row, lookup, pays only if nothing found</td></tr>
+<tr><th>Two keys, same order, concurrent</th><td>Both may pay</td></tr>
+</tbody></table></div>
+</section>
+<section class="sec" id="ref-api">
+<h3>One entry point, two provider calls, three row operations</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Name</th><th>Kind</th><th>Contract as stated or visible</th></tr></thead>
+<tbody>
+<tr><th><code>charge(key, order_id, amount) → Result</code></th><td>Entry point</td><td>Its API route is not shown</td></tr>
+<tr><th><code>IdemKey.insert_or_get</code></th><td>Row operation</td><td>Creates with <code>created=True</code> or returns the existing row</td></tr>
+<tr><th><code>row.take_over()</code></th><td>Row operation</td><td>Sets <code>updated_at</code> to now if it still matches the read, and returns success</td></tr>
+<tr><th><code>row.finish(status, saved_result)</code></th><td>Row operation</td><td>Stores DONE and the result. Conditions unknown</td></tr>
+<tr><th><code>gateway.find_by_order(order_id)</code></th><td>Provider call</td><td>Existing payment or <code>None</code>. Status filtering and visibility delay unknown</td></tr>
+<tr><th><code>gateway.pay(order_id, amount)</code></th><td>Provider call</td><td>Creates a payment with <code>tx_id</code>. Deduplication unknown</td></tr>
+</tbody></table></div>
+<p>Store: <code>idem_keys</code>, with <code>key</code> unique. No cache, job or event appears in the excerpt.</p>
+</section>
+<section class="sec" id="ref-const">
+<h3>Errors and constants</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Item</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><th><code>KeyReused</code></th><td>422</td><td>Key reused with a different fingerprint</td></tr>
+<tr><th><code>InProgress</code></th><td>409</td><td>Row is fresh, or takeover lost</td></tr>
+<tr><th>Takeover age</th><td>60 seconds</td><td>Minimum claim age for takeover</td></tr>
+<tr><th>DONE lifetime</th><td>7 days</td><td>Then the key is treated as new</td></tr>
+<tr><th>Statuses</th><td><code>RUNNING</code>, <code>DONE</code></td><td>No failed status</td></tr>
+</tbody></table></div>
+</section>
+<section class="sec" id="ref-read">
+<h3>Read the code in execution order</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Step</th><th>Look at</th><th>Check</th></tr></thead>
+<tbody>
+<tr><th>1. Claim</th><td><code>IdemKey.insert_or_get</code></td><td>Atomic on the unique key, committed before provider calls, sets <code>updated_at</code></td></tr>
+<tr><th>2. Retry rules</th><td>Retry block in <code>charge</code></td><td>422, replay, 60 s, takeover</td></tr>
+<tr><th>3. Recovery</th><td><code>take_over</code></td><td>Compare and update happen in one statement</td></tr>
+<tr><th>4. Money</th><td><code>find_by_order</code>, <code>pay</code></td><td>Visibility, status, deduplication, timeouts</td></tr>
+<tr><th>5. Save</th><td><code>row.finish</code></td><td>What it updates, and whether a late writer can overwrite</td></tr>
+</tbody></table></div>
+<p class="ref">pay/idem.py:10–31@3f9a2c1. Only <code>charge</code> was supplied, not the helper definitions.</p>
+</section>
+<section class="sec" id="ref-unknown">
+<h3>What this guide assumes or does not know</h3>
+<ul>
+<li>Assumed: row creation and takeover commit immediately, and creation sets <code>updated_at</code>.</li>
+<li>Assumed: the caller receives 409 and 422 as status codes.</li>
+<li>Unknown: provider deduplication, lookup delay, status filtering and retention.</li>
+<li>Unknown: <code>finish</code> internals, background reconciliation and the app’s retry limit.</li>
+<li>Unknown: commit date and exact per-line numbering.</li>
+</ul>
+</section>
+</section>
+</main>
+</div>
+<script>
+(function () {
+  var box = document.querySelector('.side details');
+  var small = matchMedia('(max-width:960px)');
+  var links = Array.prototype.slice.call(document.querySelectorAll('.list a'));
+  function fit() { box.open = !small.matches; }
+  fit(); small.addEventListener('change', fit);
+  links.forEach(function (a) { a.addEventListener('click', function () { if (small.matches) box.open = false; }); });
+  function mark() {
+    var hit = null;
+    links.forEach(function (a) {
+      a.removeAttribute('aria-current');
+      if (document.querySelector(a.getAttribute('href')).getBoundingClientRect().top <= 130) hit = a;
+    });
+    if (hit) hit.setAttribute('aria-current', 'true');
+  }
+  addEventListener('scroll', mark, { passive: true });
+  mark();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<header class="hero"><h1>Move thumbnail generation to a background queue</h1>
+<p class="lead">Uploads make five sizes while the seller waits, at 2.4 s per image. Twenty images take 48 s, over the 30 s limit. This failed 7% of uploads over 30 days.</p>
+<div class="ask"><p><strong>Lead approval needed.</strong> Decision deadline: not yet set.</p>
+<ol>
+<li><strong>Approve Option 1, store originals now and queue the thumbnails?</strong> Recommended: yes, because uploads stop waiting on resizing and failed jobs can be retried.</li>
+<li><strong>Publish while thumbnails are processing?</strong> Recommended: yes, with a gray placeholder, so publishing does not wait for the worker.</li>
+<li><strong>Keep the 12 million existing images unchanged?</strong> Recommended: yes, which limits this change to new uploads.</li>
+</ol></div>
+<lanes title="What changes for a 20-image upload">
+Today | Seller uploads | Waits while resizing (48 s) | Exceeds 30 s limit
+Option 1 | Originals stored, job queued | Gray placeholder shown | Thumbnails visible (about 10 s, estimate)
+</lanes>
+</header>
+
+<div class="sec"><h2>Uploading and resizing become separate steps</h2>
+<ol>
+<li>The upload stores the originals immediately and queues the thumbnail work.</li>
+<li>The listing can be published. A gray placeholder marks images still processing (decision 2).</li>
+<li>A worker makes the five sizes. Failed work can be retried.</li>
+<li>Thumbnails replace the placeholders. Expected time to visibility is about 10 s. This has not been measured.</li>
+</ol>
+<p><strong>The cost of Option 1:</strong> we need a worker, a queue and a processing indicator. With decision 2, buyers may see placeholders for a while.</p>
+<p><strong>Check the 10 s estimate under load.</strong> Resizing 20 images is 48 s of work at today's rate. Finishing all of them in 10 s would need at least five running in parallel, assuming the per-image time holds. The estimate does not say which upload size it covers.</p></div>
+
+<div class="sec"><h2>Option 1 removes the resize wait and allows retries</h2>
+<div class="table wide"><table>
+<thead><tr><th>Criterion</th><th>Do nothing</th><th>1. Queue (recommended)</th><th>2. Generate on first request</th><th>3. Raise timeout to 120 s</th></tr></thead>
+<tbody>
+<tr><th>Seller wait on resizing, 20 images</th><td>48 s, over the limit</td><td>None</td><td>None</td><td>48 s, within the new limit</td></tr>
+<tr><th>Resize delay</th><td>Seller waits during upload</td><td>Thumbnails visible in about 10 s (estimate)</td><td>First viewer waits 2.4 s</td><td>Seller waits during upload</td></tr>
+<tr><th>Main risk</th><td>Uploads keep failing</td><td>Placeholders linger if the queue backs up or jobs fail</td><td>Origin traffic spikes</td><td>Web threads stay tied up</td></tr>
+<tr><th>What it takes</th><td>Nothing</td><td>Worker, queue, processing indicator</td><td>Generation on request, CDN caching</td><td>Timeout change, available immediately</td></tr>
+<tr><th>Advantage</th><td>No work</td><td>Responsive upload and retries</td><td>Saves storage</td><td>Immediate</td></tr>
+</tbody></table></div>
+<p>Option 2 saves storage but moves the delay to the first viewer. Option 3 is immediate but leaves the 48 s wait in place.</p></div>
+
+<div class="sec"><h2>Disabling the flag rolls back the change</h2>
+<p><strong>Rollback:</strong> disable the flag. Assuming this restores synchronous resizing, large uploads would exceed the 30 s limit again.</p>
+<p><strong>Rollout:</strong> stages and rollback trigger are not yet defined. The following are also open and should be settled before the flag is enabled.</p>
+<div class="table wide"><table>
+<thead><tr><th>Open item</th><th>Why it matters</th></tr></thead>
+<tbody>
+<tr><th>Jobs already queued when the flag is disabled</th><td>If the worker stops draining them, those images may keep their placeholders.</td></tr>
+<tr><th>Retry limit and what a seller sees after final failure</th><td>A gray placeholder alone would look like endless processing.</td></tr>
+<tr><th>Measured time to visibility, including at peak</th><td>A result far above 10 s could change the answer on publishing while processing.</td></tr>
+<tr><th>Owner and schedule</th><td>Not yet assigned.</td></tr>
+</tbody></table></div>
+<p><strong>Suggested success signals (not yet agreed):</strong> upload failure rate compared with the 7% baseline, time from upload to visible thumbnails, and jobs that fail after all retries.</p></div>

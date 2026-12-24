@@ -1,0 +1,32 @@
+{
+  "name": "adr-2-before",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 12,
+    "outputTokens": 2173,
+    "cacheReadInputTokens": 67448,
+    "cacheCreationInputTokens": 12901,
+    "webSearchRequests": 0,
+    "costUSD": 0.0801028,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 597,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 12901,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.0801028,
+  "duration_ms": 16977,
+  "output_sha256": "730390235e178420e262bff0467e172069193c633efe57c75b1b0458b19c409e",
+  "denials": 1,
+  "reads": [
+    "adr.md",
+    "diagrams.md",
+    "media.md"
+  ]
+}

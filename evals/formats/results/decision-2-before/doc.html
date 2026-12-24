@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approval: generate thumbnails in a background queue</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:920px;margin:0 auto;padding:40px 20px 96px;display:grid;gap:48px}
+header,section{display:grid;gap:18px}
+h1,h2,h3,p,figure,ul,ol{margin:0}
+h1{font-size:clamp(28px,3.6vw,38px);line-height:1.25;text-wrap:balance}
+h2{font-size:24px;line-height:1.35;text-wrap:balance}
+h3{font-size:16px}
+ul,ol{padding-left:1.3em;display:grid;gap:6px}
+.lead{font-size:18px;color:var(--fg2)}
+.note{font-size:14px;color:var(--fg2)}
+.ask{border:2px solid var(--a);border-radius:10px;padding:16px 20px;display:grid;gap:8px}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;height:auto;min-width:720px}
+.swipe{display:none}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.55}
+th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;color:var(--mute);border-bottom:2px solid var(--fg)}
+td{color:var(--fg2)}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.b{fill:var(--b-soft);stroke:var(--b)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg .ln.a{stroke:var(--a);stroke-width:2.2}svg .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg .head{fill:var(--fg2)}svg .rule{stroke:var(--line);stroke-width:1.4}
+@media(max-width:760px){
+ .swipe{display:block;font-size:13px;color:var(--mute)}
+ table,tbody,tr,th,td{display:block}thead{display:none}
+ tr{padding:14px 0;border-bottom:1px solid var(--line)}
+ th,td{border:0;padding:3px 0}
+ td[data-th]::before{content:attr(data-th) ": ";font-weight:700;color:var(--mute)}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Approve queued thumbnail generation so uploads no longer wait for resizing</h1>
+  <p class="lead">Upload makes five sizes synchronously at 2.4s per image, so 20 images take 48s against a 30s limit. This failed 7% of uploads over 30 days.</p>
+  <div class="ask">
+    <h3>Decisions for the lead</h3>
+    <ol>
+      <li><b>Approve Option 1, the background queue?</b> Recommended: yes, for upload responsiveness and retries. It needs a worker, a queue and a processing indicator.</li>
+      <li><b>Publish listings while thumbnails are processing?</b> Recommended: yes, with a gray placeholder, so publishing does not wait for resizing.</li>
+      <li><b>Keep the 12 million existing images unchanged?</b> Recommended: yes. The failure being fixed is in new uploads, so this proposal needs no backfill.</li>
+    </ol>
+    <p class="note">Approver: lead (name not given). Decision deadline: not set.</p>
+  </div>
+  <figure>
+    <p class="swipe">Swipe horizontally to view the diagram.</p>
+    <div class="fig" tabindex="0">
+<svg viewBox="-1 -1 842 350" role="img" aria-label="Today a 20-image upload takes 48 seconds and exceeds the 30-second limit; the proposal stores originals, publishes with a gray placeholder, and a worker makes thumbnails from a queue.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="t" x="0" y="16">Today: the seller waits for every thumbnail</text>
+<rect class="box b" x="0" y="28" width="130" height="58" rx="8"/><text class="t m" x="65" y="53">Seller</text><text class="s m" x="65" y="73">20 images</text>
+<path class="ln" d="M130 57H278" marker-end="url(#ah)"/><text class="s m" x="205" y="48">uploads</text>
+<rect class="box" x="280" y="28" width="270" height="58" rx="8"/><text class="t m" x="415" y="53">Web request</text><text class="s m" x="415" y="73">makes 5 sizes: 20 × 2.4s = 48s</text>
+<path class="ln w" d="M550 57H668" marker-end="url(#ah)"/><text class="s m" x="610" y="48">exceeds</text>
+<rect class="box w" x="670" y="28" width="170" height="58" rx="8"/><text class="t m" x="755" y="53">✕ 30s limit</text><text class="s m" x="755" y="73">upload fails</text>
+<path class="rule" d="M0 112H840"/>
+<text class="t" x="0" y="140">Proposed: thumbnails are made after the upload request</text>
+<rect class="box b" x="0" y="156" width="130" height="58" rx="8"/><text class="t m" x="65" y="181">Seller</text><text class="s m" x="65" y="201">20 images</text>
+<path class="ln a" d="M130 185H228" marker-end="url(#ah)"/><text class="s m" x="180" y="176">uploads</text>
+<rect class="box a" x="230" y="156" width="170" height="58" rx="8"/><text class="t m" x="315" y="181">Web request</text><text class="s m" x="315" y="201">stores originals</text>
+<path class="ln a" d="M400 185H498" marker-end="url(#ah)"/><text class="s m" x="450" y="176">enqueues</text>
+<rect class="box a" x="500" y="156" width="100" height="58" rx="8"/><text class="t m" x="550" y="181">Queue</text><text class="s m" x="550" y="201">holds jobs</text>
+<path class="ln a" d="M690 185H602" marker-end="url(#ah)"/><text class="s m" x="645" y="176">takes job</text>
+<rect class="box a" x="690" y="156" width="150" height="58" rx="8"/><text class="t m" x="765" y="181">Worker</text><text class="s m" x="765" y="201">makes 5 sizes</text>
+<path class="ln a" d="M315 214V280" marker-end="url(#ah)"/><text class="s" x="326" y="251">publishes at once</text>
+<rect class="box" x="230" y="282" width="250" height="58" rx="8"/><text class="t m" x="355" y="307">Listing</text><text class="s m" x="355" y="327">gray placeholder, then thumbnails</text>
+<path class="ln a" d="M765 214V311H482" marker-end="url(#ah)"/><text class="s m" x="624" y="302">adds thumbnails</text><text class="s m" x="624" y="330">visible in about 10s (estimate)</text>
+</svg>
+    </div>
+  </figure>
+</header>
+
+<section>
+  <h2>Option 1 removes the resizing wait and allows retries, but adds parts to run</h2>
+  <table>
+    <thead><tr><th>Option</th><th>Upload wait for resizing 20 images</th><th>Main benefit</th><th>Main cost or risk</th></tr></thead>
+    <tbody>
+      <tr><th>1. Queue (recommended)</th><td data-th="Wait">None. Thumbnails visible in about 10s (estimate, unmeasured).</td><td data-th="Benefit">Responsive upload; failed jobs can be retried</td><td data-th="Cost">New worker, queue and processing indicator. Listings can show placeholders.</td></tr>
+      <tr><th>2. Generate on first request, cache on CDN</th><td data-th="Wait">None</td><td data-th="Benefit">Saves storage</td><td data-th="Cost">First viewer waits 2.4s. Risk of load spikes on the origin server.</td></tr>
+      <tr><th>3. Raise timeout to 120s</th><td data-th="Wait">48s</td><td data-th="Benefit">Available immediately</td><td data-th="Cost">Sellers still wait, and web threads stay tied up</td></tr>
+      <tr><th>Do nothing</th><td data-th="Wait">48s, over the 30s limit</td><td data-th="Benefit">No work</td><td data-th="Cost">Upload failures continue (7% over the past 30 days)</td></tr>
+    </tbody>
+  </table>
+  <p>Option 3 is the quickest change. A 120s limit is longer than the 48s of resizing for 20 images, but it leaves that wait in place.</p>
+</section>
+
+<section>
+  <h2>A 20-image upload no longer depends on finishing 48s of resizing</h2>
+  <ol>
+    <li>The web request stores the 20 originals.</li>
+    <li>It queues the thumbnail work and responds without waiting for it.</li>
+    <li>The listing is published with gray placeholders, if decision 2 is approved.</li>
+    <li>A worker makes the five sizes, and the thumbnails replace the placeholders.</li>
+  </ol>
+  <p>The queue moves the resizing work but does not make it cheaper. The 10s visibility figure has not been measured.</p>
+  <p>If a job fails, the original is already stored and the job can be retried. The retry limit, and what the seller sees after the last retry fails, are still to be defined.</p>
+</section>
+
+<section>
+  <h2>Rollback is disabling the flag</h2>
+  <p><b>Rollout:</b> release the queued path behind a flag. Rollout stages, dates and owner are not specified.</p>
+  <p><b>Rollback:</b> disable the flag. This assumes new uploads then return to synchronous generation, which brings back the 30s failure for large batches. Handling of jobs already queued is undefined. The suggested approach is to keep the worker running until the queue is empty.</p>
+  <p><b>Proposed success signals and rollback triggers</b> (thresholds not agreed):</p>
+  <ul>
+    <li>Upload failure rate, compared with the 7% baseline.</li>
+    <li>Time from upload to visible thumbnails, compared with the 10s estimate.</li>
+    <li>Queue backlog and permanently failed jobs.</li>
+  </ul>
+  <p><b>New operating work:</b> someone must monitor the worker and queue and handle failed jobs. No owner is assigned.</p>
+</section>
+
+<section>
+  <h2>Open items can change capacity, design and rollback</h2>
+  <table>
+    <thead><tr><th>Unknown</th><th>What it could change</th></tr></thead>
+    <tbody>
+      <tr><th>Actual time to visible thumbnails</th><td data-th="Affects">Worker capacity, and whether a placeholder is acceptable</td></tr>
+      <tr><th>Retry limit and final failure state</th><td data-th="Affects">Processing indicator design and support work</td></tr>
+      <tr><th>Queued jobs when the flag is off</th><td data-th="Affects">Whether rollback can leave listings stuck on placeholders</td></tr>
+      <tr><th>Effort, cost and delivery date</th><td data-th="Affects">Whether Option 3 is needed as a temporary measure</td></tr>
+    </tbody>
+  </table>
+</section>
+</main>
+</body>
+</html>

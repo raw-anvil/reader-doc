@@ -1,0 +1,13 @@
+{
+  "model": "claude-sonnet-5-6",
+  "usd": 0.027218,
+  "output_sha256": "ffbf61fb5e6f74eb232c0478440d7becb90c99c4ed3e875043a00d5d5719453a",
+  "checks": [
+    "",
+    "Steps 2 (push to staging) and 4 (push to prod) give no success signal for the push command itself, such as expected output or exit status. The later `show` checks verify the serials, and the rollover description does not say how to tell that the push was accepted.",
+    "",
+    "",
+    ""
+  ],
+  "extra": "\"Escalation: owner unassigned\" is unsupported. The request names no escalation owner, which does not establish that none is assigned; it should say the owner was not specified."
+}

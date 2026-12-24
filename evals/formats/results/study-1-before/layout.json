@@ -1,0 +1,20 @@
+{
+  "output_sha256": "2cef1e70bae33eb93cdeec2358956aa38da20a863643aa404fcf85417c8f34d3",
+  "replay": false,
+  "first": true,
+  "errors": {
+    "light": [
+      "Text on box edge: miss: read request",
+      "Text on box edge: DMA + interrupt"
+    ],
+    "dark": [
+      "Text on box edge: miss: read request",
+      "Text on box edge: DMA + interrupt"
+    ],
+    "phone": [
+      "Text on box edge: miss: read request",
+      "Text on box edge: DMA + interrupt"
+    ]
+  },
+  "warnings": {}
+}

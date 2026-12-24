@@ -1,0 +1,13 @@
+{
+  "model": "claude-sonnet-5-6",
+  "usd": 0.02403,
+  "output_sha256": "730390235e178420e262bff0467e172069193c633efe57c75b1b0458b19c409e",
+  "checks": [
+    "",
+    "",
+    "The reason for rejecting doubled capacity is unclear. \"It would add capacity to cover a five-minute peak\" reads as a purpose or benefit and does not say why that is a drawback, such as doubling capacity being disproportionate for so short a peak.",
+    "",
+    ""
+  ],
+  "extra": ""
+}

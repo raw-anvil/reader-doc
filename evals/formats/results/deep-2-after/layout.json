@@ -1,0 +1,15 @@
+{
+  "output_sha256": "53394995a305ee36a7d27de661bb9c2a9fc3a10eb3df8fb457b5e22371535015",
+  "replay": false,
+  "first": true,
+  "errors": {
+    "phone": [
+      "Column too narrow (34px): body_hash",
+      "Column too narrow (34px): saved_result",
+      "Column too narrow (34px): updated_at",
+      "Column too narrow (38px): 59.999 s",
+      "Column too narrow (38px): 60.001 s"
+    ]
+  },
+  "warnings": {}
+}
