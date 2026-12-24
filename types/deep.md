@@ -43,7 +43,7 @@ Link back to shared failures or reasons. Cite comments and decision records. Lab
 
 ## Dispatch and callbacks
 
-When a flow delegates work, keep a short call path visible beside the worked example. Use exact identifiers for the entry point, the call that resolves omitted inputs, the handoff and the final callback. Identify who handles a rejected handoff or a thrown callback and whether the next item runs. Distinguish submitting work from executing it. If a link is outside the supplied source, mark the gap.
+When a flow delegates work, keep a short call path visible beside the worked example. For each omitted input, write a visible line with “missing input → exact resolver call → resulting value or type”. Copy the qualified method name directly from the default branch. A generic phrase such as “resolve type” loses the call. Name the entry point, handoff and final callback just as precisely. Identify who handles a rejected handoff or a thrown callback and whether the next item runs. Distinguish submitting work from executing it. If a link is outside the supplied source, mark the gap.
 
 ## Interaction and layout
 
@@ -58,4 +58,4 @@ No word cap. Cut repetition and empty sentences. If coverage feels thin, look fo
 - [ ] Map every inventoried flow to a section. Check all six flow fields and distinguish inapplicable from uninvestigated.
 - [ ] Write ten hard questions about boundaries, concurrency, failure, recovery and money. Locate each answer and fill gaps.
 - [ ] If a benchmark document was supplied, compare sections, trace steps, example values, tables and figures, excerpts, edge cases and failures, reasons and character count on the same scale. Identify and address missing kinds of evidence.
-- [ ] Read the first screen and contents independently. Each must make sense alone. With all evidence closed, locate the deciding calls and failure outcomes without reading the excerpts.
+- [ ] Read the first screen and contents independently. Each must make sense alone. With all evidence closed, locate the deciding calls and failure outcomes without reading the excerpts. Pass the qualified resolver and callback names as separate `--require-visible` arguments to the HTML checker. If the checker cannot run, search the visible prose and summaries for both exact names.
