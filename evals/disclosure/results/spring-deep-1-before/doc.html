@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How one Spring event reaches listeners A and B</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--line:#dfe4ea;--a:#0b6e5f;--soft:#e0f2ee}
+@media(prefers-color-scheme:dark){:root{--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--line:#303944;--a:#5fcdb8;--soft:#153832}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:960px;margin:auto;padding:28px 20px 96px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0 0 10px}
+h2{font-size:26px;line-height:1.3;margin:56px 0 12px;padding-top:28px;border-top:3px solid var(--fg)}
+h3{font-size:19px;line-height:1.4;margin:30px 0 8px}
+a{color:var(--a)}
+code{font:.87em ui-monospace,Menlo,Consolas,monospace;background:var(--panel);border-radius:4px;padding:1px 4px}
+pre{background:var(--panel);border-radius:8px;padding:14px 16px;overflow-x:auto;overflow-wrap:normal;tab-size:4;line-height:1.55}
+pre code{padding:0;font-size:13px}
+nav{font-size:14px;border-block:1px solid var(--line);padding:8px 0;display:flex;flex-wrap:wrap;gap:4px 18px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:680px;height:auto}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg)}
+svg .t{font-weight:700}
+svg rect{fill:var(--bg);stroke:var(--fg2)}
+svg rect.n{fill:var(--soft);stroke:var(--a)}
+svg path.l{stroke:var(--fg2);stroke-width:1.6;fill:none}
+svg path.h{fill:var(--fg2)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+thead th{border-bottom:2px solid var(--fg)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>How one Spring event reaches listeners A and B</h1>
+<p>A goes to the executor only if an executor is set and A supports async execution. B opts out, so B always runs on the thread calling <code>multicastEvent</code>. A rejected submission brings A back to that thread.</p>
+<figure style="margin:0">
+<div class="scroll" tabindex="0">
+<svg viewBox="0 0 800 204" role="img" aria-label="Accepting executor: the caller submits A, then calls B without waiting for A. Rejected submission: the caller runs A and then B. No executor: the caller runs A and then B.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="h" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="t" x="2" y="34">Accepting executor</text>
+<rect class="n" x="180" y="8" width="250" height="44" rx="7"/><text x="194" y="35">Caller submits A</text>
+<path class="l" d="M430 30H516" marker-end="url(#ah)"/>
+<rect x="520" y="8" width="276" height="44" rx="7"/><text x="534" y="35">Caller calls B; A's timing is open</text>
+<text class="t" x="2" y="104">Rejected submission</text>
+<rect class="n" x="180" y="78" width="250" height="44" rx="7"/><text x="194" y="105">Submit A rejected; caller runs A</text>
+<path class="l" d="M430 100H516" marker-end="url(#ah)"/>
+<rect x="520" y="78" width="276" height="44" rx="7"/><text x="534" y="105">Caller runs B</text>
+<text class="t" x="2" y="174">No executor</text>
+<rect class="n" x="180" y="148" width="250" height="44" rx="7"/><text x="194" y="175">Caller runs A</text>
+<path class="l" d="M430 170H516" marker-end="url(#ah)"/>
+<rect x="520" y="148" width="276" height="44" rx="7"/><text x="534" y="175">Caller runs B</text>
+</svg>
+</div>
+<figcaption>Arrows show the caller's order of steps. The listener order A, then B, is an assumption.</figcaption>
+</figure>
+<ul>
+<li>Without an <code>ErrorHandler</code>, a runtime failure on the caller thread stops the loop. A failure on a separate executor thread does not reach the caller through this code.</li>
+<li>With a handler, the failure goes to the handler. The loop continues if the handler returns normally.</li>
+<li>Some <code>ClassCastException</code>s are suppressed before the handler or caller can see them.</li>
+</ul>
+</header>
+<nav aria-label="Contents"><a href="#scope">Evidence and assumptions</a><a href="#route">Threads and routing</a><a href="#failure">Listener failures</a><a href="#cce">ClassCastException</a><a href="#maintain">Maintainer lookup</a></nav>
+
+<section id="scope"><h2>What does this page rest on?</h2>
+<p>The only implementation evidence is <a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java"><code>SimpleApplicationEventMulticaster.java</code> at commit <code>2bbe61d</code></a>. Citations such as <code>L129–142</code> mean lines in this file.</p>
+<p><strong>Line-number limit:</strong> the lines come from the supplied local copy, <code>source/SimpleApplicationEventMulticaster.java</code>. It was not compared with the file on GitHub. Its short licence header suggests it may differ from the upstream file, so GitHub line numbers may be offset. This is an inference. Match excerpts by their text.</p>
+<p><strong>Labels:</strong> statements cited to lines are read from the code. <em>Inference</em> marks a consequence reasoned from the code and Java semantics. <em>Unknown</em> marks behavior this file does not decide. Nothing was compiled or run.</p>
+<p><strong>Example, invented for this page:</strong> the publisher sends event <code>E</code>. The listener lookup returns A, then B. <code>A.supportsAsyncExecution()</code> is <code>true</code> and B's is <code>false</code>.</p>
+<p><em>Unknown:</em> the real listener order, filtering and caching belong to <code>getApplicationListeners</code>, which this file calls but does not define. The default value of <code>supportsAsyncExecution()</code> is not defined here either.</p>
+</section>
+
+<section id="route"><h2>Which thread runs A and B?</h2>
+<h3 id="entry">One loop makes the decision for each listener</h3>
+<p><code>SimpleApplicationEventMulticaster.java</code> L125–143:</p>
+<pre tabindex="0"><code>	@Override
+	public void multicastEvent(ApplicationEvent event, @Nullable ResolvableType eventType) {
+		ResolvableType type = (eventType != null ? eventType : ResolvableType.forInstance(event));
+		Executor executor = getTaskExecutor();
+		for (ApplicationListener&lt;?&gt; listener : getApplicationListeners(event, type)) {
+			if (executor != null &amp;&amp; listener.supportsAsyncExecution()) {
+				try {
+					executor.execute(() -&gt; invokeListener(listener, event));
+				}
+				catch (RejectedExecutionException ex) {
+					// Probably on shutdown -&gt; invoke listener locally instead
+					invokeListener(listener, event);
+				}
+			}
+			else {
+				invokeListener(listener, event);
+			}
+		}
+	}</code></pre>
+<ol>
+<li>L121–123: the one-argument <code>multicastEvent(event)</code> passes a <code>null</code> type to this method.</li>
+<li>L127: a missing type is derived from the event instance.</li>
+<li>L128: the executor is read once, so one multicast uses the same executor reference for every listener.</li>
+<li>L130: with no executor, <code>&amp;&amp;</code> short-circuits and <code>supportsAsyncExecution()</code> is not called.</li>
+<li>L132: the submitted task calls <code>invokeListener</code>, so error handling travels with the task.</li>
+<li>L134–136: only <code>RejectedExecutionException</code> triggers the local fallback.</li>
+</ol>
+
+<h3 id="accept">An accepting executor separates A's timing from B's</h3>
+<p>A is handed to <code>execute</code>. After <code>execute</code> returns, the caller invokes B (L132, L140).</p>
+<p><em>Inference:</em> with a separate worker thread, A may start or finish before, during or after B. <code>multicastEvent</code> may return before A finishes, because the method never waits (L129–142).</p>
+<p><em>Unknown:</em> “accepted” does not say which thread runs A, when it runs, or whether it runs at all. An executor may run tasks inline, in which case A finishes before B. An executor that drops a task without throwing gets no fallback.</p>
+<p>The Javadoc warns that asynchronous execution does not join the caller's thread context, such as class loader or transaction, unless the executor supports it (L69–72). It also says listeners that opt out run on the publishing thread (L73–76).</p>
+
+<h3 id="reject">A rejected submission runs A before B on the caller</h3>
+<p>If <code>execute</code> throws <code>RejectedExecutionException</code>, the catch block invokes A directly (L134–136). B follows if A's invocation returns normally. The catch block does not log or rethrow the rejection. The source comment says this is probably a shutdown case; the code does not check that.</p>
+<p>Any other exception from <code>execute</code> is not caught here. It leaves <code>multicastEvent</code>, and B is not reached. The <code>ErrorHandler</code> does not cover this submission failure.</p>
+
+<h3 id="none">No executor means both calls are sequential</h3>
+<p>The <code>else</code> branch calls A, then B, on the caller thread (L139–141). A slow A delays B and the publisher. The class Javadoc states this blocking risk (L30–33).</p>
+</section>
+
+<section id="failure"><h2>What happens when a listener throws?</h2>
+<h3 id="handler">The handler decides only if it is present</h3>
+<p>L151–164:</p>
+<pre tabindex="0"><code>	protected void invokeListener(ApplicationListener&lt;?&gt; listener, ApplicationEvent event) {
+		ErrorHandler errorHandler = getErrorHandler();
+		if (errorHandler != null) {
+			try {
+				doInvokeListener(listener, event);
+			}
+			catch (Throwable err) {
+				errorHandler.handleError(err);
+			}
+		}
+		else {
+			doInvokeListener(listener, event);
+		}
+	}</code></pre>
+<ol>
+<li>L152: the handler is read at each invocation, on the thread doing the invocation.</li>
+<li>L157–158: the handler receives any <code>Throwable</code> that escapes <code>doInvokeListener</code>, including an <code>Error</code>.</li>
+<li>L158: if <code>handleError</code> itself throws, nothing here catches it. It then behaves like an uncaught listener failure.</li>
+<li>L162: without a handler, the failure leaves <code>invokeListener</code> unchanged.</li>
+</ol>
+
+<h3 id="afail">If A fails, the route decides whether the publisher sees it</h3>
+<p>Here A throws an ordinary <code>RuntimeException</code>, not one of the special cases below. “Handler returns” means <code>handleError</code> returns normally.</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>A's route</th><th>No handler</th><th>Handler returns</th></tr></thead><tbody>
+<tr><td>Accepted, separate worker</td><td>The exception leaves the task on the worker. B is still called. The publisher does not receive it through this code.</td><td>Handled on the worker. B is called independently of A's outcome.</td></tr>
+<tr><td>Rejected, fallback on caller</td><td>Publisher receives A's exception. <strong>B is skipped.</strong></td><td>Handled on caller, then B is called.</td></tr>
+<tr><td>No executor</td><td>Publisher receives A's exception. <strong>B is skipped.</strong></td><td>Handled on caller, then B is called.</td></tr>
+</tbody></table></div>
+<p><em>Unknown:</em> what a worker does with an uncaught exception depends on the executor. It might log it, store it or replace the thread. The Javadoc says it is propagated to the executor and won't necessarily stop other listeners (L98–100).</p>
+
+<h3 id="bfail">If B fails, A has already been submitted or called</h3>
+<p>B runs on the caller in all three cases. Without a handler, the publisher receives B's exception. With a returning handler, the loop goes on.</p>
+<p>B's failure does not cancel or undo A: this file has no cancellation or rollback (L129–142). With an accepted task, A may still be pending or running when the publisher receives B's exception (<em>inference</em>).</p>
+<p>If the real order were B then A, an unhandled B failure would prevent A from being submitted or called.</p>
+
+<h3 id="twice">Boundary: an inline executor can run A twice</h3>
+<p><em>Inference from L131–136:</em> the <code>try</code> surrounds all of <code>execute</code>. It cannot tell a refused task from a task that ran inline and threw the same exception type.</p>
+<p>The sequence needs all of these:</p>
+<ol>
+<li>The executor runs the task inside <code>execute</code>.</li>
+<li>A <code>RejectedExecutionException</code> escapes that task. A may throw it with no handler, for example after submitting work to another full pool. A handler may also throw it.</li>
+<li>The executor lets it propagate out of <code>execute</code>.</li>
+</ol>
+<p>The catch block then invokes A again. Side effects from the first run remain. If the second run also fails without being handled, B is skipped.</p>
+<p><strong>Detect:</strong> look for two A invocations for one event, with a <code>RejectedExecutionException</code> thrown inside the first. <strong>Recover:</strong> this file provides no deduplication or compensation.</p>
+</section>
+
+<section id="cce"><h2>Why can a ClassCastException disappear?</h2>
+<h3 id="filter">A matching message is treated as a wrong event type</h3>
+<p>L167–191:</p>
+<pre tabindex="0"><code>	private void doInvokeListener(ApplicationListener listener, ApplicationEvent event) {
+		try {
+			listener.onApplicationEvent(event);
+		}
+		catch (ClassCastException ex) {
+			String msg = ex.getMessage();
+			if (msg == null || matchesClassCastMessage(msg, event.getClass()) ||
+					(event instanceof PayloadApplicationEvent payloadEvent &amp;&amp;
+							matchesClassCastMessage(msg, payloadEvent.getPayload().getClass()))) {
+				// Possibly a lambda-defined listener which we could not resolve the generic event type for
+				// -&gt; let's suppress the exception.
+				Log loggerToUse = this.lazyLogger;
+				if (loggerToUse == null) {
+					loggerToUse = LogFactory.getLog(getClass());
+					this.lazyLogger = loggerToUse;
+				}
+				if (loggerToUse.isTraceEnabled()) {
+					loggerToUse.trace("Non-matching event type for listener: " + listener, ex);
+				}
+			}
+			else {
+				throw ex;
+			}
+		}
+	}</code></pre>
+<ol>
+<li>L173: a <code>null</code> message is enough to suppress.</li>
+<li>L173–175: otherwise the message must match the event's runtime class, or the payload's class for a <code>PayloadApplicationEvent</code>.</li>
+<li>L183–184: the only record made here is a trace-level log. With trace off, this code leaves no signal.</li>
+<li>L188: a non-matching exception is rethrown and follows the ordinary failure rules above.</li>
+</ol>
+<p>A suppressed exception returns normally from <code>doInvokeListener</code>. The handler is not called, the publisher receives nothing and the loop continues, with or without a handler. This holds on a worker too.</p>
+<p>The reason given in the source is a lambda-defined listener whose generic event type could not be resolved (L176–177).</p>
+
+<h3 id="match">The match is a text prefix, not proof of where the cast failed</h3>
+<p>L193–209:</p>
+<pre tabindex="0"><code>	private boolean matchesClassCastMessage(String classCastMessage, Class&lt;?&gt; eventClass) {
+		// On Java 8, the message starts with the class name: "java.lang.String cannot be cast..."
+		if (classCastMessage.startsWith(eventClass.getName())) {
+			return true;
+		}
+		// On Java 11, the message starts with "class ..." a.k.a. Class.toString()
+		if (classCastMessage.startsWith(eventClass.toString())) {
+			return true;
+		}
+		// On Java 9, the message used to contain the module name: "java.base/java.lang.String cannot be cast..."
+		int moduleSeparatorIndex = classCastMessage.indexOf('/');
+		if (moduleSeparatorIndex != -1 &amp;&amp; classCastMessage.startsWith(eventClass.getName(), moduleSeparatorIndex + 1)) {
+			return true;
+		}
+		// Assuming an unrelated class cast failure...
+		return false;
+	}</code></pre>
+<p>The three accepted forms are the class name (L195), <code>Class.toString()</code> (L199) and the name right after the first <code>/</code> (L203–204).</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Case (invented names)</th><th>Result</th></tr></thead><tbody>
+<tr><td>Lambda expects another event type and the cast message starts with <code>E</code>'s class</td><td>Suppressed, as intended</td></tr>
+<tr><td><em>Inference:</em> a real bug inside A's body casts <code>E</code> to a wrong type</td><td>Also suppressed if the message matches. Work done before the cast remains; work after it is skipped.</td></tr>
+<tr><td><em>Inference:</em> payload is a <code>String</code>, and A's body fails casting any other <code>String</code></td><td>Also suppressed if the message matches</td></tr>
+<tr><td><em>Inference:</em> event class is <code>x.Order</code>, and the message starts with <code>class x.OrderLine</code></td><td>Also suppressed, because <code>startsWith</code> has no name boundary</td></tr>
+<tr><td>Non-null message matches none of the three forms</td><td>Rethrown</td></tr>
+<tr><td>A <code>ClassCastException</code> wrapped in another exception type</td><td>Not caught by this block</td></tr>
+</tbody></table></div>
+<p><strong>Detect:</strong> enable trace logging for the logger of the multicaster's runtime class (L180) and search for <code>Non-matching event type for listener</code>.</p>
+<p><em>Unknown:</em> exact exception messages depend on the Java runtime.</p>
+</section>
+
+<section id="maintain"><h2>What should a maintainer check before changing it?</h2>
+<h3>Start from the symptom</h3>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Symptom</th><th>Possible cause</th><th>Where</th></tr></thead><tbody>
+<tr><td>B never ran</td><td>An earlier caller-thread failure, a non-rejection exception from <code>execute</code> or <code>supportsAsyncExecution()</code>, or the lookup did not return B</td><td><a href="#afail">A fails</a>, L129–142</td></tr>
+<tr><td>A ran on the publisher thread</td><td>No executor, A does not support async, rejection fallback or an inline executor</td><td><a href="#route">Routing</a></td></tr>
+<tr><td>A ran twice</td><td>Rejection exception escaping an inline task</td><td><a href="#twice">Boundary</a></td></tr>
+<tr><td>A never ran, no error</td><td>Executor accepted and dropped or delayed it, or the lookup did not return A</td><td><a href="#accept">Accepting</a></td></tr>
+<tr><td>A stopped midway, no error</td><td>Suppressed cast failure, or a handler that records nothing</td><td><a href="#cce">Cast rule</a></td></tr>
+</tbody></table></div>
+
+<h3>Three fields hold the configuration and logger</h3>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Field</th><th>Written by</th><th>Read by</th><th><code>null</code> means</th></tr></thead><tbody>
+<tr><td><code>taskExecutor</code> (L43)</td><td><code>setTaskExecutor</code> (L81)</td><td><code>getTaskExecutor</code> (L89)</td><td>Call every listener directly</td></tr>
+<tr><td><code>errorHandler</code> (L45)</td><td><code>setErrorHandler</code> (L108)</td><td><code>getErrorHandler</code> (L116)</td><td>Let failures propagate</td></tr>
+<tr><td><code>lazyLogger</code> (L47, volatile)</td><td><code>doInvokeListener</code></td><td><code>doInvokeListener</code></td><td>Logger not yet created</td></tr>
+</tbody></table></div>
+<p><em>Inference:</em> the first two fields are not <code>volatile</code> and the setters do not synchronize. This file alone guarantees no visibility for reconfiguration during concurrent publishing.</p>
+
+<h3>Reading map</h3>
+<ol>
+<li>Constructors: default and <code>BeanFactory</code> (L53–61).</li>
+<li>Configuration: two setters and two protected getters (L81–118).</li>
+<li>Entry: both <code>multicastEvent</code> overloads (L120–143).</li>
+<li>Error boundary: <code>invokeListener</code> (L151–164).</li>
+<li>Listener call and cast filter: <code>doInvokeListener</code> (L167–191).</li>
+<li>Message test: <code>matchesClassCastMessage</code> (L193–209).</li>
+</ol>
+<p><strong>Open questions outside this file:</strong> listener order and lookup, the async-support default, the executor's scheduling and rejection policy, the handler's behavior, and how Spring configures this class in an application.</p>
+</section>
+</main>
+</body>
+</html>

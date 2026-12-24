@@ -1,6 +1,6 @@
-const endpoint = 'https://reader-doc-results.publicthyme64.chatgpt.site/';
+const version = 'ff75d216fe143c3e';
+const endpoint = 'https://reader-doc-results.publicthyme64.chatgpt.site/?version='+version;
 const options = {credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store'};
-const version = 'bdcefd9326c786df';
 const kinds = {explain:'Explanation',deep:'Deep dive'};
 
 export async function contribute(data) {
@@ -50,7 +50,7 @@ export async function refresh(panel) {
   }
 }
 
-for (const panel of document.querySelectorAll('.community')) {
+for (const panel of document.querySelectorAll('#community')) {
   panel.querySelector('button').onclick = () => refresh(panel);
   if (!panel.closest('#results')) refresh(panel);
 }

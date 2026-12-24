@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "dd3120e6030ca93931ac330a8dca7431ca3058912ddf339b3b6fb9862a6273dd",
+  "answers": [
+    [
+      "A",
+      "Register A, B, C [A, B, C] → IDs 0, 1, 2"
+    ],
+    [
+      "B",
+      "So use() with no arguments still adds a handler and returns an ID."
+    ],
+    [
+      "A",
+      "eject(1) writes null into B's slot."
+    ],
+    [
+      "A",
+      "eject(1), then iterate [A, null, C] → visits A, C"
+    ],
+    [
+      "A",
+      "eject(2) [A] → trailing nulls removed"
+    ],
+    [
+      "A",
+      "use(D) [A, D] → D gets ID 3"
+    ],
+    [
+      "C",
+      "C's ID 2 is gone from the map, so using it again cannot remove D."
+    ],
+    [
+      "C",
+      "The ID counter is not reset: after A to D, the next ID is 4."
+    ],
+    [
+      "B",
+      "Cleanup runs when the outermost call ends, including when the callback throws."
+    ],
+    [
+      "A",
+      "synchronous false runWhen null"
+    ]
+  ],
+  "usd": 0.0019625,
+  "scores": [
+    9,
+    9,
+    0
+  ]
+}

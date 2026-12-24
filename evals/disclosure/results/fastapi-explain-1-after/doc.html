@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jsonable_encoder drops _sa_state and memo, and turns the tuple into a list</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--line:#dfe4ea;--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2}
+@media(prefers-color-scheme:dark){:root{--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--line:#303944;--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:880px;margin:auto;padding:36px 20px 96px;display:grid;gap:22px}
+h1{font-size:clamp(26px,3.6vw,36px);line-height:1.25;margin:0}
+h2{font-size:23px;line-height:1.3;margin:26px 0 0}
+p,figure,ul,ol{margin:0}
+ul,ol{padding-left:1.3em;display:grid;gap:6px}
+a{color:var(--a)}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace}
+code{font-size:.87em;background:var(--panel);border-radius:4px;padding:1px 4px}
+pre{font-size:13px;line-height:1.6;background:var(--panel);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;overflow-wrap:normal}
+pre code{font-size:inherit;background:none;padding:0}
+.lead,.note{color:var(--fg2)}
+.note{font-size:14px}
+.fig,.table{overflow-x:auto}
+.fig{border:1px solid var(--line);border-radius:10px;padding:12px}
+svg{display:block;width:100%;height:auto;min-width:640px}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg)}
+svg .t{font-weight:700}
+svg .box{fill:var(--bg);stroke:var(--fg2)}
+svg .keep{fill:var(--a-soft);stroke:var(--a)}
+svg .drop{fill:var(--b-soft);stroke:var(--b);stroke-dasharray:5 4}
+svg .ln{stroke:var(--fg2);stroke-width:1.6;fill:none}
+svg .head{fill:var(--fg2)}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+details{border:1px solid var(--line);border-radius:8px}
+summary{cursor:pointer;padding:11px 14px;font-weight:700}
+details>div{padding:0 14px 14px;display:grid;gap:12px}
+</style>
+</head>
+<body>
+<main>
+
+<h1><code>jsonable_encoder</code> drops <code>_sa_state</code> and <code>memo</code>, and turns the tuple into a list</h1>
+<p class="lead">The function converts a Python value into JSON-friendly data. It returns that data, not a JSON string. For a dict, it filters the entries and then encodes each surviving key and value.</p>
+
+<pre><code>jsonable_encoder(
+    {'name': 'Ada', '_sa_state': 1, 'memo': None, 'tags': ('x', 'y')},
+    exclude_none=True,
+)
+# {'name': 'Ada', 'tags': ['x', 'y']}</code></pre>
+
+<figure>
+<div class="fig" tabindex="0"><svg viewBox="0 0 840 250" role="img" aria-label="name is kept, _sa_state is dropped by the SQLAlchemy filter, memo is dropped because it is None, and the tags tuple becomes a list">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="t" x="10" y="18">Input entry</text><text class="t" x="270" y="18">What decides</text><text class="t" x="610" y="18">In the result</text>
+<g transform="translate(0,30)">
+<rect class="box" x="1" y="0" width="200" height="44" rx="7"/><text x="12" y="27">'name': 'Ada'</text><path class="ln" d="M201 22H258" marker-end="url(#ah)"/>
+<rect class="box" x="260" y="0" width="280" height="44" rx="7"/><text x="272" y="27">passes, string stays as is</text><path class="ln" d="M540 22H598" marker-end="url(#ah)"/>
+<rect class="box keep" x="600" y="0" width="238" height="44" rx="7"/><text x="612" y="27">'name': 'Ada'</text>
+</g>
+<g transform="translate(0,84)">
+<rect class="box" x="1" y="0" width="200" height="44" rx="7"/><text x="12" y="27">'_sa_state': 1</text><path class="ln" d="M201 22H258" marker-end="url(#ah)"/>
+<rect class="box" x="260" y="0" width="280" height="44" rx="7"/><text x="272" y="27">key starts with _sa</text><path class="ln" d="M540 22H598" marker-end="url(#ah)"/>
+<rect class="box drop" x="600" y="0" width="238" height="44" rx="7"/><text x="612" y="27">✕ dropped</text>
+</g>
+<g transform="translate(0,138)">
+<rect class="box" x="1" y="0" width="200" height="44" rx="7"/><text x="12" y="27">'memo': None</text><path class="ln" d="M201 22H258" marker-end="url(#ah)"/>
+<rect class="box" x="260" y="0" width="280" height="44" rx="7"/><text x="272" y="27">None and exclude_none=True</text><path class="ln" d="M540 22H598" marker-end="url(#ah)"/>
+<rect class="box drop" x="600" y="0" width="238" height="44" rx="7"/><text x="612" y="27">✕ dropped</text>
+</g>
+<g transform="translate(0,192)">
+<rect class="box" x="1" y="0" width="200" height="44" rx="7"/><text x="12" y="27">'tags': ('x', 'y')</text><path class="ln" d="M201 22H258" marker-end="url(#ah)"/>
+<rect class="box" x="260" y="0" width="280" height="44" rx="7"/><text x="272" y="27">passes, tuple is walked</text><path class="ln" d="M540 22H598" marker-end="url(#ah)"/>
+<rect class="box keep" x="600" y="0" width="238" height="44" rx="7"/><text x="612" y="27">'tags': ['x', 'y']</text>
+</g>
+</svg></div>
+</figure>
+
+<p class="note"><strong>How sure is this?</strong> The outputs on this page were traced by reading the code. They were not executed. The source was a local copy, <code>source/encoders.py</code>. It was not compared with the <a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py">pinned file at commit 1144dfe</a>, so line numbers and links assume the two match. <strong>Inferred</strong> marks a conclusion that relies on general Python behavior. <strong>Unknown</strong> marks something this file does not show.</p>
+
+<h2>The dict branch makes all the filtering decisions</h2>
+<ol>
+<li>No custom encoder, <code>include</code> or <code>exclude</code> was given. The input is not a Pydantic model, dataclass or scalar, so it reaches the dict branch.</li>
+<li>An entry survives only if it passes three tests: the <code>_sa</code> filter, the <code>None</code> filter and the allowed-key set.</li>
+<li>Surviving keys and values go through <code>jsonable_encoder</code> again. The tuple takes the sequence branch, which builds a list.</li>
+</ol>
+<details><summary>Evidence: the three tests, lines 281–317</summary><div>
+<pre><code>allowed_keys = set(obj.keys())
+if include is not None:
+    allowed_keys &amp;= set(include)
+if exclude is not None:
+    allowed_keys -= set(exclude)
+for key, value in obj.items():
+    if (
+        (
+            not sqlalchemy_safe
+            or (not isinstance(key, str))
+            or (not key.startswith("_sa"))
+        )
+        and (value is not None or not exclude_none)
+        and key in allowed_keys
+    ):</code></pre>
+<p class="note">Excerpt with outer indentation removed. <a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L281-L317">encoders.py:281–317 @1144dfe</a>. The sequence branch is at <a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L318-L334">lines 318–334</a>.</p>
+</div></details>
+
+<h2>Changing the options changes which keys survive</h2>
+<p>Every row keeps <code>exclude_none=True</code>.</p>
+<div class="table" tabindex="0"><table>
+<thead><tr><th>Added options</th><th>Result</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>none</td><td><code>{'name': 'Ada', 'tags': ['x', 'y']}</code></td><td>Default <code>sqlalchemy_safe=True</code></td></tr>
+<tr><td><code>sqlalchemy_safe=False</code></td><td><code>{'name': 'Ada', '_sa_state': 1, 'tags': ['x', 'y']}</code></td><td>The <code>_sa</code> test is off. <code>memo</code> is still dropped.</td></tr>
+<tr><td><code>include={'name','tags'}</code>, <code>exclude={'tags'}</code></td><td><code>{'name': 'Ada'}</code></td><td>Include narrows to two keys, then exclude removes <code>tags</code>. Exclude wins.</td></tr>
+<tr><td>all three above</td><td><code>{'name': 'Ada'}</code></td><td><code>_sa_state</code> is not in <code>include</code>.</td></tr>
+</tbody>
+</table></div>
+<p><strong>Traps when you change the input:</strong></p>
+<ul>
+<li>The <code>_sa</code> test is a prefix match on string keys, so a key such as <code>_salary</code> is also dropped.</li>
+<li><code>include</code> and <code>exclude</code> are not passed into a dict's keys or values (lines 298–315). They do not filter nested dicts. A top-level list does pass them to each item (lines 318–333).</li>
+<li><code>exclude_none</code> removes dict entries whose original value is <code>None</code>. A <code>None</code> inside a list or tuple stays.</li>
+</ul>
+
+<h2>A matching custom encoder wins over everything built in</h2>
+<p>The order on each call is:</p>
+<ol>
+<li>An encoder registered for the exact <code>type(obj)</code>.</li>
+<li>Otherwise, the first <code>isinstance</code> match in the mapping's iteration order. A broad class listed first beats a narrower one listed later.</li>
+<li>Otherwise, the built-in branches.</li>
+</ol>
+<p>The encoder's return value is returned <strong>as is</strong>. It is not encoded again or filtered, so it can be something JSON cannot hold.</p>
+<div class="table" tabindex="0"><table>
+<thead><tr><th><code>custom_encoder</code></th><th>Result on our input</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><code>{str: str.upper}</code></td><td><code>{'NAME': 'ADA', 'TAGS': ['X', 'Y']}</code></td><td>Applies to keys too. Filters test the original keys.</td></tr>
+<tr><td><code>{tuple: len}</code></td><td><code>{'name': 'Ada', 'tags': 2}</code></td><td>Replaces the built-in tuple-to-list step.</td></tr>
+<tr><td><code>{dict: len}</code></td><td><code>4</code></td><td>Matches the whole input, so no filter runs.</td></tr>
+</tbody>
+</table></div>
+<p><strong>Watch out with Pydantic models.</strong> A custom encoder that matches the model itself still wins. Otherwise, the recursion after <code>model_dump</code> does not receive <code>custom_encoder</code>. Your encoder is therefore not applied by this function to the dumped fields. <strong>Unknown:</strong> how the model's own serializers treat those fields.</p>
+<p><strong>Inferred:</strong> a dataclass is converted with <code>dataclasses.asdict</code> first. That also converts nested dataclasses to dicts, so an encoder registered for a nested dataclass type would not see it.</p>
+<details><summary>Evidence: precedence, lines 231–238, and the model path, lines 243–258</summary><div>
+<pre><code>custom_encoder = custom_encoder or {}
+if custom_encoder:
+    if type(obj) in custom_encoder:
+        return custom_encoder[type(obj)](obj)
+    else:
+        for encoder_type, encoder_instance in custom_encoder.items():
+            if isinstance(obj, encoder_type):
+                return encoder_instance(obj)</code></pre>
+<pre><code>return jsonable_encoder(
+    obj_dict,
+    exclude_none=exclude_none,
+    exclude_defaults=exclude_defaults,
+    sqlalchemy_safe=sqlalchemy_safe,
+)</code></pre>
+<p class="note"><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L231-L238">encoders.py:231–238</a> and <a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L243-L272">243–272 @1144dfe</a>.</p>
+</div></details>
+
+<h2>An unrecognized object is tried as a dict, then by its attributes</h2>
+<p>This happens only after the earlier branches and the type table have failed to match.</p>
+<ol>
+<li>Look up the exact type in <code>ENCODERS_BY_TYPE</code>, then try <code>isinstance</code> matches (lines 336–340).</li>
+<li>If it is a Pydantic v1 model, raise <code>PydanticV1NotSupportedError</code>. <strong>Unknown:</strong> how the imported check detects one.</li>
+<li>Try <code>dict(obj)</code>.</li>
+<li>If that raises, try <code>vars(obj)</code>.</li>
+<li>If both raise, raise <code>ValueError</code> holding both errors. There is no retry and no string fallback, so the caller gets the exception.</li>
+</ol>
+<p>When step 3 or 4 succeeds, the resulting dict is encoded with the same options. <strong>Inferred examples:</strong></p>
+<ul>
+<li>A plain, non-iterable object with attributes <code>name='Ada'</code>, <code>_sa_state=1</code> and <code>memo=None</code> gives <code>{'name': 'Ada'}</code> with <code>exclude_none=True</code>.</li>
+<li>A bare <code>object()</code> raises <code>ValueError</code>, because it is not iterable and has no attribute dictionary.</li>
+</ul>
+<details><summary>Evidence: the fallback, lines 346–366</summary><div>
+<pre><code>try:
+    data = dict(obj)
+except Exception as e:
+    errors: list[Exception] = []
+    errors.append(e)
+    try:
+        data = vars(obj)
+    except Exception as e:
+        errors.append(e)
+        raise ValueError(errors) from e
+return jsonable_encoder(
+    data,
+    include=include,
+    exclude=exclude,
+    by_alias=by_alias,
+    exclude_unset=exclude_unset,
+    exclude_defaults=exclude_defaults,
+    exclude_none=exclude_none,
+    custom_encoder=custom_encoder,
+    sqlalchemy_safe=sqlalchemy_safe,
+)</code></pre>
+<p class="note"><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L336-L366">encoders.py:336–366 @1144dfe</a>.</p>
+</div></details>
+
+</main>
+</body>
+</html>

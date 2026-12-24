@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "b4fd5946f9a91356a3c4f90e2bcb7670954e19f1dce63fec7857f13cd1ba6bff",
+  "answers": [
+    [
+      "A",
+      "A #0 B #1 C #2 returns 0, 1, 2"
+    ],
+    [
+      "B",
+      "returns a counter value as its ID"
+    ],
+    [
+      "A",
+      "eject writes null into that slot"
+    ],
+    [
+      "A",
+      "calls fn(A), then fn(C)"
+    ],
+    [
+      "A",
+      "trimHandlers pops while the last element is null"
+    ],
+    [
+      "A",
+      "D #3 returns 3; index 1 reused"
+    ],
+    [
+      "C",
+      "no-op: ID 2 not in map"
+    ],
+    [
+      "C",
+      "The counter is not reset."
+    ],
+    [
+      "B",
+      "Trimming waits until the outermost forEach finishes"
+    ],
+    [
+      "A",
+      "otherwise false runWhen options.runWhen if the helper finds the property, otherwise null"
+    ]
+  ],
+  "usd": 0.0026911,
+  "scores": [
+    9,
+    9,
+    0
+  ]
+}

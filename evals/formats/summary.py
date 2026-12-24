@@ -6,6 +6,7 @@ from statistics import mean
 
 from collect_docs import CASES, MODEL, digest
 from inspect_docs import render
+from archive_page import render as archived_render
 from evidence import check
 
 HERE = Path(__file__).resolve().parent
@@ -33,7 +34,7 @@ def load(folder, followup=None):
                 if doc.suffix == ".html":
                     layout = json.loads((path / "layout.json").read_text())
                     body = path / "body.html"
-                    replay = body.exists() and render(body.read_text()).encode() == doc.read_bytes()
+                    replay = body.exists() and archived_render(body.read_text()).encode() == doc.read_bytes()
                     if layout["output_sha256"] != digest(doc) or replay != layout["replay"]:
                         raise ValueError(f"Invalid layout record in {path}")
                 rows.append(dict(case=key, arm=arm, total=sum(run["usage"][k] for k in TOKEN_FIELDS),

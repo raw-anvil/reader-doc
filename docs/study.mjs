@@ -216,11 +216,15 @@ $('copy').onclick = async () => {
 async function init() {
   $('files').disabled = true;
   $('links').disabled = true;
-  const [a,b] = await Promise.all(['examples.json','study-data.json'].map(url => fetch(url,{cache:'no-cache'})));
+  const [a,b,c] = await Promise.all(['examples.json','study-data.json','disclosure.json'].map(url => fetch(url,{cache:'no-cache'})));
   const bytes = await a.arrayBuffer();
   study = await b.json();
   if (hex(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))) !== study.pages) throw Error('Version mismatch');
+  const updated = await c.arrayBuffer();
+  if (hex(new Uint8Array(await crypto.subtle.digest('SHA-256',updated))) !== study.progressive) throw Error('Version mismatch');
   pages = JSON.parse(new TextDecoder().decode(bytes));
+  const revisions = JSON.parse(new TextDecoder().decode(updated));
+  for (const key of Object.keys(pages)) pages[key].skill = revisions[key].after;
   if (params.has('slot')) {
     if (!/^(?:[0-9]|1[0-9])$/.test(params.get('slot')) || !Object.hasOwn(types,params.get('kind'))) {
       $('ready').textContent = 'Invalid invitation. Ask for a new link or open the test without an invitation.';

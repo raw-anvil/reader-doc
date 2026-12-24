@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "eabd34f713f7b7d39d8fca093394f6fcd4efb883adc0a748d0269452a3bf9341",
+  "answers": [
+    [
+      "C",
+      "IDs are per manager, starting at 0."
+    ],
+    [
+      "B",
+      "use(A) returns 0"
+    ],
+    [
+      "A",
+      "Ejecting leaves a null hole."
+    ],
+    [
+      "A",
+      "unchanged; fn gets A, then C"
+    ],
+    [
+      "A",
+      "Only holes at the end are removed, and not while forEach is running."
+    ],
+    [
+      "A",
+      "IDs only increase."
+    ],
+    [
+      "C",
+      "A normally ejected or cleared ID cannot remove a later registration."
+    ],
+    [
+      "C",
+      "clear() does not reset the counter."
+    ],
+    [
+      "B",
+      "only the outermost forEach compacts."
+    ],
+    [
+      "A",
+      "With no options, synchronous is false and runWhen is null ."
+    ]
+  ],
+  "usd": 0.0024176,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

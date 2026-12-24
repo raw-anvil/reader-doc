@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "c5e0c1bee6d187747ec566635a6cd3920fdf4369e917026d33e87883d1959111",
+  "answers": [
+    [
+      "A",
+      "attempt 0 100 exponent 0"
+    ],
+    [
+      "B",
+      "attempt 2 400 exponent 2"
+    ],
+    [
+      "B",
+      "attempt 3 800 exponent 3"
+    ],
+    [
+      "B",
+      "attempt 5 800 exponent 3"
+    ],
+    [
+      "B",
+      "expMax is 3, not 0, so every call computes exp = min(attempts, 3)"
+    ],
+    [
+      "C",
+      "The constructor throws IllegalArgumentException ."
+    ],
+    [
+      "C",
+      "It stores the smaller of initialInterval and maxInterval ."
+    ],
+    [
+      "B",
+      "Jitter is skipped, even if it is 0.25."
+    ],
+    [
+      "C",
+      "Only the factor becomes random, between 0.75 and 1.25."
+    ],
+    [
+      "B",
+      "The jitter will never cause the backoff to exceed maxInterval"
+    ]
+  ],
+  "usd": 0.0023843,
+  "scores": [
+    9,
+    9,
+    0
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "97ed38d20aed4cf151d967e568c3908c53c832967d8c1eb29b7e5caacf344d80",
+  "answers": [
+    [
+      "B",
+      "lazy(load) saves load in the payload with status Uninitialized"
+    ],
+    [
+      "C",
+      "The code changes it to Pending, replaces load with P"
+    ],
+    [
+      "B",
+      "The thrown value is P , not an error or a new wrapper."
+    ],
+    [
+      "A",
+      "each read throws that same object and does not call the loader again"
+    ],
+    [
+      "A",
+      "Afterwards, a read returns the module's default or throws the rejection reason."
+    ],
+    [
+      "B",
+      "Stores module M or reason E"
+    ],
+    [
+      "A",
+      "Rejected. Throws E , no retry"
+    ],
+    [
+      "C",
+      "Uninitialized. Each read retries"
+    ],
+    [
+      "C",
+      "The payload still holds load , so the next read tries again."
+    ],
+    [
+      "B",
+      "so Pending never overwrites the result"
+    ]
+  ],
+  "usd": 0.002394,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

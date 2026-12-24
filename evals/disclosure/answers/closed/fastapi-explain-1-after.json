@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "a2e8bd442cabc222aa76e3501458fcb2bfe86affa2dc8d21ceb58db29ccaf2d8",
+  "answers": [
+    [
+      "A",
+      "'name': 'Ada' passes, string stays as is"
+    ],
+    [
+      "C",
+      "jsonable_encoder drops _sa_state and memo"
+    ],
+    [
+      "B",
+      "The _sa test is off."
+    ],
+    [
+      "B",
+      "exclude_none removes dict entries whose original value is None"
+    ],
+    [
+      "A",
+      "The tuple takes the sequence branch, which builds a list."
+    ],
+    [
+      "B",
+      "Include narrows to two keys, then exclude removes tags"
+    ],
+    [
+      "C",
+      "An encoder registered for the exact type(obj)"
+    ],
+    [
+      "B",
+      "Otherwise, the first isinstance match in the mapping's iteration order."
+    ],
+    [
+      "B",
+      "If that raises, try vars(obj)"
+    ],
+    [
+      "B",
+      "If both raise, raise ValueError holding both errors"
+    ]
+  ],
+  "usd": 0.0022001,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

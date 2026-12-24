@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The retry delay doubles from 100, then stays at 800</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--line:#dfe4ea;--a:#0b6e5f;--a-soft:#e0f2ee}
+@media(prefers-color-scheme:dark){:root{--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--line:#303944;--a:#5fcdb8;--a-soft:#153832}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:920px;margin:auto;padding:36px 20px 80px}
+h1{font-size:clamp(27px,4vw,36px);line-height:1.25;margin:0 0 16px}
+h2{font-size:23px;line-height:1.35;margin:44px 0 12px}
+a{color:var(--a)}
+code{font:.87em ui-monospace,Menlo,Consolas,monospace;background:var(--panel);border-radius:4px;padding:1px 4px}
+pre{background:var(--panel);border-radius:8px;padding:14px 16px;overflow-x:auto;overflow-wrap:normal}
+pre code{padding:0}
+figure{margin:22px 0}
+figcaption{font-size:14px;color:var(--fg2)}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:12px}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font:15px system-ui,sans-serif;fill:var(--fg);text-anchor:middle}
+svg .t{font-weight:700}
+svg rect{fill:var(--bg);stroke:var(--fg2);stroke-width:1.3}
+svg rect.a{fill:var(--a-soft);stroke:var(--a)}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>The retry delay doubles from 100, then stays at 800</h1>
+<p><code>ExponentialBackoff.backoff(attempts)</code> returns a number to use as a delay or timeout. With initial 100, multiplier 2, maximum 800 and jitter 0, attempts 0–5 give <strong>100, 200, 400, 800, 800, 800</strong>. The method only calculates. It does not sleep or retry.</p>
+<figure><div class="fig" tabindex="0">
+<svg viewBox="0 0 832 164" role="img" aria-label="Attempts 0 to 2 return 100, 200 and 400. Attempt 3 reaches the limit of 800. Attempts 4 and 5 stay at 800.">
+<rect class="a" x="4" y="4" width="166" height="44" rx="7"/><text class="t" x="87" y="31">attempts</text>
+<rect x="184" y="4" width="200" height="44" rx="7"/><text x="284" y="31">0, 1, 2</text>
+<rect x="404" y="4" width="200" height="44" rx="7"/><text x="504" y="31">3</text>
+<rect x="624" y="4" width="200" height="44" rx="7"/><text x="724" y="31">4, 5</text>
+<rect class="a" x="4" y="58" width="166" height="44" rx="7"/><text class="t" x="87" y="85">exponent used</text>
+<rect x="184" y="58" width="200" height="44" rx="7"/><text x="284" y="85">0, 1, 2</text>
+<rect x="404" y="58" width="200" height="44" rx="7"/><text x="504" y="85">3 (limit)</text>
+<rect x="624" y="58" width="200" height="44" rx="7"/><text x="724" y="85">held at 3</text>
+<rect class="a" x="4" y="112" width="166" height="44" rx="7"/><text class="t" x="87" y="139">returned value</text>
+<rect x="184" y="112" width="200" height="44" rx="7"/><text x="284" y="139">100, 200, 400</text>
+<rect x="404" y="112" width="200" height="44" rx="7"/><text x="504" y="139">800</text>
+<rect x="624" y="112" width="200" height="44" rx="7"/><text x="724" y="139">800, 800</text>
+</svg></div>
+<figcaption>Each attempt raises the exponent until it reaches 3.</figcaption></figure>
+</header>
+
+<h2>The constructor works out where growth stops</h2>
+<p>The <em>initial interval</em> is the starting value. The <em>multiplier</em> is the growth factor. <em>Jitter</em> is a random spread around the calculated value. <code>expMax</code> is the exponent at which the value reaches the maximum (<a href="#src">L43–53</a>).</p>
+<pre><code>expMax = log(800 / 100) / log(2) = 3
+exp    = min(attempts, expMax)
+term   = 100 * 2^exp
+result = min((long)(randomFactor * term), 800)</code></pre>
+<p>With jitter 0, <code>randomFactor</code> is exactly 1.0 (<a href="#src">L63–68</a>). Attempt 0 returns the initial interval, so the formula counts from zero.</p>
+<div class="table"><table>
+<thead><tr><th>attempts</th><th>exp</th><th>term</th><th>returned</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>100</td><td>100</td></tr>
+<tr><td>1</td><td>1</td><td>200</td><td>200</td></tr>
+<tr><td>2</td><td>2</td><td>400</td><td>400</td></tr>
+<tr><td>3</td><td>3</td><td>800</td><td>800, reaches the maximum</td></tr>
+<tr><td>4</td><td>3</td><td>800</td><td>800</td></tr>
+<tr><td>5</td><td>3</td><td>800</td><td>800</td></tr>
+</tbody></table></div>
+<p><strong>Inference:</strong> these values are worked out by hand from the code. Nothing was executed. <code>expMax</code> is floating point. It comes out as exactly 3.0 if <code>Math.log</code> returns the nearest double for 8 and 2.</p>
+
+<h2>Jitter 0.25 spreads attempt 4 over 600–800</h2>
+<p>The exponent is capped first, so the term is 800 and not 1600. The random factor is drawn from 0.75 (included) to 1.25 (excluded). The product is cut to a whole number, then capped (<a href="#src">L63–68</a>).</p>
+<figure><div class="fig" tabindex="0">
+<svg viewBox="0 0 832 164" role="img" aria-label="Factors from 0.75 to below 1.0 return 600 to 799. Factors from 1.0 to below 1.25 return 800.">
+<rect class="a" x="4" y="4" width="166" height="44" rx="7"/><text class="t" x="87" y="31">random factor</text>
+<rect x="184" y="4" width="310" height="44" rx="7"/><text x="339" y="31">0.75 to below 1.0</text>
+<rect x="514" y="4" width="310" height="44" rx="7"/><text x="669" y="31">1.0 to below 1.25</text>
+<rect class="a" x="4" y="58" width="166" height="44" rx="7"/><text class="t" x="87" y="85">before the cap</text>
+<rect x="184" y="58" width="310" height="44" rx="7"/><text x="339" y="85">600 to 799</text>
+<rect x="514" y="58" width="310" height="44" rx="7"/><text x="669" y="85">800 to 999</text>
+<rect class="a" x="4" y="112" width="166" height="44" rx="7"/><text class="t" x="87" y="139">returned</text>
+<rect x="184" y="112" width="310" height="44" rx="7"/><text x="339" y="139">600 to 799</text>
+<rect x="514" y="112" width="310" height="44" rx="7"/><text x="669" y="139">800</text>
+</svg></div>
+<figcaption>The cap is applied after the random factor.</figcaption></figure>
+<ul>
+<li>Lower boundary: 800 × 0.75 = 600.</li>
+<li>Upper boundary: 800 × 1.25 = 1000 is excluded. After truncation, the value before the cap is at most 999.</li>
+<li>The cap turns every value above 800 into 800.</li>
+</ul>
+<p><strong>Inference:</strong> <code>nextDouble</code> draws uniformly, which is Java library behavior not shown in this file. So about half of the calls return exactly 800. Near the maximum, the real spread is one-sided rather than ±25%.</p>
+
+<h2>Initial 900 above maximum 800 gives a constant 800</h2>
+<p>Line 44 stores <code>min(800, 900) = 800</code> as the initial interval. Lines 51–52 then test the constructor <em>arguments</em>: <code>800 &gt; 900</code> is false, so <code>expMax = 0</code>. Every call returns 800 at line 61 (<a href="#src">L44, L51–52, L60–61</a>).</p>
+<p>This early return skips jitter. Even with jitter 0.25, every attempt returns 800. The same happens when initial and maximum are both 800, because the test is strictly greater-than.</p>
+
+<h2>Jitter 1.2 fails at construction</h2>
+<p>The check rejects values below 0 or above 1. The constructor throws <code>IllegalArgumentException</code>, so you get no object and cannot call <code>backoff</code> (<a href="#src">L47–49</a>). The message is:</p>
+<pre><code>jitter must be between 0 and 1, but got 1.2</code></pre>
+<p>Exactly 0 and exactly 1 are accepted.</p>
+
+<h2>What to watch before changing it</h2>
+<ul>
+<li>The class comment says jitter never pushes the result above the maximum (<a href="#src">L30–32</a>). Line 68 enforces this on the growing path.</li>
+<li>The comment's formula omits the exponent cap, truncation and final cap. Follow the code.</li>
+<li>The method does not reject negative <code>attempts</code> (<a href="#src">L59–69</a>).</li>
+<li><strong>Inference:</strong> a <code>NaN</code> jitter would pass the check, because both comparisons with <code>NaN</code> are false in Java.</li>
+</ul>
+<p><strong>Unknown from this file:</strong></p>
+<ul>
+<li>The time unit.</li>
+<li>Who calls the method, and how callers count attempts.</li>
+<li>Any retry limit, and who sees the final failure. The class defines neither.</li>
+<li>Why the design applies jitter before the cap.</li>
+</ul>
+
+<h2 id="src">Code reading map</h2>
+<p>Source: <code>clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java</code> in apache/kafka, commit <code>23980af5305176db9cce9df172c5f9b9a91c0c9b</code>. Line numbers come from a supplied local copy. It was not compared with the file at that commit. The links below need a network connection.</p>
+<div class="table"><table>
+<thead><tr><th>Lines</th><th>What to inspect</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L24-L35">L24–35</a></td><td>Stated formula and contract</td></tr>
+<tr><td><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L43-L53">L43–53</a></td><td>Initial value, jitter check, <code>expMax</code></td></tr>
+<tr><td><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L59-L69">L59–69</a></td><td>Early return, exponent cap, random factor, final cap</td></tr>
+</tbody></table></div>
+</main>
+</body>
+</html>

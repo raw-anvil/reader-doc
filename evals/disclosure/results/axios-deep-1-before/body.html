@@ -1,0 +1,253 @@
+<header class="hero"><h1>InterceptorManager: stable IDs over a shifting array</h1>
+<p class="lead">An ID is a lookup key into a private Map, not an array position. Ejecting leaves a <code>null</code> slot, trailing slots are trimmed, and an old ID cannot remove a newer handler.</p>
+<lanes title="One manager: A, B, C, then D">
+Register A, B, C | handlers [A,B,C] | Map 0→A, 1→B, 2→C
+1. eject(1) | handlers [A,null,C] | Map 0, 2
+2. forEach | visits A, then C | array unchanged
+3. eject(2) | handlers [A] | Map 0
+4. use(D) returns 3 | handlers [A,D] | Map 0, 3
+5. eject(2) again | handlers [A,D] | no effect
+</lanes>
+<p><strong>Three things to remember:</strong> IDs only increase, including across <code>clear()</code>. <code>eject</code> and <code>clear</code> behave differently during a traversal. This file says nothing about HTTP request or response order.</p>
+</header>
+
+<section class="chapter" id="scope"><header><h2>What is the evidence, and what is not known?</h2></header>
+<p>The only implementation evidence is <code>InterceptorManager.js</code>, cited against <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js">axios at commit c044b62</a>. The text was read from the supplied copy <code>source/InterceptorManager.js</code>. It was not compared byte for byte with GitHub, because the download was not permitted. Line numbers are those of the supplied copy. The traces are worked by hand from the code and were not executed.</p>
+<p>Labels used below: <strong>Code</strong> is what the file does. <strong>Comment</strong> is what the file's comments claim. <strong>Inference</strong> depends on behavior outside the file. <strong>Unknown</strong> cannot be settled from it.</p>
+<p><strong>Key inference.</strong> The file imports <code>utils</code> but does not show it. For an array, this page assumes <code>utils.forEach</code> takes the length once, reads each index when it reaches it, and does not catch exceptions. The comment at line 134 supports the length snapshot. The other two points are assumptions.</p>
+</section>
+
+<section class="chapter" id="state"><header><h2>What does a manager hold?</h2></header>
+<pre><code>  constructor() {
+    this.handlers = [];
+    this[$internals] = {
+      handlersRef: this.handlers,
+      handlersLength: this.handlers.length,
+      handlerEntries: new Map(),
+      iterationDepth: 0,
+      nextId: 0,
+    };
+  }</code></pre>
+<p>Source: lines 57–66.</p>
+<div class="table wide"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>handlers</code></td><td>Public array of handler objects and <code>null</code> slots. Outside code can mutate or replace it.</td></tr>
+<tr><td><code>handlerEntries</code></td><td>Map from ID to <code>{handler, index}</code>.</td></tr>
+<tr><td><code>handlersRef</code>, <code>handlersLength</code></td><td>Last observed array and length, used to notice outside changes.</td></tr>
+<tr><td><code>iterationDepth</code></td><td>Number of active <code>forEach</code> calls.</td></tr>
+<tr><td><code>nextId</code></td><td>Next ID. Starts at 0 and is never reset. The first ID is therefore falsy.</td></tr>
+</tbody></table></div>
+<p><code>$internals</code> is a module-local Symbol (line 5). It keeps this state off the ordinary property names. It is not a hard privacy boundary, since Symbol properties can be discovered by reflection.</p>
+</section>
+
+<section class="chapter" id="use"><header><h2>What does use() store, and what are the defaults?</h2></header>
+<pre><code>  use(fulfilled, rejected, options) {
+    const handler = {
+      fulfilled,
+      rejected,
+      // Options from a class or template object are read as usual; a value
+      // only inherited from Object.prototype is ignored.
+      synchronous:
+        options && utils.hasOwnInPrototypeChain(options, 'synchronous')
+          ? options.synchronous
+          : false,
+      runWhen: options && utils.hasOwnInPrototypeChain(options, 'runWhen') ? options.runWhen : null,
+    };
+    const internals = this[$internals];
+
+    if (this.handlers == null) {
+      this.handlers = [];
+    }
+
+    syncHandlerEntries(this, internals);
+
+    const id = internals.nextId++;
+
+    this.handlers.push(handler);
+    internals.handlerEntries.set(id, {
+      handler,
+      index: this.handlers.length - 1,
+    });
+    internals.handlersLength = this.handlers.length;
+
+    return id;
+  }</code></pre>
+<p>Source: lines 77–107.</p>
+<div class="table wide"><table><thead><tr><th>Stored property</th><th>When not supplied</th><th>When supplied</th></tr></thead><tbody>
+<tr><td><code>fulfilled</code></td><td><code>undefined</code></td><td>Stored as given, with no type check.</td></tr>
+<tr><td><code>rejected</code></td><td><code>undefined</code></td><td>Stored as given, with no type check.</td></tr>
+<tr><td><code>synchronous</code></td><td><code>false</code></td><td>Copied without boolean coercion. A property present with value <code>undefined</code> stores <code>undefined</code>, assuming the helper reports it as present.</td></tr>
+<tr><td><code>runWhen</code></td><td><code>null</code></td><td>Copied as given.</td></tr>
+</tbody></table></div>
+<ul>
+<li>A falsy <code>options</code> gives both option defaults.</li>
+<li><strong>Comment:</strong> class or template properties are read, and values inherited only from <code>Object.prototype</code> are ignored. The exact test lives in <code>hasOwnInPrototypeChain</code>, which is <strong>unknown</strong> here.</li>
+<li>There is no duplicate check. Registering the same functions twice creates two handlers with two IDs.</li>
+<li>The manager stores <code>synchronous</code> and <code>runWhen</code> but never acts on them.</li>
+<li>A nullish <code>handlers</code> is replaced with a new array before the push.</li>
+</ul>
+</section>
+
+<section class="chapter" id="eject"><header><h2>How does eject() reject stale IDs?</h2></header>
+<pre><code>function normalizeHandlerId(id) {
+  if (typeof id === 'string' && id !== '' && String(Number(id)) === id) {
+    return Number(id);
+  }
+
+  return id;
+}</code></pre>
+<p>Source: lines 26–32. <code>"2"</code> becomes <code>2</code>. <code>""</code>, <code>"02"</code>, <code>" 2"</code> and <code>null</code> pass through unchanged and do not match ID 0 or 2.</p>
+<pre><code>  eject(id) {
+    const internals = this[$internals];
+
+    syncHandlerEntries(this, internals);
+
+    const handlerId = normalizeHandlerId(id);
+    const entry = internals.handlerEntries.get(handlerId);
+
+    if (entry) {
+      internals.handlerEntries.delete(handlerId);
+
+      // Ignore IDs invalidated by clear or direct replacement of handlers.
+      if (this.handlers[entry.index] !== entry.handler) {
+        return;
+      }
+
+      this.handlers[entry.index] = null;
+
+      // Do not reuse an index while forEach is walking its length snapshot.
+      if (!internals.iterationDepth) {
+        trimHandlers(this.handlers);
+        internals.handlersLength = this.handlers.length;
+      }
+    }
+  }</code></pre>
+<p>Source: lines 116–140. There are two guards. A missing Map entry does nothing. An entry whose slot now holds something else is deleted from the Map, and the array is left alone.</p>
+<pre><code>function trimHandlers(handlers) {
+  if (!handlers) {
+    return;
+  }
+
+  while (handlers.length && handlers[handlers.length - 1] === null) {
+    handlers.pop();
+  }
+}</code></pre>
+<p>Source: lines 14–22. Only trailing <code>null</code> values are removed. Interior slots stay, so other stored indexes remain valid.</p>
+</section>
+
+<section class="chapter" id="trace"><header><h2>What happens in the A, B, C, D case?</h2></header>
+<div class="table wide"><table><thead><tr><th>Operation</th><th>handlers after</th><th>Map (ID→index)</th><th>nextId</th><th>Deciding behavior</th></tr></thead><tbody>
+<tr><td>new</td><td>[]</td><td>empty</td><td>0</td><td>Constructor.</td></tr>
+<tr><td>use(A) returns 0</td><td>[A]</td><td>0→0</td><td>1</td><td>Push.</td></tr>
+<tr><td>use(B) returns 1</td><td>[A,B]</td><td>0→0, 1→1</td><td>2</td><td>Push.</td></tr>
+<tr><td>use(C) returns 2</td><td>[A,B,C]</td><td>0→0, 1→1, 2→2</td><td>3</td><td>Push.</td></tr>
+<tr><td>eject(1)</td><td>[A,null,C]</td><td>0→0, 2→2</td><td>3</td><td>C is last, so nothing is trimmed.</td></tr>
+<tr><td>forEach(fn)</td><td>[A,null,C]</td><td>0→0, 2→2</td><td>3</td><td><code>fn</code> receives the A and C objects. The null is skipped.</td></tr>
+<tr><td>eject(2)</td><td>[A]</td><td>0→0</td><td>3</td><td>C's slot is nulled. Trimming pops it and B's old slot.</td></tr>
+<tr><td>use(D) returns 3</td><td>[A,D]</td><td>0→0, 3→1</td><td>4</td><td>D reuses index 1, not ID 1.</td></tr>
+<tr><td>eject(2), old C</td><td>[A,D]</td><td>0→0, 3→1</td><td>4</td><td>No entry for 2, so no effect.</td></tr>
+</tbody></table></div>
+<p>A, B, C and D stand for the handler objects created by <code>use</code>, not the bare functions. Trying B's old ID 1 after D is registered also does nothing, although D now sits at B's former index.</p>
+</section>
+
+<section class="chapter" id="clear"><header><h2>What does clear() reset?</h2></header>
+<pre><code>  clear() {
+    if (this.handlers) {
+      this.handlers = [];
+      syncHandlerEntries(this, this[$internals]);
+    }
+  }</code></pre>
+<p>Source: lines 147–152. <code>clear</code> installs a new array. It does not empty the old one. The sync call sees a new reference and empties the Map. <code>nextId</code> is untouched.</p>
+<p>Continuing the case: <code>clear()</code> leaves <code>[]</code>. <code>use(E)</code> returns 4, and IDs 0 to 3 have no effect. If <code>handlers</code> is already nullish, <code>clear()</code> does nothing and the value stays nullish.</p>
+</section>
+
+<section class="chapter" id="sync"><header><h2>What if outside code changes handlers?</h2></header>
+<pre><code>function syncHandlerEntries(manager, internals) {
+  const handlers = manager.handlers;
+  const length = countHandlers(handlers);
+
+  if (handlers !== internals.handlersRef) {
+    internals.handlersRef = handlers;
+    internals.handlerEntries.clear();
+  } else if (length !== internals.handlersLength) {
+    if (!length) {
+      internals.handlerEntries.clear();
+    } else {
+      internals.handlerEntries.forEach(function removeStaleEntry(entry, id) {
+        if (handlers[entry.index] !== entry.handler) {
+          internals.handlerEntries.delete(id);
+        }
+      });
+    }
+  }
+
+  internals.handlersLength = length;
+}</code></pre>
+<p>Source: lines 34–54. Reconciliation is lazy: it runs at the next manager call. It detects a new reference or a changed length. It does not scan for same-length edits.</p>
+<div class="table wide"><table><thead><tr><th>Direct change, starting from [A,B,C]</th><th>Result at the next call</th></tr></thead><tbody>
+<tr><td>Assign a different array, even with the same objects</td><td>All IDs are dropped. The handlers are still traversed but cannot be ejected by old IDs.</td></tr>
+<tr><td><code>splice(0, 1)</code> gives [B,C]</td><td>All three entries no longer match their index and are dropped. B and C remain but their IDs are dead.</td></tr>
+<tr><td><code>reverse()</code> gives [C,B,A]</td><td>Length is unchanged. <code>eject(0)</code> finds C at index 0, deletes ID 0 and leaves A registered. That ID is lost for good. <code>eject(1)</code> still works.</td></tr>
+<tr><td>Push an object by hand</td><td>Existing IDs survive. The new object is traversed but has no ID.</td></tr>
+<tr><td>Set <code>length = 0</code>, then call the manager</td><td>The Map is emptied.</td></tr>
+<tr><td>Assign <code>null</code></td><td><code>eject</code> is a no-op. <code>use</code> creates a new array. <code>forEach</code> passes <code>null</code> to <code>utils.forEach</code>.</td></tr>
+</tbody></table></div>
+<p><strong>Boundary:</strong> the protection is against removing the wrong object, not against losing track of a moved one. <strong>Comment:</strong> nullish <code>handlers</code> should be treated as an empty stack (lines 7–9). Whether <code>utils.forEach(null, …)</code> does nothing is <strong>unknown</strong> from this file.</p>
+<pre><code>function countHandlers(handlers) {
+  return handlers ? handlers.length : 0;
+}</code></pre>
+<p>Source: lines 10–12.</p>
+</section>
+
+<section class="chapter" id="iteration"><header><h2>What happens when callbacks change the manager?</h2></header>
+<pre><code>  forEach(fn) {
+    const internals = this[$internals];
+
+    syncHandlerEntries(this, internals);
+
+    internals.iterationDepth++;
+
+    try {
+      utils.forEach(this.handlers, function forEachHandler(h) {
+        if (h !== null) {
+          fn(h);
+        }
+      });
+    } finally {
+      if (!--internals.iterationDepth) {
+        syncHandlerEntries(this, internals);
+        trimHandlers(this.handlers);
+        internals.handlersLength = countHandlers(this.handlers);
+      }
+    }
+  }</code></pre>
+<p>Source: lines 164–184. While depth is above zero, <code>eject</code> nulls slots but does not trim. Only the outermost call trims.</p>
+<p>Each row starts from a fresh [A,B,C]. All outcomes rest on the key inference about <code>utils.forEach</code>.</p>
+<div class="table wide"><table><thead><tr><th>Inside the callback</th><th>This traversal visits</th><th>handlers afterwards</th></tr></thead><tbody>
+<tr><td>At A, eject B</td><td>A, C</td><td>[A,null,C]</td></tr>
+<tr><td>At B, eject B (itself)</td><td>A, B, C. The running call is not interrupted.</td><td>[A,null,C]</td></tr>
+<tr><td>At B, eject A</td><td>A, B, C. A was already visited.</td><td>[null,B,C]</td></tr>
+<tr><td>At A, eject C</td><td>A, B</td><td>[A,B] after the final trim</td></tr>
+<tr><td>At A, eject C, then use D</td><td>A, B. D is beyond the snapshot.</td><td>[A,B,null,D]</td></tr>
+<tr><td>At A, clear()</td><td>A, B, C. The old array is still being walked.</td><td>[]</td></tr>
+<tr><td>At A, clear(), then use D</td><td>A, B, C, but not D</td><td>[D]</td></tr>
+<tr><td>At B, throw</td><td>A, B. The error reaches the caller.</td><td>[A,B,C]; depth is restored by <code>finally</code></td></tr>
+</tbody></table></div>
+<p>The important divergence is that <code>eject</code> can stop a later handler from being visited, while <code>clear</code> does not. Without delayed trimming, ejecting C and adding D during a walk would put D at index 2, inside the snapshot, and D would be visited.</p>
+<p><strong>Nested traversal:</strong> an inner <code>forEach</code> raises depth to 2. When it finishes, depth returns to 1 and no trim occurs.</p>
+<p><strong>Async callbacks:</strong> the return value of <code>fn</code> is ignored and nothing is awaited. Code that runs after an <code>await</code> may run when depth is already zero, so it trims immediately.</p>
+</section>
+
+<section class="chapter" id="http"><header><h2>Does traversal order equal HTTP execution order?</h2></header>
+<p>No such conclusion can be drawn. This manager hands handler objects to a callback in ascending array index, under the key inference. It never calls <code>fulfilled</code> or <code>rejected</code>, builds no Promise chain and sends no request.</p>
+<p><strong>Unknown from this file:</strong> whether a caller appends or prepends each handler to a chain, request versus response order, when <code>runWhen</code> is evaluated, what <code>synchronous</code> changes, how errors move between handlers, and whether request and response interceptors use separate instances. Answering these needs the code that calls <code>forEach</code>.</p>
+</section>
+
+<section class="chapter" id="lookup"><header><h2>Maintainer lookup and failure boundaries</h2></header>
+<div class="table wide"><table><thead><tr><th>Symptom or change</th><th>Cause or boundary</th><th>Detection and recovery</th><th>Lines</th></tr></thead><tbody>
+<tr><td><code>eject</code> appears to do nothing</td><td>Unknown, spent or cleared ID, or <code>handlers</code> was replaced or reordered. No error or return value reports it.</td><td>Traverse and check for the handler. If it is still there, <code>clear()</code> and register again, which assigns new IDs.</td><td>34–54, 116–130</td></tr>
+<tr><td>Handler still runs after <code>clear</code></td><td>A traversal already in progress holds the old array.</td><td>Use <code>eject</code> for handlers that must be skipped, or clear outside traversal.</td><td>147–180</td></tr>
+<tr><td><code>handlers.length</code> exceeds the live count</td><td>Interior <code>null</code> slots are kept. There is no compaction.</td><td>Count with <code>forEach</code>. Repeated eject and add can grow the array if a later handler stays live.</td><td>19–21, 132–137</td></tr>
+<tr><td>Changing trim or ID logic</td><td>Stored indexes and the length snapshot depend on slots not moving during traversal.</td><td>Re-run every case in the traversal table.</td><td>116–184</td></tr>
+</tbody></table></div>
+<p><strong>Reading order:</strong> constructor (57–66), <code>use</code> (77–107), <code>syncHandlerEntries</code> (34–54), <code>eject</code> (116–140), <code>forEach</code> (164–184), <code>clear</code> (147–152). The class is the module's default export (line 187).</p>
+</section>

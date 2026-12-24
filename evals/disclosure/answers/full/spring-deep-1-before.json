@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "7d719793a47b6d71009e266c61d1fec3f009845c6db77f252f5be847f43f89b4",
+  "answers": [
+    [
+      "C",
+      "L127: a missing type is derived from the event instance."
+    ],
+    [
+      "C",
+      "The else branch calls A, then B, on the caller thread (L139–141)."
+    ],
+    [
+      "B",
+      "It also says listeners that opt out run on the publishing thread (L73–76)."
+    ],
+    [
+      "C",
+      "A goes to the executor only if an executor is set and A supports async execution."
+    ],
+    [
+      "A",
+      "A rejected submission brings A back to that thread."
+    ],
+    [
+      "C",
+      "L157–158: the handler receives any Throwable that escapes doInvokeListener"
+    ],
+    [
+      "C",
+      "L162: without a handler, the failure leaves invokeListener unchanged."
+    ],
+    [
+      "A",
+      "listener.onApplicationEvent(event);"
+    ],
+    [
+      "B",
+      "L173: a null message is enough to suppress."
+    ],
+    [
+      "C",
+      "L188: a non-matching exception is rethrown and follows the ordinary failure rules above."
+    ]
+  ],
+  "usd": 0.0028404,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

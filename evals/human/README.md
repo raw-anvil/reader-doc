@@ -2,6 +2,8 @@
 
 [Open the test](https://raw-anvil.github.io/reader-doc/study.html) before looking at the demo or the quiz. This page lets developers compare task time and accuracy. [See cumulative results](https://raw-anvil.github.io/reader-doc/#community) for the current test version.
 
+Version 2 uses the original plain outputs and the [progressive skill outputs](../disclosure/README.md). Earlier sessions stay separate. During the test readers may open evidence sections, and elapsed time includes those interactions.
+
 ## Contribute directly
 
 After round two, check the developer consent box and select **Share results**. Skipping this step keeps your scores and timing local. No file exchange or account is required. The page fetches public totals separately, without sending your results.
@@ -12,7 +14,7 @@ Each document type has its own count. Accuracy and mean time update independentl
 
 Counts represent self-selected sessions. We cannot verify developer status, prevent someone starting a fresh session or rule out fabricated scores. Topic and order can be unbalanced. These descriptive results alone cannot establish a causal effect.
 
-The [public endpoint](https://reader-doc-results.publicthyme64.chatgpt.site/) runs separately from GitHub Pages on Sites with D1. The deployed Worker and [schema](api/schema.sql) are mirrored here. Run `node evals/human/api/test.mjs` with Node 22.13+ for in-memory checks. When changing the study version, update both the Worker and `docs/community.mjs` and redeploy the collector separately. Keep old data separate.
+The [public endpoint](https://reader-doc-results.publicthyme64.chatgpt.site/?version=ff75d216fe143c3e) runs separately from GitHub Pages on Sites with D1. The deployed Worker and [schema](api/schema.sql) are mirrored here. Run `node evals/human/api/test.mjs` with Node 22.13+ for in-memory checks. When changing the study version, update both the Worker and `docs/community.mjs` and redeploy the collector separately. Keep old data separate.
 
 ## Run a private team session
 

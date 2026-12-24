@@ -6,6 +6,8 @@ A skill for **Claude Code and Codex** that turns engineering notes into visual e
 
 [**Take the timed reading test**](https://raw-anvil.github.io/reader-doc/study.html) · Compare your time and accuracy with and without the skill in eight questions.
 
+[**Compare progressive disclosure**](https://raw-anvil.github.io/reader-doc/#kafka/deep) · Follow a worked example and unfold the code behind each outcome. In [ten fresh pairs](evals/disclosure/README.md), default text fell 25.5% for deep dives and grew 9.6% for explanations. Model quiz scores fell from 96/100 to 93/100 before expansion. Mean generation cost rose from $0.305 to $0.363.
+
 **See it on real code.** [Explore 20 source-based walkthroughs](evals/source-lab/README.md) for React, Spring Framework, Kafka, FastAPI and Axios.
 
 [Compare four p-limit walkthroughs](examples/p-limit/README.md) covering a rejected task, a waiting queue and the difference between a newcomer’s explanation and a maintainer’s deep dive.

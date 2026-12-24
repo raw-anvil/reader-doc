@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExponentialBackoff: code deep dive</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--line:#dfe4ea;--a:#0b6e5f;--a-soft:#e0f2ee;--warn:#b3261e;--warn-soft:#fdeceb}
+@media(prefers-color-scheme:dark){:root{--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--line:#303944;--a:#5fcdb8;--a-soft:#153832;--warn:#ff9c94;--warn-soft:#431f1d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+a{color:var(--a)}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);align-items:start}
+nav{position:sticky;top:0;padding:28px 16px;font-size:14px}
+nav ol{padding-left:18px;display:grid;gap:8px}
+main{padding:28px 36px 90px;max-width:1040px}
+section{margin-top:52px;border-top:3px solid var(--fg);padding-top:20px}
+h1{font-size:32px;line-height:1.25}h2{font-size:25px;line-height:1.3}h3{font-size:19px;margin-top:30px}
+code{font:.88em ui-monospace,Menlo,Consolas,monospace;background:var(--panel);border-radius:4px;padding:1px 4px}
+pre{background:var(--panel);border-radius:8px;padding:14px;overflow-x:auto;font-size:13px;overflow-wrap:normal}
+pre code{padding:0;background:none;font-size:13px}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+.ref{font-size:13px;color:var(--fg2)}
+.tag{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 6px;white-space:nowrap}
+.fig{overflow-x:auto}svg{display:block;width:100%;min-width:700px;height:auto}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg);text-anchor:middle}svg .t{font-weight:700}
+.box{fill:var(--a-soft);stroke:var(--a)}.w{fill:var(--warn-soft);stroke:var(--warn)}
+.ln{fill:none;stroke:var(--fg2);stroke-width:1.6}.head{fill:var(--fg2)}
+@media(max-width:860px){.layout{display:block}nav{position:static;padding:12px 20px}main{padding:12px 20px 70px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Contents"><b>Contents</b><ol>
+<li><a href="#build">Construction</a></li>
+<li><a href="#call">One backoff call</a></li>
+<li><a href="#trace">Attempts 0–5</a></li>
+<li><a href="#contrast">Three contrasts</a></li>
+<li><a href="#edges">Failure boundaries</a></li>
+<li><a href="#maintain">Maintainer reference</a></li>
+</ol></nav>
+<main>
+
+<h1>With 100, ×2, cap 800 and no jitter, delays are 100, 200, 400, then 800</h1>
+<p><code>ExponentialBackoff</code> computes a delay value from an attempt number. The constructor limits the starting value and precomputes the largest useful exponent, <code>expMax</code>. Each call then caps the exponent, applies jitter, truncates to <code>long</code> and caps the result.</p>
+
+<figure style="margin:0"><div class="fig" tabindex="0">
+<svg viewBox="0 0 840 250" role="img" aria-label="The constructor validates jitter and computes expMax. A call returns initialInterval if expMax is zero; otherwise it caps the exponent, applies jitter, truncates and caps the value.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="box" x="10" y="20" width="230" height="64" rx="8"/><text class="t" x="125" y="47">Constructor</text><text x="125" y="69">100, ×2, 800, jitter 0</text>
+<rect class="w" x="320" y="20" width="220" height="64" rx="8"/><text class="t" x="430" y="47">jitter &lt; 0 or &gt; 1</text><text x="430" y="69">throws, no object</text>
+<path class="ln" d="M240 52H318" marker-end="url(#ah)"/><text x="279" y="44">rejects</text>
+<path class="ln" d="M125 84V150" marker-end="url(#ah)"/><text x="190" y="122">expMax = 3</text>
+<rect class="box" x="10" y="152" width="230" height="80" rx="8"/><text class="t" x="125" y="179">backoff(4)</text><text x="125" y="201">expMax ≠ 0, so continue</text><text x="125" y="221">exp = min(4, 3) = 3</text>
+<path class="ln" d="M240 192H308" marker-end="url(#ah)"/>
+<rect class="box" x="310" y="152" width="230" height="80" rx="8"/><text class="t" x="425" y="179">term × factor</text><text x="425" y="201">100 × 2³ = 800</text><text x="425" y="221">800 × 1.0</text>
+<path class="ln" d="M540 192H608" marker-end="url(#ah)"/>
+<rect class="box" x="610" y="152" width="220" height="80" rx="8"/><text class="t" x="720" y="179">truncate, then cap</text><text x="720" y="201">min(800, 800)</text><text x="720" y="221">returns 800</text>
+</svg></div></figure>
+
+<ul>
+<li><b>Jitter is bypassed when <code>expMax == 0</code>.</b> Starting at 900 with a cap of 800 gives a constant 800, even with jitter 0.25.</li>
+<li><b>At the cap, jitter is one-sided in effect.</b> With jitter 0.25, attempt 4 yields 600–800.</li>
+<li><b>Only jitter is validated.</b> Jitter 1.2 is rejected. Some other odd inputs are accepted and produce surprising values or a later failure.</li>
+</ul>
+
+<p class="ref">Based on apache/kafka@23980af, file <a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java">ExponentialBackoff.java</a>. Analysis used a supplied local copy of this file; it was not byte-compared with GitHub. <b>No code was executed:</b> every value here is derived by hand from the source. Statements marked <span class="tag">Inference</span> also rely on Java library behavior that the file does not show. Units are not stated in the file, so values are unitless.</p>
+
+<section id="build">
+<h2>What does construction decide?</h2>
+<pre><code>    public ExponentialBackoff(long initialInterval, int multiplier, long maxInterval, double jitter) {
+        this.initialInterval = Math.min(maxInterval, initialInterval);
+        this.multiplier = multiplier;
+        this.maxInterval = maxInterval;
+        if (jitter &lt; 0 || jitter &gt; 1) {
+            throw new IllegalArgumentException(format("jitter must be between 0 and 1, but got %s", jitter));
+        }
+        this.jitter = jitter;
+        this.expMax = maxInterval &gt; initialInterval ?
+                Math.log(maxInterval / (double) Math.max(initialInterval, 1)) / Math.log(multiplier) : 0;
+    }</code></pre>
+<p class="ref"><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L43-L53">Lines 43–53</a></p>
+<ul>
+<li><b>Line 44:</b> the stored start is the smaller of the cap and the argument.</li>
+<li><b>Lines 47–49:</b> jitter 0 and 1 are both accepted. Anything below 0 or above 1 throws. The check runs after three field assignments, but the throw means the caller gets no object.</li>
+<li><b>Lines 51–52:</b> the bare name <code>initialInterval</code> is the constructor <em>argument</em>, not the clamped field. <code>expMax</code> solves <code>start × multiplier^expMax = maxInterval</code>: it is log base <code>multiplier</code> of <code>maxInterval / start</code>. <code>max(…, 1)</code> keeps a zero or negative start out of the division.</li>
+<li><b>Line 51:</b> the test is strictly greater. When the cap equals or is below the argument, <code>expMax</code> is 0.</li>
+</ul>
+<p>For the main case: <code>expMax = ln(800 / 100) / ln(2) = ln 8 / ln 2 = 3</code>.</p>
+</section>
+
+<section id="call">
+<h2>How does one call produce a delay?</h2>
+<pre><code>    public long backoff(long attempts) {
+        if (expMax == 0) {
+            return initialInterval;
+        }
+        double exp = Math.min(attempts, this.expMax);
+        double term = initialInterval * Math.pow(multiplier, exp);
+        double randomFactor = jitter &lt; Double.MIN_NORMAL ? 1.0 :
+            ThreadLocalRandom.current().nextDouble(1 - jitter, 1 + jitter);
+        long backoffValue = (long) (randomFactor * term);
+        return Math.min(backoffValue, maxInterval);
+    }</code></pre>
+<p class="ref"><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L59-L69">Lines 59–69</a></p>
+<ul>
+<li><b>Lines 60–62:</b> an early return of the stored start. No exponent, random draw or final cap happens.</li>
+<li><b>Line 63:</b> the exponent, not just the result, is capped. A very large attempt number therefore does not produce a very large power here.</li>
+<li><b>Lines 65–66:</b> jitter below <code>Double.MIN_NORMAL</code> means a factor of exactly 1. Otherwise the factor is drawn between <code>1 - jitter</code> and <code>1 + jitter</code>. <span class="tag">Inference</span> The Java method includes the lower bound, excludes the upper bound and draws uniformly (pseudorandomly).</li>
+<li><b>Line 67:</b> the cast drops the fraction; it does not round.</li>
+<li><b>Line 68:</b> the cap applies <em>after</em> jitter. There is no matching lower bound.</li>
+</ul>
+</section>
+
+<section id="trace">
+<h2>What happens for attempts 0 through 5?</h2>
+<p>Inputs: <code>initialInterval=100</code>, <code>multiplier=2</code>, <code>maxInterval=800</code>, <code>jitter=0</code>. Stored start is 100 and <code>expMax</code> is 3. The factor is always 1.</p>
+<div class="table"><table>
+<thead><tr><th>attempts</th><th>exp = min(attempts, 3)</th><th>term</th><th>cast to long</th><th>min(value, 800)</th></tr></thead>
+<tbody>
+<tr><th>0</th><td>0</td><td>100 × 1 = 100</td><td>100</td><td><b>100</b></td></tr>
+<tr><th>1</th><td>1</td><td>100 × 2 = 200</td><td>200</td><td><b>200</b></td></tr>
+<tr><th>2</th><td>2</td><td>100 × 4 = 400</td><td>400</td><td><b>400</b></td></tr>
+<tr><th>3</th><td>3</td><td>100 × 8 = 800</td><td>800</td><td><b>800</b> (reaches the cap)</td></tr>
+<tr><th>4</th><td>3</td><td>800</td><td>800</td><td><b>800</b></td></tr>
+<tr><th>5</th><td>3</td><td>800</td><td>800</td><td><b>800</b></td></tr>
+</tbody></table></div>
+<p>Attempt 0 gives the starting value, so the exponent is the attempt number itself, with no <code>- 1</code>. Whether callers count the first retry as 0 or 1 is unknown from this file.</p>
+</section>
+
+<section id="contrast">
+<h2>How do the three variations differ?</h2>
+<div class="table"><table>
+<thead><tr><th>Case (other inputs as above)</th><th>Stored start</th><th>expMax</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><th>jitter 0.25, attempt 4</th><td>100</td><td>3</td><td>600 to 800</td></tr>
+<tr><th>initialInterval 900</th><td>800</td><td>0</td><td>800 for every attempt</td></tr>
+<tr><th>jitter 1.2</th><td>none</td><td>not computed</td><td>constructor throws</td></tr>
+</tbody></table></div>
+
+<h3>Jitter 0.25 at attempt 4: half of the draws hit the cap</h3>
+<ol>
+<li>Exponent: <code>min(4, 3) = 3</code>. Term: <code>800</code>.</li>
+<li>Factor: at least <code>0.75</code> and below <code>1.25</code>.</li>
+<li>Product: at least <code>600</code> and below <code>1000</code>.</li>
+<li>Cast: an integer from 600 to 999.</li>
+<li>Cap: 800 or more becomes 800, so the result is from 600 to 800.</li>
+</ol>
+<p><span class="tag">Inference</span> With a uniform draw, a factor of 1 or more has probability 0.25 / 0.5 = <b>50%</b>, so about half of results are exactly 800. The rest spread over 600–799. The spread is therefore not symmetric around 800, and many clients at the cap can share the same delay. Attempts 3 and 5 behave the same way.</p>
+<p>Below the cap the range is symmetric apart from truncation. For example, attempt 0 gives 75 to 124, which is below the configured start of 100 at its low end.</p>
+
+<h3>initialInterval 900 with maxInterval 800: constant, without jitter</h3>
+<ol>
+<li>Line 44: <code>min(800, 900) = 800</code> is stored.</li>
+<li>Line 51: <code>800 &gt; 900</code> is false, so <code>expMax = 0</code>.</li>
+<li>Lines 60–61: every call returns 800, for any attempt number and any valid jitter, including 0.25.</li>
+</ol>
+<p><code>initialInterval()</code> returns 800, not 900. The class comment describes the constant value:</p>
+<pre><code> * If {$code maxInterval} is less that {@code initialInterval}, a constant backoff of
+ * {@code maxInterval} will be provided. The jitter will never cause the backoff to exceed
+ * {@code maxInterval}.</code></pre>
+<p class="ref"><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L30-L32">Lines 30–32</a>. The comment does not say that jitter is skipped, or that the equal case (800 and 800) behaves the same. Both follow from lines 51 and 60.</p>
+
+<h3>Jitter 1.2: rejected at construction</h3>
+<p><code>1.2 &gt; 1</code> is true at line 47, so line 48 throws <code>IllegalArgumentException</code>. The message is <code>jitter must be between 0 and 1, but got 1.2</code>. No instance exists, so <code>backoff</code> cannot be called. This also applies to the 900/800 case: its jitter is still validated. To recover, pass a value from 0 to 1. How the caller reports or handles the exception is unknown.</p>
+</section>
+
+<section id="edges">
+<h2>Where are the failure boundaries?</h2>
+<p>These cases go beyond the requested trace. They are hand-derived and untested. Whether any caller can pass these values is unknown, since callers may validate them first.</p>
+
+<h3>Accepted jitter that can fail or behave unexpectedly</h3>
+<div class="table"><table>
+<thead><tr><th>jitter</th><th>Result when expMax ≠ 0</th><th>Basis</th></tr></thead>
+<tbody>
+<tr><th>Positive but below <code>MIN_NORMAL</code></th><td>Treated as no jitter</td><td>Line 65</td></tr>
+<tr><th><code>MIN_NORMAL</code> up to 2⁻⁵⁴ (about 5.55e-17)</th><td><code>1 - jitter</code> and <code>1 + jitter</code> both become 1.0; <code>backoff</code> should throw</td><td><span class="tag">Inference</span> double rounding; <code>nextDouble</code> requires origin &lt; bound</td></tr>
+<tr><th><code>NaN</code></th><td>Passes line 47 (both comparisons are false); <code>backoff</code> should throw</td><td><span class="tag">Inference</span> same requirement</td></tr>
+<tr><th>1</th><td>Factor from 0 up to 2, so a result of 0 is possible</td><td>Lines 66–68</td></tr>
+</tbody></table></div>
+<p>The two throwing cases fail at call time, not construction. With <code>expMax == 0</code> they never reach the random draw and go unnoticed.</p>
+
+<h3>Unvalidated intervals, multiplier and attempts</h3>
+<p>Unless stated, inputs are 100, 2, 800 and jitter 0.</p>
+<div class="table"><table>
+<thead><tr><th>Input</th><th>Calculation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><th>multiplier 1</th><td><code>ln 8 / 0</code> makes expMax +∞; 1 to any finite power is 1</td><td>100 always (jitter still applies if set)</td></tr>
+<tr><th>multiplier 0</th><td><code>ln 8 / −∞ = −0.0</code>, which equals 0</td><td>100 always, jitter skipped</td></tr>
+<tr><th>multiplier −2</th><td>expMax is NaN; NaN flows to the term; NaN casts to 0</td><td>0 always</td></tr>
+<tr><th>attempts −1</th><td><code>100 × 2⁻¹</code></td><td>50, below the start</td></tr>
+<tr><th>initialInterval 0</th><td>expMax is positive, but <code>0 × 2^exp</code></td><td>0 for attempts ≥ 0</td></tr>
+<tr><th>initialInterval −100</th><td><code>−100 × 2^exp</code>; line 68 has no lower bound</td><td>negative value</td></tr>
+<tr><th>maxInterval 0</th><td>stored start 0, expMax 0</td><td>0 always</td></tr>
+</tbody></table></div>
+<p><span class="tag">Inference</span> These rows depend on Java floating-point rules for <code>log</code>, <code>pow</code>, <code>min</code> and NaN casts.</p>
+
+<h3>Caps that are not exact powers</h3>
+<p>With start 100, multiplier 2 and cap 1000, <code>expMax</code> is about 3.32. Attempts 0–3 give 100, 200, 400, 800. Attempt 4 uses the fractional exponent, so the term is approximately 1000. <span class="tag">Unknown</span> Floating-point error followed by truncation could give 999 instead of 1000; this was not run. Tests should not assume exact equality with a non-power cap without checking it.</p>
+
+<h3>State after a failure, and recovery</h3>
+<p>All fields are <code>final</code> and <code>backoff</code> writes none of them. A thrown call therefore leaves the object unchanged, and repeating it with the same bad jitter fails the same precondition. Recovery means constructing a new instance with valid input. The file has no logging, fallback or retry handling.</p>
+</section>
+
+<section id="maintain">
+<h2>What should a maintainer keep in mind?</h2>
+<h3>State and concurrency</h3>
+<p>The class holds five final fields: <code>initialInterval</code>, <code>multiplier</code>, <code>maxInterval</code>, <code>jitter</code> and <code>expMax</code>. It keeps no attempt counter and does not sleep or schedule; the caller supplies <code>attempts</code>. The class comment says it is thread-safe (line 34). The code is consistent with that: no field changes and the random source is <code>ThreadLocalRandom.current()</code>.</p>
+
+<h3>The documented formula is a simplification</h3>
+<pre><code> * &lt;pre&gt;Backoff(attempts) = random(1 - jitter, 1 + jitter) * initialInterval * multiplier ^ attempts&lt;/pre&gt;</code></pre>
+<p class="ref"><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L29">Line 29</a></p>
+<p>The formula omits the constant-value branch, the exponent cap, truncation and the final cap. Line 30 also reads <code>{$code maxInterval}</code> where Javadoc syntax would be <code>{@code maxInterval}</code>, and says “less that”.</p>
+
+<h3>Public surface and diagnostics</h3>
+<p>The public members are the constructor, <code>initialInterval()</code>, <code>backoff(long)</code> and <code>toString()</code>.</p>
+<pre><code>    @Override
+    public String toString() {
+        return "ExponentialBackoff{" +
+                "multiplier=" + multiplier +
+                ", expMax=" + expMax +
+                ", initialInterval=" + initialInterval +
+                ", jitter=" + jitter +
+                '}';
+    }</code></pre>
+<p class="ref"><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L71-L79">Lines 71–79</a></p>
+<p><code>toString()</code> omits <code>maxInterval</code> and shows the clamped start. When diagnosing from a log, get the cap from the configuration.</p>
+
+<h3>Unknown from this file</h3>
+<ul>
+<li>Which components call the class, their configuration values and the time unit.</li>
+<li>Whether tests exist and which edge cases they cover.</li>
+<li>Why the early return skips jitter. The file states no reason.</li>
+</ul>
+</section>
+</main>
+</div>
+</body>
+</html>

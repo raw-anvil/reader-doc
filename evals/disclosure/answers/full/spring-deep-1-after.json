@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "41a94a20320f5220c6ccf42c48defd685888d826bec3908f777955771379e523",
+  "answers": [
+    [
+      "C",
+      "ResolvableType type = (eventType != null ? eventType : ResolvableType.forInstance(event));"
+    ],
+    [
+      "C",
+      "The publisher runs A, then B, on its own thread."
+    ],
+    [
+      "B",
+      "B always runs on the publisher's thread."
+    ],
+    [
+      "C",
+      "The publisher calls executor.execute(...) with a task for A."
+    ],
+    [
+      "A",
+      "the publisher calls invokeListener(A) itself, then moves on to B."
+    ],
+    [
+      "C",
+      "The handler receives only the throwable, not the listener or event."
+    ],
+    [
+      "C",
+      "The publisher receives it. B is not invoked."
+    ],
+    [
+      "A",
+      "listener.onApplicationEvent(event);"
+    ],
+    [
+      "B",
+      "It suppresses the exception if the message is missing or looks like a failed cast"
+    ],
+    [
+      "C",
+      "Any other message Rethrown. The handler or propagation rules above then apply."
+    ]
+  ],
+  "usd": 0.0028322,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "fd78a2aa1aff361f5bc71b7fb7bba07ad43dfd2107e8c6b60eaa3661934fb03c",
+  "answers": [
+    [
+      "B",
+      "_status: Uninitialized, _result: ctor,"
+    ],
+    [
+      "C",
+      "So P is stored as pending."
+    ],
+    [
+      "B",
+      "The pending thenable and the rejection reason leave through the same throw at line 220."
+    ],
+    [
+      "A",
+      "It throws the identical Promise and does not call the loader"
+    ],
+    [
+      "A",
+      "a read returns moduleObject.default or throws the rejection reason."
+    ],
+    [
+      "B",
+      "Rejected the rejection reason throws the reason"
+    ],
+    [
+      "A",
+      "throw E each time"
+    ],
+    [
+      "C",
+      "The payload stays Uninitialized, so the next read retries"
+    ],
+    [
+      "C",
+      "A loader that throws synchronously is called again on the next read."
+    ],
+    [
+      "B",
+      "Line 181 then avoids overwriting Resolved with Pending."
+    ]
+  ],
+  "usd": 0.002562,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

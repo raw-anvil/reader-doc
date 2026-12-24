@@ -1,0 +1,33 @@
+{
+  "name": "react-deep-1-before",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 24,
+    "outputTokens": 12844,
+    "cacheReadInputTokens": 220451,
+    "cacheCreationInputTokens": 28372,
+    "webSearchRequests": 0,
+    "costUSD": 0.26402109999999995,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 3535,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 28372,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.26402109999999995,
+  "duration_ms": 85142,
+  "output_sha256": "43298b0dda5d5e204bc390876e6ba6b1ff50b3f60ef1087a6644a1a13b67edaa",
+  "denials": 6,
+  "reads": [
+    "deep.md",
+    "ReactLazy.js"
+  ],
+  "revision": "ce9cc1e1f16d7b12a094e0f052f94d9d7a7d9d42",
+  "prompt_sha256": "f65aaa80b0203077a5ab2fb8e17c76583d26914273e9b88e7a51e593e87188a1"
+}

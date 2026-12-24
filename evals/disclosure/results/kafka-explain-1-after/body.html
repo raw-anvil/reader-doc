@@ -1,0 +1,101 @@
+<header class="hero">
+<h1>The retry delay doubles from 100 and stops growing at 800</h1>
+<p class="lead"><code>ExponentialBackoff</code> turns an attempt number into a delay. With initial interval 100, multiplier 2, maximum 800 and jitter 0, attempts 0–5 give 100, 200, 400, 800, 800, 800. The class only calculates a number. It does not sleep, retry or give up.</p>
+<lanes title="Delay returned for each attempt (initial 100, multiplier 2, max 800, jitter 0)">
+Attempts 0–2 | 0 → 100 | 1 → 200 | 2 → 400
+Attempts 3–5 | 3 → 800 | 4 → 800 | 5 → 800
+</lanes>
+<p>The file does not state the time unit. It also does not show whether callers count their first retry as attempt 0.</p>
+</header>
+
+<div class="sec">
+<h2>The exponent is capped, so attempts 4 and 5 repeat attempt 3</h2>
+<p>The constructor works out <code>expMax</code>, the exponent at which the delay reaches the maximum: log(800 / 100) / log(2) = 3. Each call then uses the smaller of the attempt number and 3 (<code>source/ExponentialBackoff.java:51-52, 63-64</code>).</p>
+<div class="table wide"><table>
+<thead><tr><th>Attempt</th><th>Exponent used</th><th>100 × 2^exponent</th><th>Returned</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>min(0, 3) = 0</td><td>100</td><td>100</td></tr>
+<tr><td>1</td><td>min(1, 3) = 1</td><td>200</td><td>200</td></tr>
+<tr><td>2</td><td>min(2, 3) = 2</td><td>400</td><td>400</td></tr>
+<tr><td>3</td><td>min(3, 3) = 3</td><td>800</td><td>800</td></tr>
+<tr><td>4</td><td>min(4, 3) = 3</td><td>800</td><td>800</td></tr>
+<tr><td>5</td><td>min(5, 3) = 3</td><td>800</td><td>800</td></tr>
+</tbody></table></div>
+<p>With jitter 0 the random factor is exactly 1.0. The product is converted to a whole number and compared with the maximum once more (<code>:65-68</code>).</p>
+</div>
+
+<div class="sec">
+<h2>Jitter 0.25 at attempt 4 gives 600 to 800, not 600 to 1000</h2>
+<p>The exponent is still capped at 3, so the base value is 800. The random factor is drawn between 0.75 and 1.25, and the result is then limited to 800 (<code>:63-68</code>).</p>
+<lanes title="Attempt 4 with jitter 0.25: the maximum is applied after the random factor">
+Factor below 1 | 0.75 to under 1 × 800 | returns 600–799
+Factor 1 or more | 1 to under 1.25 × 800 | returns 800
+</lanes>
+<ul>
+<li><strong>Lower end:</strong> 0.75 × 800 = 600.</li>
+<li><strong>Upper end:</strong> a factor near 1.25 gives a product near 1000. <code>Math.min</code> turns it into 800.</li>
+<li><strong>Rounding:</strong> <code>(long)</code> drops the fraction before the limit is applied (<code>:67</code>). A product of 799.9 becomes 799.</li>
+<li><strong>Pile-up at the maximum (inference):</strong> Java's <code>nextDouble(origin, bound)</code> is documented as uniform with the upper bound excluded. That contract is outside this file. Under it, about half of all calls return exactly 800.</li>
+</ul>
+<p>So at the maximum, jitter only spreads delays downward, and many clients can still share the same 800 delay.</p>
+</div>
+
+<div class="sec">
+<h2>Initial 900 with maximum 800 always returns 800</h2>
+<p>The constructor stores min(800, 900) = 800 as the initial interval (<code>:44</code>). Because 800 is not greater than 900, <code>expMax</code> is 0 (<code>:51-52</code>). <code>backoff</code> then returns the stored 800 immediately (<code>:60-62</code>).</p>
+<p>This holds for every attempt. <strong>Jitter is skipped too</strong>, so jitter 0.25 would not vary the result. <code>initialInterval()</code> also reports 800, not the 900 you passed in (<code>:55-57</code>).</p>
+<p>The same constant path applies when initial and maximum are equal: 800 and 800 gives no jitter.</p>
+</div>
+
+<div class="sec">
+<h2>Jitter 1.2 fails at construction</h2>
+<p>The constructor rejects jitter below 0 or above 1 (<code>:47-49</code>). With 1.2 it throws <code>IllegalArgumentException</code>, so you get no object and can never call <code>backoff</code>. The message is:</p>
+<pre><code>jitter must be between 0 and 1, but got 1.2</code></pre>
+<p>Exactly 0 and exactly 1 are accepted. The value is rejected, not clamped to 1.</p>
+</div>
+
+<div class="sec">
+<h2>What the file does not guarantee</h2>
+<ul>
+<li><strong>Only jitter is validated.</strong> The constructor has no checks on the intervals, the multiplier or the attempt number (<code>:43-53, 59</code>).</li>
+<li><strong>NaN jitter (inference):</strong> both comparisons on line 47 are false for NaN, so the constructor accepts it. What a later random draw does depends on Java behavior outside this file.</li>
+<li><strong>Multiplier 1 (inference from Java arithmetic):</strong> with maximum above initial, dividing by log(1) = 0 gives an infinite <code>expMax</code>. The base stays at the initial interval, and jitter still applies.</li>
+<li><strong>Thread safety:</strong> the class comment says it is thread-safe (<code>:34</code>). Final fields and <code>ThreadLocalRandom</code> are consistent with that (<code>:37-41, 66</code>).</li>
+<li><strong>Unknown:</strong> who calls this class, the time unit, the retry limit and who sees the final failure.</li>
+</ul>
+<details class="fold"><summary>Evidence: the constructor and backoff method (lines 43–69)</summary><div>
+<pre><code>    public ExponentialBackoff(long initialInterval, int multiplier, long maxInterval, double jitter) {
+        this.initialInterval = Math.min(maxInterval, initialInterval);
+        this.multiplier = multiplier;
+        this.maxInterval = maxInterval;
+        if (jitter &lt; 0 || jitter &gt; 1) {
+            throw new IllegalArgumentException(format("jitter must be between 0 and 1, but got %s", jitter));
+        }
+        this.jitter = jitter;
+        this.expMax = maxInterval &gt; initialInterval ?
+                Math.log(maxInterval / (double) Math.max(initialInterval, 1)) / Math.log(multiplier) : 0;
+    }
+
+    public long initialInterval() {
+        return initialInterval;
+    }
+
+    public long backoff(long attempts) {
+        if (expMax == 0) {
+            return initialInterval;
+        }
+        double exp = Math.min(attempts, this.expMax);
+        double term = initialInterval * Math.pow(multiplier, exp);
+        double randomFactor = jitter &lt; Double.MIN_NORMAL ? 1.0 :
+            ThreadLocalRandom.current().nextDouble(1 - jitter, 1 + jitter);
+        long backoffValue = (long) (randomFactor * term);
+        return Math.min(backoffValue, maxInterval);
+    }</code></pre>
+</div></details>
+</div>
+
+<div class="sec">
+<h2>Source</h2>
+<p>Apache Kafka, commit <code>23980af5305176db9cce9df172c5f9b9a91c0c9b</code>: <a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L36-L80">ExponentialBackoff.java, lines 36–80</a>. Line numbers such as <code>:44</code> refer to this file.</p>
+<p>The text was read from a supplied local copy, <code>source/ExponentialBackoff.java</code>. It was not compared byte for byte with GitHub. The values above are worked out by hand from the code; no Java was run.</p>
+</div>

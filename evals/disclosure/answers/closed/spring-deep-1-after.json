@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "a2c669e7b05f29044b9cc63a7728c81092fbf9871480138c2a42b760cc42f74d",
+  "answers": [
+    [
+      "?",
+      ""
+    ],
+    [
+      "C",
+      "The publisher runs A, then B, on its own thread."
+    ],
+    [
+      "B",
+      "B always runs on the publisher's thread."
+    ],
+    [
+      "C",
+      "The publisher calls executor.execute(...) with a task for A."
+    ],
+    [
+      "A",
+      "the publisher calls invokeListener(A) itself, then moves on to B."
+    ],
+    [
+      "C",
+      "The handler receives only the throwable, not the listener or event."
+    ],
+    [
+      "C",
+      "Without an ErrorHandler , a failure on the publisher's thread stops the remaining listeners."
+    ],
+    [
+      "?",
+      ""
+    ],
+    [
+      "B",
+      "It suppresses the exception if the message is missing or looks like a failed cast"
+    ],
+    [
+      "C",
+      "Any other message Rethrown. The handler or propagation rules above then apply."
+    ]
+  ],
+  "usd": 0.0023219,
+  "scores": [
+    8,
+    8,
+    2
+  ]
+}

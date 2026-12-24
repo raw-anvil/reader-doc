@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InterceptorManager deep dive: IDs, holes and traversal</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--line:#d5dce4;--a:#0b6e5f;--as:#e0f2ee;--w:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--line:#303944;--a:#5fcdb8;--as:#153832;--w:#ff9c94}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:900px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:30px;line-height:1.25;margin:0 0 12px}
+h2{font-size:23px;line-height:1.3;margin:52px 0 12px;padding-top:24px;border-top:3px solid var(--fg)}
+h3{font-size:18px;margin:28px 0 8px}
+a{color:var(--a)}
+code{font:.87em ui-monospace,Menlo,Consolas,monospace;background:var(--panel);padding:1px 4px;border-radius:4px}
+pre{font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;background:var(--panel);padding:14px;border-radius:8px;overflow-x:auto;overflow-wrap:normal}
+pre code{font:inherit;padding:0;background:none}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:14px 0}
+summary{cursor:pointer;font-weight:700}
+.tag{font-size:12px;font-weight:700;border:1px solid var(--a);color:var(--a);border-radius:4px;padding:0 5px;white-space:nowrap}
+.meta{font-size:14px;color:var(--fg2)}
+nav{background:var(--panel);border-radius:8px;padding:10px 14px;font-size:15px}
+nav ol{margin:4px 0;padding-left:22px}
+svg{display:block;width:100%;min-width:700px;height:auto}
+svg text{font:14px ui-monospace,Menlo,monospace;fill:var(--fg)}
+svg .h{font-weight:700;font-family:system-ui,sans-serif}
+svg rect{fill:var(--bg);stroke:var(--fg2)}
+svg rect.on{fill:var(--as);stroke:var(--a)}
+svg rect.hole{stroke:var(--w);stroke-dasharray:5 4}
+</style>
+</head>
+<body>
+<main>
+<h1>An ID names one registration, not an array position</h1>
+<p><code>InterceptorManager</code> keeps handlers in an array and maps each ID to one handler and its index. Ejecting leaves a <code>null</code> hole. Only holes at the end are removed, and not while <code>forEach</code> is running. A normally ejected or cleared ID cannot remove a later registration.</p>
+
+<div class="wrap" tabindex="0">
+<svg viewBox="0 0 840 330" role="img" aria-label="Registering A B C, ejecting B then C, and registering D leaves A and D; old IDs do nothing">
+<text class="h" x="0" y="24">Operation</text><text class="h" x="230" y="24">index 0</text><text class="h" x="350" y="24">index 1</text><text class="h" x="470" y="24">index 2</text><text class="h" x="610" y="24">forEach would visit</text>
+<text x="0" y="65">use A, B, C</text><rect class="on" x="220" y="42" width="100" height="36"/><text x="232" y="65">A id 0</text><rect class="on" x="340" y="42" width="100" height="36"/><text x="352" y="65">B id 1</text><rect class="on" x="460" y="42" width="100" height="36"/><text x="472" y="65">C id 2</text><text x="610" y="65">A, B, C</text>
+<text x="0" y="125">eject(1)</text><rect class="on" x="220" y="102" width="100" height="36"/><text x="232" y="125">A id 0</text><rect class="hole" x="340" y="102" width="100" height="36"/><text x="352" y="125">null</text><rect class="on" x="460" y="102" width="100" height="36"/><text x="472" y="125">C id 2</text><text x="610" y="125">A, C</text>
+<text x="0" y="185">eject(2)</text><rect class="on" x="220" y="162" width="100" height="36"/><text x="232" y="185">A id 0</text><text x="352" y="185">trimmed</text><text x="472" y="185">trimmed</text><text x="610" y="185">A</text>
+<text x="0" y="245">use D</text><rect class="on" x="220" y="222" width="100" height="36"/><text x="232" y="245">A id 0</text><rect class="on" x="340" y="222" width="100" height="36"/><text x="352" y="245">D id 3</text><text x="610" y="245">A, D</text>
+<text x="0" y="305">eject(2) again</text><rect class="on" x="220" y="282" width="100" height="36"/><text x="232" y="305">A id 0</text><rect class="on" x="340" y="282" width="100" height="36"/><text x="352" y="305">D id 3</text><text x="610" y="305">A, D (no-op)</text>
+</svg>
+</div>
+
+<ul>
+<li><b>IDs only increase.</b> <code>clear()</code> does not reset the counter.</li>
+<li><b>Editing <code>handlers</code> directly can strand IDs.</b> A handler may stay registered while <code>eject</code> can no longer remove it.</li>
+<li><b>This file does not decide HTTP request order.</b> It only walks its array.</li>
+</ul>
+
+<p class="meta">Based on axios/axios@c044b62, source <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js">lib/core/InterceptorManager.js</a> (links need a network connection). The analysis read a local copy, <code>source/InterceptorManager.js</code>. It was not compared byte for byte with GitHub. <b>Nothing was executed:</b> every outcome here comes from reading the code. <code>../utils.js</code> was not read.</p>
+<p class="meta"><span class="tag">Inference</span> marks a conclusion that depends on something outside this file or on reasoning the file does not state. <span class="tag">Unknown</span> marks what this file cannot answer. Outcomes that involve walking the array assume <code>utils.forEach</code> visits an array in index order, reads each slot when it reaches it, and fixes the length at the start. The comment at line 134 mentions the length snapshot; the rest is assumed.</p>
+
+<nav aria-label="Contents"><ol>
+<li><a href="#state">What state does the manager keep?</a></li>
+<li><a href="#trace">The A, B, C, D trace</a></li>
+<li><a href="#stale">Stale IDs, clear and direct edits</a></li>
+<li><a href="#iter">Changes during iteration</a></li>
+<li><a href="#use">Defaults of use</a></li>
+<li><a href="#http">Traversal is not HTTP ordering</a></li>
+<li><a href="#look">Scenario lookup, unknowns and reading map</a></li>
+</ol></nav>
+
+<h2 id="state">What state does the manager keep?</h2>
+<div class="wrap"><table>
+<thead><tr><th>State</th><th>Meaning</th><th>Changed by</th></tr></thead>
+<tbody>
+<tr><td><code>handlers</code> (public)</td><td>Array of handler objects and <code>null</code> holes</td><td><code>use</code>, <code>eject</code>, <code>clear</code>, trimming, user code</td></tr>
+<tr><td><code>handlerEntries</code></td><td>Map of ID to <code>{handler, index}</code></td><td><code>use</code>, <code>eject</code>, sync</td></tr>
+<tr><td><code>handlersRef</code>, <code>handlersLength</code></td><td>Last array and length the manager saw, used to notice outside edits</td><td>sync, <code>use</code>, <code>eject</code>, <code>forEach</code></td></tr>
+<tr><td><code>iterationDepth</code></td><td>Number of <code>forEach</code> calls currently running</td><td><code>forEach</code></td></tr>
+<tr><td><code>nextId</code></td><td>Next ID; starts at 0 and is never reset</td><td><code>use</code></td></tr>
+</tbody></table></div>
+
+<details><summary>Initial state · constructor, lines 57–66</summary>
+<pre><code>  constructor() {
+    this.handlers = [];
+    this[$internals] = {
+      handlersRef: this.handlers,
+      handlersLength: this.handlers.length,
+      handlerEntries: new Map(),
+      iterationDepth: 0,
+      nextId: 0,
+    };
+  }</code></pre>
+<p>The private state sits under a <code>Symbol</code> key created at line 5. <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L57-L66">Lines 57–66</a></p>
+</details>
+
+<h3>Sync runs before the map is trusted</h3>
+<p><code>use</code>, <code>eject</code> and <code>forEach</code> first call <code>syncHandlerEntries</code>. It notices only two kinds of outside change: a different array object, or a different length. A same-length edit inside the same array is not noticed here.</p>
+<details><summary>How outside edits are detected · lines 34–54</summary>
+<pre><code>function syncHandlerEntries(manager, internals) {
+  const handlers = manager.handlers;
+  const length = countHandlers(handlers);
+
+  if (handlers !== internals.handlersRef) {
+    internals.handlersRef = handlers;
+    internals.handlerEntries.clear();
+  } else if (length !== internals.handlersLength) {
+    if (!length) {
+      internals.handlerEntries.clear();
+    } else {
+      internals.handlerEntries.forEach(function removeStaleEntry(entry, id) {
+        if (handlers[entry.index] !== entry.handler) {
+          internals.handlerEntries.delete(id);
+        }
+      });
+    }
+  }
+
+  internals.handlersLength = length;
+}</code></pre>
+<ul>
+<li>Lines 38–40: a replaced array drops every ID, even if it holds the same handler objects.</li>
+<li>Lines 41–49: after a length change, an ID survives only if its handler is still at its recorded index.</li>
+</ul>
+<p><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L34-L54">Lines 34–54</a></p>
+</details>
+
+<h2 id="trace">The A, B, C, D trace</h2>
+<p>A, B, C and D stand for separate registrations in a new manager. This is an example, traced by hand.</p>
+<div class="wrap"><table>
+<thead><tr><th>Call</th><th><code>handlers</code> after</th><th>Map after (ID → index)</th><th><code>nextId</code></th></tr></thead>
+<tbody>
+<tr><td><code>use(A)</code> returns 0</td><td><code>[A]</code></td><td>0→0</td><td>1</td></tr>
+<tr><td><code>use(B)</code> returns 1</td><td><code>[A,B]</code></td><td>0→0, 1→1</td><td>2</td></tr>
+<tr><td><code>use(C)</code> returns 2</td><td><code>[A,B,C]</code></td><td>0→0, 1→1, 2→2</td><td>3</td></tr>
+<tr><td><code>eject(1)</code></td><td><code>[A,null,C]</code></td><td>0→0, 2→2</td><td>3</td></tr>
+<tr><td><code>forEach(fn)</code></td><td>unchanged; <code>fn</code> gets A, then C</td><td>0→0, 2→2</td><td>3</td></tr>
+<tr><td><code>eject(2)</code></td><td><code>[A]</code></td><td>0→0</td><td>3</td></tr>
+<tr><td><code>use(D)</code> returns 3</td><td><code>[A,D]</code></td><td>0→0, 3→1</td><td>4</td></tr>
+<tr><td><code>eject(2)</code>, old C ID</td><td><code>[A,D]</code></td><td>unchanged</td><td>4</td></tr>
+</tbody></table></div>
+<p>Ejecting C trims two slots: C's new hole and B's older one. D therefore takes index 1, where B used to be. The old B ID is also harmless, because <code>eject(1)</code> removed its map entry. The old C ID finds no entry and returns without touching D.</p>
+
+<details><summary>How eject chooses, holes and trims · lines 116–140 and 14–22</summary>
+<pre><code>  eject(id) {
+    const internals = this[$internals];
+
+    syncHandlerEntries(this, internals);
+
+    const handlerId = normalizeHandlerId(id);
+    const entry = internals.handlerEntries.get(handlerId);
+
+    if (entry) {
+      internals.handlerEntries.delete(handlerId);
+
+      // Ignore IDs invalidated by clear or direct replacement of handlers.
+      if (this.handlers[entry.index] !== entry.handler) {
+        return;
+      }
+
+      this.handlers[entry.index] = null;
+
+      // Do not reuse an index while forEach is walking its length snapshot.
+      if (!internals.iterationDepth) {
+        trimHandlers(this.handlers);
+        internals.handlersLength = this.handlers.length;
+      }
+    }
+  }</code></pre>
+<ul>
+<li>Lines 122–125: an unknown ID does nothing. A found ID is consumed at once.</li>
+<li>Lines 128–130: if another object now sits at that index, nothing is removed. The ID stays consumed.</li>
+<li>Line 132: the slot becomes <code>null</code>, so later handlers keep their indexes.</li>
+<li>Lines 135–138: trimming waits until no traversal is running.</li>
+</ul>
+<pre><code>function trimHandlers(handlers) {
+  if (!handlers) {
+    return;
+  }
+
+  while (handlers.length &amp;&amp; handlers[handlers.length - 1] === null) {
+    handlers.pop();
+  }
+}</code></pre>
+<p>Line 19 pops only trailing values that are exactly <code>null</code>. <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L116-L140">Lines 116–140</a> · <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L14-L22">lines 14–22</a></p>
+</details>
+
+<p><b>Growth boundary</b> <span class="tag">Inference</span>: holes in front of a live handler are never compacted. A caller that repeatedly adds a new handler and then ejects the previous one grows the array by one slot each time. After one initial registration and 100 such rounds, the length would be 101 with one live handler. <code>clear()</code> releases the old array from the manager. Ejecting the last live handler also trims it to empty.</p>
+
+<h2 id="stale">Stale IDs, clear and direct edits</h2>
+<h3>clear swaps in a new array and keeps the counter</h3>
+<p>After the trace, <code>clear()</code> leaves <code>[]</code> and an empty map. A following <code>use(E)</code> returns 4, so IDs 0 to 3 cannot match E.</p>
+<p>If <code>handlers</code> is <code>null</code> or <code>undefined</code>, <code>clear()</code> does nothing and leaves it that way. The next <code>eject</code> syncs and empties the map. The next <code>use</code> creates a new array (lines 91–93).</p>
+<details><summary>Why clear invalidates old IDs · lines 147–152</summary>
+<pre><code>  clear() {
+    if (this.handlers) {
+      this.handlers = [];
+      syncHandlerEntries(this, this[$internals]);
+    }
+  }</code></pre>
+<p>Line 149 creates a new array. Line 150 sees a different reference and empties the map. Neither touches <code>nextId</code>. <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L147-L152">Lines 147–152</a></p>
+</details>
+
+<h3>Direct edits can leave a handler that its ID cannot remove</h3>
+<p>Each row starts from a fresh <code>[A,B,C]</code>. Avoid editing <code>handlers</code> directly if you still need the IDs.</p>
+<div class="wrap"><table>
+<thead><tr><th>Outside edit, then call</th><th>Result</th><th>Recovery</th></tr></thead>
+<tbody>
+<tr><td><code>handlers.shift()</code>, <code>eject(1)</code></td><td><code>[B,C]</code> stays. Sync drops all three entries because every index moved.</td><td><code>clear()</code> and register again</td></tr>
+<tr><td><code>handlers.pop()</code>, <code>eject(1)</code></td><td>B is removed. A and B had not moved; only C's entry is dropped.</td><td>Not needed</td></tr>
+<tr><td><code>handlers.reverse()</code>, <code>eject(0)</code></td><td>Nothing removed, ID 0 consumed. Reversing back does not restore it. B, still at index 1, remains removable.</td><td><code>clear()</code> and register again</td></tr>
+<tr><td><code>handlers = [...handlers]</code>, <code>eject(0)</code></td><td>Nothing removed. All IDs are dropped.</td><td><code>clear()</code> and register again</td></tr>
+</tbody></table></div>
+<p>A failed eject is silent: it returns nothing and throws nothing. Detecting it means inspecting what a traversal visits.</p>
+
+<h3>Only canonical numeric strings are converted</h3>
+<p><code>eject("1")</code> removes ID 1. <code>eject("01")</code>, <code>eject("1.0")</code>, <code>eject("")</code> and <code>eject(null)</code> do not match any numeric ID.</p>
+<details><summary>ID conversion · lines 26–32</summary>
+<pre><code>function normalizeHandlerId(id) {
+  if (typeof id === 'string' &amp;&amp; id !== '' &amp;&amp; String(Number(id)) === id) {
+    return Number(id);
+  }
+
+  return id;
+}</code></pre>
+<p>A string is converted only when turning it into a number and back gives the same text. <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L26-L32">Lines 26–32</a></p>
+</details>
+<p>IDs are per manager, starting at 0. Passing one manager's ID to another can remove the other's handler with the same number.</p>
+
+<h2 id="iter">Changes during iteration</h2>
+<p><code>eject</code> during a walk writes <code>null</code> but keeps the length. A handler not yet reached is skipped. A handler already called is not undone. Each row starts from <code>[A,B,C]</code> and makes the change inside <code>fn(A)</code>. <span class="tag">Inference</span></p>
+<div class="wrap"><table>
+<thead><tr><th>Change inside <code>fn(A)</code></th><th>This walk visits</th><th><code>handlers</code> afterwards</th></tr></thead>
+<tbody>
+<tr><td><code>eject(1)</code></td><td>A, C</td><td><code>[A,null,C]</code></td></tr>
+<tr><td><code>eject(0)</code> (itself)</td><td>A, B, C</td><td><code>[null,B,C]</code></td></tr>
+<tr><td><code>eject(2)</code>, then <code>use(D)</code></td><td>A, B</td><td><code>[A,B,null,D]</code></td></tr>
+<tr><td><code>use(D)</code></td><td>A, B, C</td><td><code>[A,B,C,D]</code></td></tr>
+<tr><td><code>clear()</code>, then <code>eject(1)</code></td><td><b>A, B, C</b></td><td><code>[]</code></td></tr>
+</tbody></table></div>
+<p><b>Do not use <code>clear()</code> to stop a walk in progress.</b> The walk was handed the old array at line 172, and <code>clear()</code> does not modify that array. The old IDs are already gone, so <code>eject</code> cannot stop B either.</p>
+<p>The third row shows why trimming waits. Immediate trimming would let D reuse index 2, inside the walk's original length.</p>
+<p><b>Nesting and errors:</b> only the outermost <code>forEach</code> compacts. If <code>fn</code> throws, <code>finally</code> still restores the depth and compacts. The file has no <code>catch</code>, so the error reaches the caller and, assuming <code>utils.forEach</code> does not catch it, later handlers are not visited. Changes made before the throw are not rolled back.</p>
+<p><b>Async callbacks:</b> <code>forEach</code> does not await <code>fn</code>. An <code>eject</code> after an <code>await</code> may run when the walk has finished, and then it trims immediately. <span class="tag">Inference</span></p>
+<details><summary>Depth counting and compaction · lines 164–184</summary>
+<pre><code>  forEach(fn) {
+    const internals = this[$internals];
+
+    syncHandlerEntries(this, internals);
+
+    internals.iterationDepth++;
+
+    try {
+      utils.forEach(this.handlers, function forEachHandler(h) {
+        if (h !== null) {
+          fn(h);
+        }
+      });
+    } finally {
+      if (!--internals.iterationDepth) {
+        syncHandlerEntries(this, internals);
+        trimHandlers(this.handlers);
+        internals.handlersLength = countHandlers(this.handlers);
+      }
+    }
+  }</code></pre>
+<ul>
+<li>Line 173: only exact <code>null</code> is skipped. An <code>undefined</code> written by user code is not filtered here.</li>
+<li>Line 174: <code>fn</code> receives the whole handler object. The manager never calls <code>fulfilled</code> or <code>rejected</code>.</li>
+<li>Lines 178–182: the outermost exit syncs, trims and records the length.</li>
+</ul>
+<p><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L164-L184">Lines 164–184</a></p>
+</details>
+
+<h2 id="use">Defaults of use</h2>
+<p>With no options, <code>synchronous</code> is <code>false</code> and <code>runWhen</code> is <code>null</code>. These values are stored, not interpreted, in this file.</p>
+<div class="wrap"><table>
+<thead><tr><th>Input</th><th><code>synchronous</code></th><th><code>runWhen</code></th></tr></thead>
+<tbody>
+<tr><td>options omitted or falsy</td><td><code>false</code></td><td><code>null</code></td></tr>
+<tr><td><code>{}</code> <span class="tag">Inference</span></td><td><code>false</code></td><td><code>null</code></td></tr>
+<tr><td><code>{synchronous: true}</code> <span class="tag">Inference</span></td><td><code>true</code></td><td><code>null</code></td></tr>
+<tr><td><code>{synchronous: undefined, runWhen: 0}</code> <span class="tag">Inference</span></td><td><code>undefined</code></td><td><code>0</code></td></tr>
+</tbody></table></div>
+<p>Present values are copied without type checks. The comment at lines 81–82 says class or template values are read and values inherited only from <code>Object.prototype</code> are ignored. The check itself is in <code>utils.hasOwnInPrototypeChain</code>, which was not read. <code>fulfilled</code> and <code>rejected</code> are not validated either.</p>
+<p><b>Failure boundary:</b> <code>use</code> repairs only <code>null</code> or <code>undefined</code> <code>handlers</code>. If user code set it to <code>false</code>, line 99 throws because there is no <code>push</code>. By then line 97 has used up an ID and sync has emptied the map. Assign an array before registering again. <span class="tag">Inference</span></p>
+<details><summary>Registration and defaults · lines 77–107</summary>
+<pre><code>  use(fulfilled, rejected, options) {
+    const handler = {
+      fulfilled,
+      rejected,
+      // Options from a class or template object are read as usual; a value
+      // only inherited from Object.prototype is ignored.
+      synchronous:
+        options &amp;&amp; utils.hasOwnInPrototypeChain(options, 'synchronous')
+          ? options.synchronous
+          : false,
+      runWhen: options &amp;&amp; utils.hasOwnInPrototypeChain(options, 'runWhen') ? options.runWhen : null,
+    };
+    const internals = this[$internals];
+
+    if (this.handlers == null) {
+      this.handlers = [];
+    }
+
+    syncHandlerEntries(this, internals);
+
+    const id = internals.nextId++;
+
+    this.handlers.push(handler);
+    internals.handlerEntries.set(id, {
+      handler,
+      index: this.handlers.length - 1,
+    });
+    internals.handlersLength = this.handlers.length;
+
+    return id;
+  }</code></pre>
+<p>Each call builds a new handler object, so registering the same functions twice gives two independent IDs. <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L77-L107">Lines 77–107</a></p>
+</details>
+
+<h2 id="http">Traversal is not HTTP ordering</h2>
+<p><b>What this file establishes:</b> <code>use</code> appends, and <code>forEach</code> passes the array to <code>utils.forEach</code> while filtering <code>null</code>. Under the index-order assumption, traversal follows registration order, so the trace visits A then D.</p>
+<p><span class="tag">Unknown</span> Whether request or response handlers execute in that order. This file does not distinguish request from response managers, build a promise chain, call <code>fulfilled</code> or <code>rejected</code>, or evaluate <code>runWhen</code> and <code>synchronous</code>. A consumer of <code>forEach</code> could reverse or filter what it receives. To answer this, read the callers, likely <code>lib/core/Axios.js</code> at the same commit; it was not read here.</p>
+
+<h2 id="look">Scenario lookup, unknowns and reading map</h2>
+<div class="wrap"><table>
+<thead><tr><th>Question</th><th>Answer</th></tr></thead>
+<tbody>
+<tr><td>Can an ejected ID remove a later handler?</td><td>No. Its entry is deleted and the counter does not repeat it. <a href="#trace">Trace</a></td></tr>
+<tr><td>Can a pre-clear ID remove a later handler?</td><td>No. <a href="#stale">clear</a></td></tr>
+<tr><td>Is a second eject safe?</td><td>Yes, it does nothing.</td></tr>
+<tr><td>Why is the array longer than the live handler count?</td><td>Holes before a live handler remain. <a href="#trace">Growth boundary</a></td></tr>
+<tr><td>Why did eject silently fail?</td><td>Possible causes: wrong manager, non-canonical ID, or a direct edit. <a href="#stale">Direct edits</a></td></tr>
+<tr><td>Why did handlers run after clear?</td><td>The walk still holds the old array. <a href="#iter">Iteration</a></td></tr>
+</tbody></table></div>
+
+<h3>Open items</h3>
+<ul>
+<li><span class="tag">Unknown</span> Actual behavior of <code>utils.forEach</code> and <code>utils.hasOwnInPrototypeChain</code>, including a walk over <code>null</code> handlers. The comment at lines 7–9 says a nullish array is meant to act as empty.</li>
+<li><span class="tag">Unknown</span> HTTP execution order and how <code>runWhen</code> and <code>synchronous</code> are used.</li>
+<li><span class="tag">Unknown</span> Test coverage. No tests were read or run.</li>
+</ul>
+
+<h3>Reading map, in execution order</h3>
+<div class="wrap"><table>
+<thead><tr><th>Lines</th><th>Inspect</th></tr></thead>
+<tbody>
+<tr><td>57–66</td><td>Constructor and private state</td></tr>
+<tr><td>77–107</td><td><code>use</code></td></tr>
+<tr><td>34–54</td><td><code>syncHandlerEntries</code></td></tr>
+<tr><td>10–12</td><td><code>countHandlers</code>: length, or 0 for a falsy value</td></tr>
+<tr><td>116–140</td><td><code>eject</code></td></tr>
+<tr><td>26–32</td><td><code>normalizeHandlerId</code></td></tr>
+<tr><td>14–22</td><td><code>trimHandlers</code></td></tr>
+<tr><td>147–152</td><td><code>clear</code></td></tr>
+<tr><td>164–184</td><td><code>forEach</code></td></tr>
+</tbody></table></div>
+</main>
+<script>
+(function(){var shut=[];addEventListener('beforeprint',function(){document.querySelectorAll('details:not([open])').forEach(function(d){shut.push(d);d.open=true})});addEventListener('afterprint',function(){shut.forEach(function(d){d.open=false});shut=[]})})();
+</script>
+</body>
+</html>

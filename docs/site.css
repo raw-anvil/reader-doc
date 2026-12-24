@@ -52,3 +52,9 @@ dialog::backdrop{background:#10282388}form{float:right}pre{white-space:pre-wrap;
 .totals td,.totals th{padding:8px 3px;border-bottom:1px solid #c9d4ce}
 .totals tr>*:nth-child(3){background:#def2e8}
 @media(max-width:520px){.totals table{font-size:14px}.totals>div{padding:8px}.results-link{margin:12px 0}}
+
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.modes button{border:1px solid #9aafa7}
+.modes [aria-pressed=true]{background:#07594c;color:white}
+.reading{font-size:15px;margin:-6px 0 18px;color:#36564e}
+@media(max-width:520px){.modes button{white-space:normal;flex:1;padding:8px}.bar strong{font-size:15px}}
