@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "7c571336557b7bea0319bd91ab507ed78bca9fc8e34b6f93e8145371c4cab0fe",
+  "answers": [
+    [
+      "C",
+      "By default every listener runs on the publisher's thread, one after another."
+    ],
+    [
+      "?",
+      ""
+    ],
+    [
+      "B",
+      "B never goes to the executor , so it stays on the publishing thread."
+    ],
+    [
+      "C",
+      "Submitted with execute . The executor decides when and where it runs."
+    ],
+    [
+      "A",
+      "Submission rejected L134–136 Runs on the publisher's thread, inside the catch ."
+    ],
+    [
+      "C",
+      "catch (Throwable err) { errorHandler.handleError(err); }"
+    ],
+    [
+      "C",
+      "Without an ErrorHandler Nothing catches it (L161–163)."
+    ],
+    [
+      "?",
+      ""
+    ],
+    [
+      "B",
+      "Suppressed, with a trace log if trace is enabled (L178–185)."
+    ],
+    [
+      "C",
+      "Rethrown (L188). From here it behaves like the ordinary failure in section 3."
+    ]
+  ],
+  "usd": 0.0025287,
+  "scores": [
+    8,
+    8,
+    2
+  ]
+}

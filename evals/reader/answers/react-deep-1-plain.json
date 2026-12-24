@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "e63a6593b3a1132c8b2276879d723a55d173941987fb4ec9d8412ac3d53443ab",
+  "answers": [
+    [
+      "B",
+      "lazy(ctor) stores the loader without calling it."
+    ],
+    [
+      "C",
+      "L181–L186 store Pending and P , and L220 throws P ."
+    ],
+    [
+      "B",
+      "Read 1 throws the thenable."
+    ],
+    [
+      "A",
+      "L189 is false and L220 throws the identical P ."
+    ],
+    [
+      "A",
+      "The next read returns M.default ."
+    ],
+    [
+      "B",
+      "rejected._result = error;"
+    ],
+    [
+      "A",
+      "Later reads throw E itself , not P ."
+    ],
+    [
+      "C",
+      "Status stays -1 and _result stays the loader."
+    ],
+    [
+      "C",
+      "Read 2 calls the loader again."
+    ],
+    [
+      "B",
+      "After then returns, L181 is false, so Pending is not written."
+    ]
+  ],
+  "usd": 0.0027115999999999998,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

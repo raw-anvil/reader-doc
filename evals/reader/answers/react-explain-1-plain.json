@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "ff1f8d106a208c773016a620398723bf2109b8c46b592fc324744d9e1e957deb",
+  "answers": [
+    [
+      "B",
+      "builds a payload {_status: Uninitialized, _result: ctor}"
+    ],
+    [
+      "C",
+      "0 Pending the thenable throws the thenable"
+    ],
+    [
+      "B",
+      "Status is not Resolved, so it throws P"
+    ],
+    [
+      "A",
+      "The loader is not called again and no new callbacks are attached."
+    ],
+    [
+      "A",
+      "Later reads look up M.default and return it"
+    ],
+    [
+      "B",
+      "it sets P.status = 'rejected' and P.reason = E"
+    ],
+    [
+      "A",
+      "Every later read throws E"
+    ],
+    [
+      "C",
+      "The payload is never updated: status stays -1 and _result is still the loader."
+    ],
+    [
+      "C",
+      "The next read starts over."
+    ],
+    [
+      "B",
+      "The check at L181 then skips the Pending step, so the first read returns without throwing."
+    ]
+  ],
+  "usd": 0.0022085,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

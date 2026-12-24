@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "1203fff2f0e9bb2e2ae751be9e6471facbedc0c8f2cfbc33cf4c1fb3a6430795",
+  "answers": [
+    [
+      "C",
+      "key starts with _sa (omitted)"
+    ],
+    [
+      "C",
+      "Drops entries whose value is None , recursively through dicts."
+    ],
+    [
+      "B",
+      "The first clause is true for every key."
+    ],
+    [
+      "B",
+      "Drops entries whose value is None , recursively through dicts."
+    ],
+    [
+      "A",
+      "The tuple becomes a list."
+    ],
+    [
+      "B",
+      "Intersect to {name, tags} , then subtract tags ."
+    ],
+    [
+      "C",
+      "An exact type entry beats a base-class entry, whatever their order."
+    ],
+    [
+      "B",
+      "Without an exact entry, mapping insertion order decides."
+    ],
+    [
+      "B",
+      "The function tries dict(obj) , then vars(obj) , then raises ValueError ."
+    ],
+    [
+      "B",
+      "Both calls fail. ValueError carries a list of both exceptions"
+    ]
+  ],
+  "usd": 0.0035367999999999997,
+  "scores": [
+    9,
+    9,
+    0
+  ]
+}

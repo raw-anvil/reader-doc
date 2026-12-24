@@ -41,6 +41,10 @@ We checked where the answer appears, which calculations the reader has to do, an
 
 [Compare the full reports and Slack messages](examples/README.md) · [Inspect the run records](examples/runs.json)
 
+## Did another model understand the documents better?
+
+We found no accuracy gain. Given the text of 20 open-source walkthroughs, a separate model answered 98/100 questions correctly without the skill and 96/100 with it. It could not see the spatial layout. [Inspect all questions, answers and evidence](evals/reader/README.md).
+
 ## When does the skill help?
 
 We ran 18 tasks with the same Claude Sonnet model across three conditions. The plain arm omitted the skill instruction. Source expectations were identical.

@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "c68e1d889bd296e2e27ab43ffb990dadad78b799bb170a5982e7833660af6d37",
+  "answers": [
+    [
+      "A",
+      "Attempt 0 gives the initial interval, so the first growth step is at attempt 1."
+    ],
+    [
+      "C",
+      "2 2 100 × 4 400"
+    ],
+    [
+      "B",
+      "3 3 100 × 8 800 (reaches the ceiling)"
+    ],
+    [
+      "B",
+      "5 3 100 × 8 800"
+    ],
+    [
+      "B",
+      "expMax = ln(800 / 100) / ln(2) = ln 8 / ln 2 = 3"
+    ],
+    [
+      "C",
+      "IllegalArgumentException: jitter must be between 0 and 1, but got 1.2"
+    ],
+    [
+      "C",
+      "L44 stores min(800, 900) = 800"
+    ],
+    [
+      "B",
+      "if expMax == 0: return initialInterval // constant, no jitter"
+    ],
+    [
+      "C",
+      "The factor is drawn from 0.75 up to 1.25"
+    ],
+    [
+      "B",
+      "and min(..., maxInterval) limits the result after jitter"
+    ]
+  ],
+  "usd": 0.0021514000000000004,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

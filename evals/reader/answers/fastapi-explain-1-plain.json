@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "284ac27a87c52ea76f0c757acd2a42ff5c73ae73b31d0665ed4fe1fbb53a413b",
+  "answers": [
+    [
+      "A",
+      "kept; both strings come back unchanged"
+    ],
+    [
+      "C",
+      "'_sa_state': 1 fail pass dropped"
+    ],
+    [
+      "B",
+      "the _sa filter is off; memo is still dropped"
+    ],
+    [
+      "B",
+      "exclude_none removes dict entries only."
+    ],
+    [
+      "A",
+      "the tuple goes to the list branch"
+    ],
+    [
+      "B",
+      "allowed keys are intersected with include , then exclude is subtracted"
+    ],
+    [
+      "C",
+      "An entry for the exact type , type(obj) , wins."
+    ],
+    [
+      "B",
+      "Otherwise the first isinstance match in the mapping's order wins"
+    ],
+    [
+      "B",
+      "Otherwise it tries dict(obj) . If that raises, it tries vars(obj)"
+    ],
+    [
+      "B",
+      "If both raise, it raises ValueError([first_error, second_error])"
+    ]
+  ],
+  "usd": 0.0022971,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

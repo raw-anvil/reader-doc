@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "7e5347022f74cd661e51b8178e96672c93ed6f9a304df1d10c46ea72993da955",
+  "answers": [
+    [
+      "A",
+      "Each instance starts its own counter at 0"
+    ],
+    [
+      "B",
+      "Each call appends one record and returns the next ID"
+    ],
+    [
+      "A",
+      "The slot becomes null and only trailing nulls are removed"
+    ],
+    [
+      "A",
+      "The next traversal skips it and visits A, then C."
+    ],
+    [
+      "A",
+      "only trailing nulls are removed"
+    ],
+    [
+      "A",
+      "D is pushed into slot 1 with ID 3"
+    ],
+    [
+      "C",
+      "eject(2) finds no map entry and returns without touching the array."
+    ],
+    [
+      "C",
+      "clear() swaps in a new array and keeps the counter"
+    ],
+    [
+      "B",
+      "Trimming waits for the outermost traversal to finish"
+    ],
+    [
+      "A",
+      "The defaults are synchronous: false and runWhen: null"
+    ]
+  ],
+  "usd": 0.0026769999999999997,
+  "scores": [
+    9,
+    9,
+    0
+  ]
+}

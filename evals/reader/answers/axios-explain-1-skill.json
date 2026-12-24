@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "1f46bdac08c16e0c0e61df926bbb27846c378dd7f7647aee35a2b9f8abddf582",
+  "answers": [
+    [
+      "C",
+      "The next ID starts at 0."
+    ],
+    [
+      "B",
+      "use adds one and returns an ID"
+    ],
+    [
+      "A",
+      "B's slot becomes null."
+    ],
+    [
+      "A",
+      "Visits A, then C. Null is skipped."
+    ],
+    [
+      "A",
+      "both trailing nulls are popped."
+    ],
+    [
+      "A",
+      "The counter gives it ID 3."
+    ],
+    [
+      "C",
+      "ID 2 is gone, so nothing happens."
+    ],
+    [
+      "C",
+      "It does not reset the counter."
+    ],
+    [
+      "B",
+      "The outermost pass trims on exit, even if a callback throws."
+    ],
+    [
+      "A",
+      "use defaults to synchronous false and runWhen null"
+    ]
+  ],
+  "usd": 0.0019136000000000001,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

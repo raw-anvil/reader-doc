@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "3ba61d2cabcfca1073b41d6a45fdb0066964d0305f86382778b233c278648a16",
+  "answers": [
+    [
+      "A",
+      "'name' , 'tags' and 'Ada' return unchanged at 277–278."
+    ],
+    [
+      "C",
+      "key _sa_state fail not evaluated not evaluated dropped"
+    ],
+    [
+      "B",
+      "sqlalchemy_safe=False all four {'name': 'Ada', '_sa_state': 1, 'tags': ['x', 'y']}"
+    ],
+    [
+      "B",
+      "memo pass fail not evaluated dropped"
+    ],
+    [
+      "A",
+      "Both strings return unchanged, and line 334 returns a list."
+    ],
+    [
+      "B",
+      "include={'name','tags'}, exclude={'tags'} {'name'} {'name': 'Ada'}"
+    ],
+    [
+      "C",
+      "An exact type(obj) key wins, wherever it sits in the mapping."
+    ],
+    [
+      "B",
+      "Otherwise the first isinstance match in mapping insertion order wins."
+    ],
+    [
+      "B",
+      "anything else dict(obj) , else vars(obj) , else ValueError"
+    ],
+    [
+      "B",
+      "both fail, giving ValueError([dict_error, vars_error])"
+    ]
+  ],
+  "usd": 0.0031728,
+  "scores": [
+    10,
+    9,
+    0
+  ]
+}

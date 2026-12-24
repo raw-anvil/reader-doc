@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "69f912cb46d6ebfb2fd1c9d9604c7f5f0c2b71c1d744b3f30caa9ec94c847f6b",
+  "answers": [
+    [
+      "A",
+      "Strings return unchanged (L277–278)."
+    ],
+    [
+      "C",
+      "_sa_state 1 dropped: _sa prefix absent"
+    ],
+    [
+      "B",
+      "The prefix test no longer removes anything (L291)."
+    ],
+    [
+      "B",
+      "All rows keep exclude_none=True , so memo is always absent."
+    ],
+    [
+      "A",
+      "The tuple becomes a list, one encoded item at a time (L318–334)."
+    ],
+    [
+      "B",
+      "Intersect with include, then subtract exclude (L284–287)."
+    ],
+    [
+      "C",
+      "An encoder registered for the exact type wins (L233–234)."
+    ],
+    [
+      "B",
+      "Otherwise the first isinstance match wins, in the mapping's iteration order (L236–238)."
+    ],
+    [
+      "B",
+      "Try dict(obj) (L346–347)."
+    ],
+    [
+      "B",
+      "If both raise, raise ValueError holding both errors, chained from the second (L353–355)."
+    ]
+  ],
+  "usd": 0.0022674,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}
