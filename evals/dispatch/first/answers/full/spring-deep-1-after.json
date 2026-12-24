@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "304f8638325a7357a49c55aa8a5d9c71f45383aa6fc9e744e11bebeed5b9e763",
+  "answers": [
+    [
+      "C",
+      "Line 127: a missing event type is derived from the event instance."
+    ],
+    [
+      "C",
+      "No executor A runs on caller → then B on caller"
+    ],
+    [
+      "B",
+      "B opts out and always runs on the publishing thread."
+    ],
+    [
+      "C",
+      "executor.execute(() -> invokeListener(listener, event));"
+    ],
+    [
+      "A",
+      "Only RejectedExecutionException triggers the inline fallback."
+    ],
+    [
+      "C",
+      "errorHandler.handleError(err);"
+    ],
+    [
+      "C",
+      "Publisher receives it. B is skipped."
+    ],
+    [
+      "A",
+      "listener.onApplicationEvent(event)"
+    ],
+    [
+      "B",
+      "A null message is suppressed whatever caused it."
+    ],
+    [
+      "C",
+      "Anything else Rethrown, then follows the ordinary failure rules"
+    ]
+  ],
+  "usd": 0.0029039,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

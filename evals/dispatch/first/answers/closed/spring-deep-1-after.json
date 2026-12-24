@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "4fed082e14476b0e5410eb43368d73c5db372c6ade79b54b12960fae8e34a8a5",
+  "answers": [
+    [
+      "?",
+      ""
+    ],
+    [
+      "C",
+      "No executor A runs on caller → then B on caller"
+    ],
+    [
+      "B",
+      "B opts out and always runs on the publishing thread."
+    ],
+    [
+      "C",
+      "Only A, which supports async execution, can be handed to the executor."
+    ],
+    [
+      "A",
+      "Only RejectedExecutionException triggers the inline fallback."
+    ],
+    [
+      "C",
+      "It catches Throwable , so it receives Error as well as runtime exceptions."
+    ],
+    [
+      "C",
+      "Without an ErrorHandler, a runtime failure on that thread stops the loop."
+    ],
+    [
+      "A",
+      "doInvokeListener → listener.onApplicationEvent(event) ."
+    ],
+    [
+      "B",
+      "A null message is suppressed whatever caused it."
+    ],
+    [
+      "C",
+      "Rethrown, then follows the ordinary failure rules"
+    ]
+  ],
+  "usd": 0.0024989,
+  "scores": [
+    9,
+    9,
+    1
+  ]
+}
