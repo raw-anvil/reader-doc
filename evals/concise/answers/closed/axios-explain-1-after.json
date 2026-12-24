@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "67e3967fd948bfca8ee79810f5ce0b47ab6594fde6629b2a3ee9e84ec258cbf7",
+  "answers": [
+    [
+      "C",
+      "Register A, B and C (IDs 0, 1, 2)"
+    ],
+    [
+      "B",
+      "so the next use after A–D returns 4"
+    ],
+    [
+      "A",
+      "eject(1) writes null into B's slot"
+    ],
+    [
+      "A",
+      "forEach visits A, then C live IDs 0, 2"
+    ],
+    [
+      "A",
+      "only trailing holes are removed"
+    ],
+    [
+      "A",
+      "D later takes B's old position but gets the new ID 3"
+    ],
+    [
+      "C",
+      "eject(2) again [A, D], no change live IDs 0, 3"
+    ],
+    [
+      "C",
+      "The counter is not reset, so the next use after A–D returns 4."
+    ],
+    [
+      "B",
+      "The outermost call trims on exit, even if your callback throws"
+    ],
+    [
+      "A",
+      "use defaults to synchronous false and runWhen null"
+    ]
+  ],
+  "usd": 0.0024776,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

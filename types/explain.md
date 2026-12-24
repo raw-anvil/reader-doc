@@ -1,19 +1,18 @@
 # Explain a system
 
-Give a newcomer a mental model before they change anything.
+Give a newcomer one example they can predict. For a single file, aim for 350–500 visible words. Preserve every requested case even if that takes more space.
 
-## First screen
+## Show the outcome once
 
-1. Name the behavior in the title. “Scheduled posts go out by email on the hour.”
-2. Explain when the system acts and what changes in one or two sentences.
-3. Trace one example through a diagram. Separate human setup from automation with lanes.
+1. Name the behavior in the title. Explain the trigger and result in one or two sentences.
+2. Trace one concrete input through the first-screen figure. Show the values immediately before and after a boundary. Separate human setup from automation.
+3. Cover only the branches the figure leaves out. Use a compact condition → outcome table for peers. Include stop conditions, retries, fallback, and who observes failure where applicable.
+4. Name the actual entry point, default resolver, callback and returned or thrown value where they first affect the result. Pair identifiers with plain language. Keep exceptions, surprising limits, evidence status and short line references visible.
 
-## Follow the same example
+For event dispatch, trace one event with its type omitted. In the visible path name the exact call that derives the type, the dispatch decision and the exact listener method that receives the event. If the file delegates a step without showing it, mark the limit.
 
-4. Reuse the diagram’s values from start to finish. Show time or state changes in a `.trace` or figure. Include values on both sides of a boundary.
-5. Identify the stopping point, retry count and who sees the final failure.
-6. Explain surprising choices and rejected approaches only when evidence exists.
-7. Contrast common expectations with actual limits.
-8. When source is available, put the reading map, implementation notes and secondary examples in expandable HTML evidence. Keep short line references visible. A reader who opens nothing should still predict what happens next and why.
+## Keep evidence compact
 
-Introduce one concept just before use. Avoid repeating the trace as rules. Link to separate references or runbooks for complete lists and procedures. Omit unrelated development history.
+Use one expandable source map for HTML. Link the pinned file once and list relevant line ranges in execution order. Add only evidence that changes how someone would verify the trace. Omit repeated walkthroughs, full listings and speculative rationale. Keep the example, table and source map in one fragment when using the page assembler.
+
+Check with the map closed. Can a reader identify the deciding call, predict every requested outcome and tell what remains unknown?

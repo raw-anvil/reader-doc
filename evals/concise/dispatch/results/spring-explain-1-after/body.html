@@ -1,0 +1,70 @@
+<header class="hero">
+<h1>A may move to an executor; B stays with the publisher</h1>
+<p class="lead">Publishing an event calls <code>multicastEvent</code>. It hands A to the executor only if an executor is set and A supports async. B opted out, so the publishing thread (the “caller”) always runs B itself.</p>
+<lanes title="Where A and B run, assuming the listener lookup returns A before B">
+Accepting executor | caller submits A to executor | caller runs B without waiting for an async A
+Rejected submission | executor rejects A; caller runs A | then caller runs B
+No executor | caller runs A | then caller runs B
+</lanes>
+</header>
+
+<section class="sec">
+<h2>One event, step by step</h2>
+<ol>
+<li><code>multicastEvent(event)</code> passes a null type to the two-argument overload (lines 121–127). That derives it with <code>ResolvableType.forInstance(event)</code>.</li>
+<li><code>getApplicationListeners(event, type)</code> supplies the listeners (line 129). We assume it returns A, then B. Its filtering and ordering are <b>unknown</b>: they are not in this file.</li>
+<li>For each listener, <code>executor != null &amp;&amp; listener.supportsAsyncExecution()</code> decides the path (line 130).</li>
+<li>Either path ends at <code>listener.onApplicationEvent(event)</code> (lines 132–140, 169).</li>
+</ol>
+<p>“Accepting” does not guarantee another thread. A same-thread executor runs A before B (inference from the <code>Executor</code> contract). With a truly async executor, A may finish before or after B.</p>
+<p>Only <code>RejectedExecutionException</code> triggers the fallback (lines 134–136). Inferences: another exception from <code>execute</code> escapes and B is skipped. An executor that silently drops A causes no fallback.</p>
+<p><b>Edge case (inference):</b> suppose a same-thread executor lets A’s own <code>RejectedExecutionException</code> escape <code>execute</code>. The same catch treats it as a rejection and <b>calls A a second time</b>.</p>
+</section>
+
+<section class="sec">
+<h2>A runtime failure stops the loop only if it escapes on the caller</h2>
+<p>Take an <code>IllegalStateException</code> thrown by a listener.</p>
+<p><b>With an <code>ErrorHandler</code></b>, <code>invokeListener</code> catches it and calls <code>handleError</code> on the thread running that listener (lines 153–159). If the handler returns, processing continues: B still runs after A fails, in all three setups. If the handler throws, follow the table below with the handler’s exception.</p>
+<p><b>Without one</b>, the exception escapes (lines 161–162):</p>
+<div class="table wide"><table>
+<thead><tr><th>Setup and failing listener</th><th>Does the publisher get the exception?</th><th>Other listener</th></tr></thead>
+<tbody>
+<tr><td>Async accepted, A fails</td><td>No. It goes to A’s executor thread.</td><td>B still runs</td></tr>
+<tr><td>Rejected, A fails in fallback</td><td>Yes</td><td>B is skipped</td></tr>
+<tr><td>No executor, A fails</td><td>Yes</td><td>B is skipped</td></tr>
+<tr><td>Any setup, B fails</td><td>Yes</td><td>A was already run or submitted; an async A may still be running</td></tr>
+</tbody></table></div>
+<p>What the executor does with A’s exception (log, drop, replace the thread) is <b>unknown</b> here. The handler catches <code>Throwable</code>, so it receives <code>Error</code>s too (line 157).</p>
+</section>
+
+<section class="sec">
+<h2>Some ClassCastExceptions are silently skipped</h2>
+<p>A lambda listener’s event type may not be resolvable, so it can be handed an event it cannot accept (source comment, lines 176–177). <code>doInvokeListener</code> <b>suppresses</b> the <code>ClassCastException</code> if (lines 171–185):</p>
+<ul>
+<li>its message is null; or</li>
+<li>its message starts with the event’s class name; or</li>
+<li>the event is a <code>PayloadApplicationEvent</code> and the message starts with the payload’s class name.</li>
+</ul>
+<p>Suppressed means a trace-level log only. The <code>ErrorHandler</code> is <b>not called</b>, the publisher sees nothing and the loop continues. This holds with or without an executor.</p>
+<p>Any other <code>ClassCastException</code> is rethrown (line 188) and behaves like the runtime failure above.</p>
+<p><b>Watch out (inference):</b> this is a message-text heuristic. A real bug inside a listener, such as wrongly casting the event itself, also matches and is hidden. So is any cast failure with no message. If a listener seems to stop partway with no error, enable trace logging for the multicaster.</p>
+</section>
+
+<section class="sec">
+<h2>Evidence and limits</h2>
+<p><b>Pinned file:</b> <a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java">SimpleApplicationEventMulticaster.java at 2bbe61d</a></p>
+<p><b>Line numbers refer to the supplied local copy</b>, <code>source/SimpleApplicationEventMulticaster.java</code>. It was not compared with GitHub. Its short license header looks altered (inference), so GitHub line numbers may differ. Search by method name there.</p>
+<details class="fold"><summary>Source map: which lines prove each outcome</summary><div>
+<div class="table wide"><table>
+<thead><tr><th>Lines</th><th>What they show</th></tr></thead>
+<tbody>
+<tr><td>120–129</td><td>Entry point, type derivation, listener lookup</td></tr>
+<tr><td>130–141</td><td>Executor decision, rejection fallback, direct call</td></tr>
+<tr><td>151–163</td><td><code>invokeListener</code>, with and without a handler</td></tr>
+<tr><td>166–190</td><td>Listener call and <code>ClassCastException</code> rule</td></tr>
+<tr><td>193–208</td><td>Class-name prefix matching, including <code>class …</code> and <code>module/…</code> forms</td></tr>
+<tr><td>96–105</td><td>Javadoc on error propagation</td></tr>
+</tbody></table></div>
+</div></details>
+<p><b>Also unknown from this file:</b> the default of <code>supportsAsyncExecution()</code>, the executor’s threading and queueing, and how thread context or transactions carry over. The Javadoc warns that context does not carry over unless the executor supports it (lines 69–72).</p>
+</section>

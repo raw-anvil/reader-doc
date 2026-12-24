@@ -1,0 +1,66 @@
+<header class="hero"><h1>Which thread runs a Spring event listener, and who sees it fail</h1>
+<p class="lead"><code>multicastEvent</code> uses the executor only if one is configured <em>and</em> the listener's <code>supportsAsyncExecution()</code> returns true. Otherwise it calls the listener directly on the publishing thread, meaning the thread that called <code>multicastEvent</code>. (<a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L126-L143">L126–143</a>)</p>
+<p>Example: A returns true, B returns false. Both receive the event, and the listener list gives A first. That order is an assumption for this example.</p>
+<lanes title="A goes to the executor only when one exists and accepts it. B always runs on the publishing thread.">
+Accepting executor | A: submitted; runs where the executor decides | B: runs on publishing thread | A and B may overlap if the executor is asynchronous
+Submission rejected | A: execute throws RejectedExecutionException | A: runs on publishing thread instead | then B: runs on publishing thread
+No executor | A: runs on publishing thread | then B: runs on publishing thread | async support is not even asked
+</lanes>
+</header>
+
+<div class="sec"><h2>Accepting is not the same as asynchronous</h2>
+<p>The code only calls <code>executor.execute(...)</code>. A pool executor would typically run A on another thread, so B need not wait for A to finish. An inline executor would finish A on the publishing thread before B starts. Which one you have is configuration that this file does not show. The default is no executor.</p>
+<p>Only <code>RejectedExecutionException</code> triggers the local fallback. Any other exception from <code>execute</code> leaves the loop, so B is not reached. (<a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L131-L137">L131–137</a>)</p>
+<p><strong>Inference, edge case:</strong> with an executor that runs tasks inline, a <code>RejectedExecutionException</code> thrown <em>by A itself</em> and not handled would reach the same <code>catch</code>. A would then be invoked a second time.</p>
+</div>
+
+<div class="sec"><h2>A runtime failure stops the loop only if it escapes on the publishing thread</h2>
+<p>Say a listener throws <code>IllegalStateException</code>. “Handler returns” means an <code>ErrorHandler</code> is set and does not throw. (<a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L151-L164">L151–164</a>)</p>
+<div class="table wide"><table>
+<thead><tr><th>Where it fails</th><th>No ErrorHandler</th><th>Handler returns</th></tr></thead>
+<tbody>
+<tr><td>A, on an asynchronous executor thread</td><td>The exception goes to the executor, not the publisher. B is still invoked.</td><td>Handler receives it on A's thread. B is still invoked.</td></tr>
+<tr><td>A, on the publishing thread (no executor, or rejected)</td><td>Publisher receives it. <strong>B is skipped.</strong></td><td>Handler receives it. B runs.</td></tr>
+<tr><td>B, always on the publishing thread</td><td>Publisher receives it. Later listeners are skipped. A has already run or been submitted.</td><td>Handler receives it. The loop continues.</td></tr>
+</tbody></table></div>
+<p>The handler catches every <code>Throwable</code>, including <code>Error</code>s. If the handler itself throws, that exception escapes the same way an unhandled listener exception would. What an executor does with an escaped exception (log, drop, record in the thread) is <strong>unknown</strong> from this file.</p>
+<p><strong>Inference:</strong> an inline executor passes A's unhandled exception back through <code>execute</code>. The publisher then receives it and B is skipped, except for the <code>RejectedExecutionException</code> case above.</p>
+</div>
+
+<div class="sec"><h2>The exception to the rule: some ClassCastExceptions vanish</h2>
+<p>Before the <code>ErrorHandler</code> can see anything, <code>doInvokeListener</code> catches <code>ClassCastException</code>. It <strong>swallows</strong> the exception if either condition holds (<a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L166-L209">L166–209</a>):</p>
+<ul>
+<li>the message is <code>null</code>, or</li>
+<li>the message starts with the class name of the event, or of the payload for a <code>PayloadApplicationEvent</code>. Three JVM message formats are recognized.</li>
+</ul>
+<p>Swallowed means the listener call returns normally. The handler is not called, the publisher sees nothing, and the loop continues. The only record is a log line at <strong>trace</strong> level. Any other <code>ClassCastException</code> is rethrown and follows the table above.</p>
+<p>The stated intent is to ignore a type mismatch for lambda listeners whose generic event type could not be resolved. The check does not verify that, so keep these limits in mind:</p>
+<ul>
+<li>A real casting bug inside your listener is also hidden if its message passes the check. Work done before the throw is not undone by this code.</li>
+<li>Any <code>ClassCastException</code> with a <code>null</code> message is hidden, whatever caused it.</li>
+<li><strong>Inference:</strong> the match is a prefix test, so a failing class named <code>OrderLine</code> in the same package would match an event class named <code>Order</code>.</li>
+</ul>
+<p>Debugging tip: if a listener seems to stop partway with no error, turn on trace logging for the multicaster's class and look for “Non-matching event type for listener”.</p>
+</div>
+
+<div class="sec"><h2>What this page cannot tell you</h2>
+<ul>
+<li>How listeners are selected and ordered. <code>getApplicationListeners</code> is inherited from <code>AbstractApplicationEventMulticaster</code>.</li>
+<li>Which listeners return false from <code>supportsAsyncExecution()</code> by default.</li>
+<li>Which executor or error handler your application configures.</li>
+</ul>
+<details class="fold"><summary>Source map and evidence status: one file, lines 41–209</summary><div>
+<p>File: <a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java">SimpleApplicationEventMulticaster.java at commit 2bbe61d</a>. Line numbers come from the supplied local copy, <code>source/SimpleApplicationEventMulticaster.java</code>. That copy was not compared with GitHub.</p>
+<div class="table wide"><table>
+<thead><tr><th>Lines</th><th>What to check</th></tr></thead>
+<tbody>
+<tr><td>43–45, 81–118</td><td>Executor and handler are optional. Javadoc describes the defaults and propagation.</td></tr>
+<tr><td>126–129</td><td>Executor read once, then the listener loop.</td></tr>
+<tr><td>130–141</td><td>Submit, rejection fallback, or direct call.</td></tr>
+<tr><td>151–164</td><td>Handler wraps the call with <code>catch (Throwable)</code>.</td></tr>
+<tr><td>167–190</td><td>ClassCastException suppression, trace log, rethrow.</td></tr>
+<tr><td>193–209</td><td>Message prefix matching.</td></tr>
+</tbody></table></div>
+<p>Unmarked behavior is read from this code. “Inference” marks a consequence that depends on an assumed executor or input. Nothing was compiled or run.</p>
+</div></details>
+</div>

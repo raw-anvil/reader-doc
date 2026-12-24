@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep single-file explanations focused on one trace and its exceptions. [Five paired cases](evals/concise/README.md) used 23.7% fewer default words and 40.1% less generation cost at CLI list prices. Default reader scores stayed at 47/50 overall, with a missed FastAPI question.
+
 - Follow a worked example before opening the evidence. [Compare previous and progressive outputs](evals/disclosure/README.md) on ten prompts. The timed test now uses the progressive revision with a separate result set.
 
 - [Test reading time and accuracy](https://raw-anvil.github.io/reader-doc/study.html) on real code walkthroughs, individually or with a team. Developers can opt in to the [public comparison](https://raw-anvil.github.io/reader-doc/#community) or keep results local.

@@ -1,0 +1,65 @@
+<header class="hero"><h1>React.lazy throws the pending thenable until a result is stored</h1>
+<p class="lead"><code>lazy(ctor)</code> only stores your loader, <code>ctor</code>. The first call to <code>_init</code> (a "read") runs it. With a pending native Promise <code>P</code>, reads 1 and 2 both <strong>throw P itself</strong>, and the loader runs once.</p>
+<lanes title="Native Promise P: what each read does">
+Create | lazy(ctor): status Uninitialized (-1) → loader not called
+Read 1 | call ctor() → get P → P.then(...) → store Pending (0), P → throw P
+Read 2, P pending | see Pending → no ctor() call → throw P
+If P fulfills with M | callback stores Resolved (1), M → later reads return M.default
+If P rejects with E | callback stores Rejected (2), E → later reads throw E
+</lanes>
+</header>
+<section class="sec"><h2>The other loaders behave differently on read 1</h2>
+<p><code>M</code> is a module object such as <code>{default: Component}</code>. <code>E</code>, <code>E1</code> and <code>E2</code> are example errors.</p>
+<div class="table wide"><table>
+<thead><tr><th>Case</th><th>Read 1</th><th>Read 2</th><th>Later reads</th></tr></thead>
+<tbody>
+<tr><td>Native Promise fulfills after read 2</td><td>throws <code>P</code></td><td>throws <code>P</code></td><td>return <code>M.default</code></td></tr>
+<tr><td>Native Promise rejects after read 2</td><td>throws <code>P</code></td><td>throws <code>P</code></td><td>throw <code>E</code>; no retry</td></tr>
+<tr><td>Loader throws synchronously every time</td><td>runs loader, throws <code>E1</code></td><td>runs loader <em>again</em>, throws <code>E2</code></td><td>retry while status stays Uninitialized</td></tr>
+<tr><td>Thenable calls the success callback inside <code>then</code></td><td>returns <code>M.default</code></td><td>returns <code>M.default</code></td><td>same; loader ran once</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>Synchronous throw:</strong> the error leaves before any state is saved. If a retry returns a pending Promise instead, that read stores it and throws it.</li>
+<li><strong>Synchronous fulfillment:</strong> the callback stores Resolved while status is still Uninitialized. The later "set Pending" step is skipped, so read 1 returns.</li>
+</ul>
+</section>
+<section class="sec"><h2>One function makes every decision</h2>
+<p><code>lazyInitializer</code>, exposed as <code>_init</code>, does three checks in order:</p>
+<ol>
+<li>If Uninitialized, call the loader and attach callbacks to what it returns. If still Uninitialized afterwards, save that thenable as Pending. (lines 69–187)</li>
+<li>If Resolved, return <code>_result.default</code>. (lines 189–218)</li>
+<li>Otherwise, throw <code>_result</code>. This one line covers both the pending thenable and the rejection reason. (lines 219–220)</li>
+</ol>
+</section>
+<section class="sec"><h2>Limits that can surprise you</h2>
+<ul>
+<li><strong>Settled is not yet stored.</strong> Native Promise callbacks run asynchronously. This is JavaScript behavior, not something this file shows. So even an already-fulfilled Promise is thrown on read 1 (inference).</li>
+<li><strong>First stored result wins.</strong> Both callbacks ignore calls once status is Resolved or Rejected (lines 95–98, 133–136).</li>
+<li><strong>A broken thenable can retry.</strong> If <code>then</code> is missing or throws before calling a callback, status stays Uninitialized and the next read calls the loader again (lines 87–93).</li>
+<li><strong>A synchronously rejecting thenable</strong> would make read 1 throw the reason, not the thenable (inference from lines 133–140 and 219–220).</li>
+<li><strong>Bad module values are not converted to a rejection.</strong> <code>{}</code> returns <code>undefined</code>. <code>undefined</code> or <code>null</code> causes a TypeError on reading (inference from lines 206 and 218). Development builds also log some of these.</li>
+<li><strong>Development builds</strong> add timing and debug data (lines 72–85, 103–120, 141–158, 171–180). These do not change the outcomes in the table above.</li>
+<li>In both builds, callbacks add <code>status</code> and <code>value</code> or <code>reason</code> to the thenable if its <code>status</code> is undefined (lines 121–129, 159–167).</li>
+</ul>
+</section>
+<section class="sec"><h2>What this page does not establish</h2>
+<ul>
+<li><strong>Source match unverified.</strong> The evidence is a local copy of <code>source/ReactLazy.js</code>. The download from GitHub was not permitted, so it was not compared with the pinned commit. Line numbers come from the local copy.</li>
+<li><strong>Not executed.</strong> All outcomes come from reading the code.</li>
+<li><strong>Outside this file:</strong> who calls <code>_init</code>, how React handles a thrown thenable or error (for example with Suspense or error boundaries), and when it reads again.</li>
+<li><strong>Inference:</strong> the exported <code>lazy</code> function is what you use as <code>React.lazy</code>. This file does not show that export wiring.</li>
+</ul>
+<details class="fold"><summary>Source map: ReactLazy.js at 599f5cd, in execution order</summary><div>
+<p><a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js">packages/react/src/ReactLazy.js, pinned commit</a></p>
+<div class="table wide"><table>
+<thead><tr><th>Lines</th><th>What to check</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L224-L261">224–261</a></td><td><code>lazy</code> stores the loader and returns the wrapper</td></tr>
+<tr><td><a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L69-L93">69–93</a></td><td>Loader call and <code>then</code> subscription</td></tr>
+<tr><td><a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L94-L131">94–131</a></td><td>Success callback</td></tr>
+<tr><td><a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L132-L169">132–169</a></td><td>Rejection callback</td></tr>
+<tr><td><a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L181-L187">181–187</a></td><td>Save Pending</td></tr>
+<tr><td><a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L189-L222">189–222</a></td><td>Return or throw</td></tr>
+</tbody></table></div>
+</div></details>
+</section>
