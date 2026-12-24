@@ -2,9 +2,15 @@
 
 A skill for **Claude Code and Codex** that turns engineering notes into visual explanations, incident reports and runbooks.
 
-[Compare outputs](examples/README.md) · [Install](#install) · [Try the example](#try-the-example) · [Document types](#document-types) · [Checks](https://github.com/raw-anvil/reader-doc/actions/workflows/check.yml)
+[Why use it?](#why-use-reader-doc) · [Compare outputs](examples/README.md) · [Install](#install) · [Try the example](#try-the-example) · [Document types](#document-types) · [Checks](https://github.com/raw-anvil/reader-doc/actions/workflows/check.yml)
 
-## Same model, same prompt, different reports
+## Why use reader-doc?
+
+**How long did login take to recover after the fix?** One report gives you two timestamps, 09:58 and 10:05. The other says **7 minutes**. Now imagine every engineer, support lead and incident reviewer asking that same question.
+
+Use reader-doc when several people need to make a decision from the same notes. It gives your agent a reusable outline for each audience, so you can ask for an incident report, a runbook or a support update without writing a formatting brief each time.
+
+### Same model, same prompt, different reports
 
 We gave Claude Sonnet 5.6 the [same five on-call notes and instructions](examples/html-prompt.txt) in two fresh sessions. Only one had access to reader-doc. Claude invoked the skill in that session. These are screenshots of the unedited HTML files.
 
@@ -13,7 +19,21 @@ We gave Claude Sonnet 5.6 the [same five on-call notes and instructions](example
 | [![Status, event table and impact table](examples/screenshots/without.png)](examples/screenshots/without.png) | [![Headline, four impact metrics and a visual timeline](examples/screenshots/report.png)](examples/screenshots/report.png) |
 | [Open the original HTML](examples/without.html) | [Open the original HTML](examples/report.html) |
 
-Both reports caught the **12-minute alert delay**. The first put it in a timeline row. The second drew the impact window and broke out detection, response and recovery times.
+### What work is left for the reader?
+
+We checked where the answer appears, which calculations the reader has to do, and whether the output separates facts from proposed actions. You can check each row against the files above and the [two Slack messages](examples/README.md#support-message).
+
+| Reader’s task | Without reader-doc | With reader-doc | Why it matters |
+|---|---|---|---|
+| Brief the incident lead | Recovery time in the status box, duration in the summary | **45 minutes** and **recovered at 10:05** in the title | The headline alone answers both questions. |
+| Review the response | **1 of 4** elapsed times stated | **4 of 4** stated alongside the timeline | Three fewer time differences to calculate by hand. |
+| Explain the 38% peak | The impact table lists the peak and unknown user count. | The opening metrics put **38%** next to **unknown users affected**. | Both preserve the uncertainty. The second puts it up front. |
+| Plan a follow-up | Assign an owner and set a deadline. | Three proposed tasks cover expiry, prevention and user counts. Owners and dates remain open. | The team can review specific proposals without mistaking them for commitments. |
+| Reply to a customer | The Slack opening says the incident is resolved. Payment status comes later. | The first line gives recovery time and confirms payments were unaffected. | Support can reuse the opening line. |
+
+**How we counted.** We looked for four elapsed times stated in minutes, excluding the overall incident duration. Both reports gave onset to alert (12 min). Only the second also gave alert to diagnosis (10 min), alert to replacement (26 min) and replacement to recovery (7 min). These intervals overlap.
+
+**When to skip it.** For a quick personal lookup, the shorter baseline may be enough. In this [recorded run](examples/runs.json), Claude Code took **13.5 seconds** to generate the baseline report and **27.4 seconds** with the skill. This comparison measures what the documents contain. We haven’t measured human reading time or established an average speedup.
 
 [Compare the full reports and Slack messages](examples/README.md) · [Inspect the run records](examples/runs.json)
 
