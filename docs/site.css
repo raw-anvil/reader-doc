@@ -37,3 +37,6 @@ dialog::backdrop{background:#10282388}form{float:right}pre{white-space:pre-wrap;
  #panels article .actions a{white-space:nowrap}
 }
 @media(max-width:360px){nav a{display:none}.cost{font-size:10px}}
+.study-link{display:inline-flex;align-items:center;gap:12px;margin-top:16px;background:#dff0e6;border-radius:8px;padding:10px 14px;font-weight:650;text-decoration:none;font-size:15px}
+.study-link:hover{background:#cce6d7}.study-link span{font-weight:450;font-size:13px}
+@media(max-width:560px){.study-link span{display:none}}

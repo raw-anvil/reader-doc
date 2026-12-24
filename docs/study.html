@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timed reading test · reader-doc</title>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="study.css">
+<header><a href="./" class="brand">reader-doc</a><nav><a href="https://github.com/raw-anvil/reader-doc/tree/main/evals/human">Method ↗</a><a href="./">Back to demo</a></nav></header>
+<main>
+<section id="welcome">
+  <p class="eyebrow">DEVELOPER READING TEST</p>
+  <h1>How quickly can you find the answer?</h1>
+  <p class="introline">Read two code walkthroughs and solve four questions per document. One uses reader-doc. You’ll find out which one after both rounds.</p>
+  <div class="two">
+    <article>
+      <h2>Start a personal test</h2>
+      <p>Two different projects, one document type. You can refer to each document as you answer. The clock stops on submission, with an untimed break between rounds.</p>
+      <label for="kind">Document type</label>
+      <select id="kind"><option value="explain">Explanation</option><option value="deep">Deep dive</option></select>
+      <p id="ready" role="status">Preparing the documents…</p>
+      <button class="primary" id="start" disabled>Start round 1 →</button>
+    </article>
+    <article>
+      <h2>Compare a team</h2>
+      <p>Invite one developer per link. Each set of 20 balances topics and order. Ask people who agree to share their results to send you their downloaded JSON.</p>
+      <button id="links">Get invitation links</button>
+      <p>Choose all returned files together. Results are grouped by document type, with duplicate sessions counted once.</p>
+      <label class="button" for="files">Load result files</label>
+      <input type="file" id="files" class="visually-hidden" multiple accept=".json,application/json">
+    </article>
+  </div>
+  <div id="group" role="status"></div>
+  <p class="note">No sign-in or automatic uploads. Answers and timing stay in this tab unless you download a file. Reloading ends the session. Use a large screen if possible and avoid looking at the demo first.</p>
+</section>
+<section id="play" hidden>
+  <div class="roundhead"><h2 id="round" tabindex="-1"></h2><div><span id="progress"></span> <time id="timer">0:00</time></div></div>
+  <div class="workarea"><div id="paper"></div>
+    <form id="quiz"><div id="questions"></div><button class="primary" type="submit" disabled>Submit answers</button></form>
+  </div>
+  <p id="warning" role="status"></p>
+</section>
+<section id="break" hidden>
+  <p class="eyebrow">ROUND 1 OF 2 COMPLETE</p>
+  <h1 tabindex="-1">Take a break.</h1>
+  <p>The timer is off. Start the second document when you’re ready. Both scores will appear together.</p>
+  <button id="second" class="primary">Start round 2 →</button>
+</section>
+<section id="results" hidden>
+  <p class="eyebrow">YOUR RESULTS</p><h1 tabindex="-1">Time and accuracy</h1>
+  <div id="comparison"></div>
+  <p class="note">This is one comparison across different topics. Familiarity, question difficulty and order can affect the result. It cannot establish which format works better overall.</p>
+  <div class="buttons"><button class="primary" id="download">Download my JSON</button><a href="study.html">New session</a><a href="./">Explore the demo</a></div>
+  <p class="note">The file includes a random session ID, assigned documents, answers, elapsed times and interruption flags. Share it only if you choose.</p>
+  <div id="review"></div>
+</section>
+<dialog><form method="dialog"><button>Close ×</button></form><h2>Team invitations</h2>
+<p>Send one link per developer. Use the same type and similar screen sizes across a group. You can copy the whole list below.</p>
+<textarea readonly rows="8" aria-label="Invitation links"></textarea><button id="copy">Copy links</button></dialog>
+<noscript>This local test needs JavaScript enabled.</noscript>
+</main>
+<script type="module" src="study.mjs"></script>
+</html>

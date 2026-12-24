@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {plan, validate, summarize, balanced} from '../../docs/metrics.mjs';
+
+const block = Array.from({length:20}, (_,slot) => ({slot}));
+const counts = new Map();
+for (const {slot} of block) {
+  const pair = plan(slot);
+  assert.notEqual(pair[0].project, pair[1].project);
+  assert.notEqual(pair[0].arm, pair[1].arm);
+  pair.forEach(({project,arm}, i) => {
+    const key = [project,arm,i].join('/');
+    counts.set(key, (counts.get(key) || 0)+1);
+  });
+}
+assert.equal(counts.size,20);
+for (const n of counts.values()) assert.equal(n,2);
+assert(balanced(block));
+assert(!balanced([...block.slice(1),block[1]]));
+for (const slot of [-1,0.5,20,'2']) assert.throws(() => plan(slot));
+
+function sample(slot, plain, skill, interrupted=false) {
+  return validate({version:'v', kind:'deep', id:String(slot).padStart(32,'0'), slot,
+    rounds:plan(slot).map(({arm,project},i) => ({
+      arm, project, interrupted:interrupted && i===0,
+      ms:arm==='plain' ? plain : skill,
+      answers:arm==='plain' ? [0,1,2,2] : [0,0,0,2]
+    }))}, 'v');
+}
+const a = sample(0,1000,700);
+const b = sample(5,2000,1000);
+const c = sample(7,9000,9100,true);
+for (const change of [{answers:[0,1,2,3]}, {answers:[]}, {arm:'skill'}, {ms:0}, {interrupted:1}]) {
+  const record = structuredClone(a);
+  Object.assign(record.rounds[0],change);
+  assert.throws(() => validate(record,'v'));
+}
+assert.throws(() => validate(a,'old'));
+assert.deepEqual(summarize([a,b,c]), {
+  count:3,timed:2,plain:{correct:3,percent:25,ms:1500},
+  skill:{correct:9,percent:75,ms:850},points:50,delta:-650
+});
+assert.equal(summarize([c]).delta,null);
+assert.equal(summarize([a,b,sample(3,100,2000)]).delta,-300);

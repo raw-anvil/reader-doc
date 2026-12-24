@@ -1,0 +1,137 @@
+{
+  "items": {
+    "react": [
+      [
+        "Which state is assigned after subscribing to a still-unsettled native Promise?",
+        "Pending",
+        "Resolved",
+        "Rejected"
+      ],
+      [
+        "What happens on another read while pending?",
+        "Same thenable is thrown",
+        "New loader starts",
+        "Null returned"
+      ],
+      [
+        "What does a successful read return for a normal module?",
+        "Module default",
+        "Entire module",
+        "Loader function"
+      ],
+      [
+        "What state remains when the loader itself immediately throws?",
+        "Uninitialized",
+        "Rejected",
+        "Pending"
+      ]
+    ],
+    "spring": [
+      [
+        "An executor exists but a listener opts out. Where is it called?",
+        "Locally",
+        "Always submitted",
+        "Nowhere"
+      ],
+      [
+        "What if submission throws RejectedExecutionException?",
+        "Invoke locally",
+        "Drop event",
+        "Retry three times"
+      ],
+      [
+        "What is the handler called with on ordinary runtime failure?",
+        "Thrown error",
+        "Event only",
+        "Listener name"
+      ],
+      [
+        "What if a ClassCastException has a null message?",
+        "Suppressed in doInvokeListener",
+        "Always rethrown",
+        "Resubmitted"
+      ]
+    ],
+    "kafka": [
+      [
+        "With initial 100, multiplier 2, cap 800 and jitter 0, what is attempt zero?",
+        "100",
+        "0",
+        "200"
+      ],
+      [
+        "At which attempt does this example first reach 800?",
+        "3",
+        "4",
+        "5"
+      ],
+      [
+        "What happens to jitter 1.2?",
+        "IllegalArgumentException",
+        "Silently clipped",
+        "Always accepted"
+      ],
+      [
+        "What value is stored as the initial interval for initial 900 and cap 800?",
+        "800",
+        "900",
+        "0"
+      ]
+    ],
+    "fastapi": [
+      [
+        "By default what happens to the key _sa_state?",
+        "Omitted",
+        "Renamed",
+        "Kept"
+      ],
+      [
+        "How is a tuple of tags encoded?",
+        "List",
+        "Tuple",
+        "Set"
+      ],
+      [
+        "Include name and tags but exclude tags. Which keys remain?",
+        "name",
+        "tags",
+        "name and tags"
+      ],
+      [
+        "Which custom encoder wins when an exact type and a base class match?",
+        "Exact type",
+        "Base class",
+        "Both run"
+      ]
+    ],
+    "axios": [
+      [
+        "How does ejection mark a middle entry?",
+        "Null slot",
+        "Array splice",
+        "Empty string"
+      ],
+      [
+        "Register A B C then eject B. Which handlers are visited?",
+        "A and C",
+        "B alone",
+        "All three"
+      ],
+      [
+        "After registering A B C and ejecting B and C, what ID does D get?",
+        "3",
+        "1",
+        "2"
+      ],
+      [
+        "Does clear reset nextId?",
+        "No",
+        "Yes",
+        "Only during iteration"
+      ]
+    ]
+  },
+  "pages": "ded762f88dfa5c54359b6bd486a3c34f2446c9cae355d06a492b169ec8711be7",
+  "protocol": 1,
+  "version": "bdcefd9326c786df"
+}
