@@ -40,6 +40,33 @@ Each pair received identical user input in separate temporary directories with t
 
 The [pilot audit](results/pilot.json) dropped the prompt’s first line. Three outputs were flagged for calling the incidents fictional even though the omitted line said exactly that. We restored the full input and reran all twelve reviews. The table uses the corrected pass. Pilot cost was $0.2645 extra.
 
+## Can a report contain every timestamp and still be wrong?
+
+Yes. Swap **09:32 Alert** and **09:58 Certificate replaced**. The old check still finds both times. The timeline check reports that the alert appears at 09:58 and the certificate replacement at 09:32.
+
+We tried every pair of four event times in each of the twelve saved reports. Each swap replaced both timestamps throughout one in-memory copy. The files on disk and the original benchmark scores are unchanged.
+
+| Input | Original pattern checks | With event bindings |
+|---|---:|---:|
+| Original reports accepted | 12/12 | 12/12 |
+| Swapped reports rejected | 0/72 | 72/72 |
+
+These are **synthetic errors on known examples**, not 72 independent model runs. The rules were written against the existing labels. They measure sensitivity to these swaps only.
+
+Run the stricter check on a report from the repository root. Substitute `export` for `login` in all three paths to check the other case.
+
+```sh
+python3 scripts/facts.py evals/paired/results/reports/login-1-with.html \
+  evals/paired/cases/login.json --timeline evals/paired/cases/login.timeline.json
+python3 evals/paired/test_timeline.py
+```
+
+The same optional flag works with `scripts/review.py`. It can also read an inline `timeline` object in the claims file. Use a trusted mapping like [login](cases/login.timeline.json) or [export](cases/export.timeline.json). Each key names an event, `time` is a 24-hour HH:MM value and `label` is a case-insensitive regular expression matched at the beginning of an event label.
+
+- **Tables:** put the event and time in the first two cells of the same row, in either order. Additional duration columns are ignored.
+- **Inline SVG:** put the label and time in separate text elements sharing an identical x attribute within one SVG. Use one event per column. Transforms, overlapping columns and multiple dates are outside this check.
+- A missing pairing or a second conflicting time fails the check. Unsupported layouts, prose and paraphrases can look like missing pairings. Review the evidence before changing a report. The checker cannot verify general causality or decide which source is correct.
+
 ## Check and repair a draft
 
 Use trusted local HTML and trusted rule files. Chrome renders the supplied document. The default command makes no model calls and exits nonzero on a failing check. Use a fresh destination for every run.

@@ -7,7 +7,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from facts import check
+from facts import check, load_rules
 
 CHECK = Path(__file__).with_name("check.mjs")
 
@@ -21,6 +21,7 @@ def inspect(page, rules, shots):
         raise RuntimeError(process.stderr)
     views = json.loads(process.stdout)["views"]
     return dict(facts=[r["claim"] for r in facts if not r["passed"]],
+                conflicts={r["claim"]: r["conflicts"] for r in facts if r["conflicts"]},
                 errors={v["view"]: v["bad"] for v in views if v["bad"]},
                 warnings={v["view"]: v["warn"] for v in views if v["warn"]},
                 first_figure=views[0]["info"]["firstPic"],
@@ -60,7 +61,7 @@ def review(page, rules, out, attempts=0, source=None):
         if not report["facts"] and not report["errors"]:
             return True
         if index < attempts:
-            html, cost = revise(page, source, {k: report[k] for k in ("facts", "errors")})
+            html, cost = revise(page, source, {k: report[k] for k in ("facts", "errors", "conflicts") if k in report})
             page = out / f"revision-{index + 1}.html"
             page.write_text(html)
     return False
@@ -73,8 +74,9 @@ if __name__ == "__main__":
     cli.add_argument("out", type=Path)
     cli.add_argument("--repairs", type=int, default=0)
     cli.add_argument("--source", type=Path)
+    cli.add_argument("--timeline", type=Path, help="Optional event and HH:MM mapping")
     args = cli.parse_args()
-    passed = review(args.page, json.loads(args.rules.read_text()), args.out, args.repairs,
+    passed = review(args.page, load_rules(args.rules, args.timeline), args.out, args.repairs,
                     args.source.read_text() if args.source else None)
     print(args.out / "review.json")
     raise SystemExit(0 if passed else 1)

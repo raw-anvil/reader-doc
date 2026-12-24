@@ -39,14 +39,25 @@ def check(html, rules):
         missing = [p for p in required if not re.search(p, text, re.I)]
         conflicts = [m.group() for p in rule.get("forbid", []) if (m := re.search(p, text, re.I))]
         checks.append(dict(claim=label, passed=not (missing or conflicts), missing=missing, conflicts=conflicts))
+    if "timeline" in rules:
+        from timeline import check_timeline
+        checks.extend(check_timeline(html, rules["timeline"]))
     return checks
+
+
+def load_rules(path, timeline=None):
+    rules = json.loads(path.read_text())
+    if timeline is not None:
+        rules["timeline"] = json.loads(timeline.read_text())
+    return rules
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("html", type=Path)
     cli.add_argument("rules", type=Path)
+    cli.add_argument("--timeline", type=Path, help="Optional event and HH:MM mapping")
     args = cli.parse_args()
-    result = check(args.html.read_text(), json.loads(args.rules.read_text()))
+    result = check(args.html.read_text(), load_rules(args.rules, args.timeline))
     print(json.dumps(result, indent=2))
     raise SystemExit(int(any(not row["passed"] for row in result)))

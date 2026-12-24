@@ -55,6 +55,8 @@ The extra cost bought consistent visual summaries in this sample. Both groups pr
 
 [Inspect all 12 reports, token counts, review costs and limitations](evals/paired/README.md) · [See a failed check and automatic repair](evals/paired/README.md#check-and-repair-a-draft)
 
+**What if the alert and recovery times are reversed?** We tested all 72 two-time swaps across these 12 reports. The original patterns missed every swap. [Optional timeline rules](evals/paired/README.md#can-a-report-contain-every-timestamp-and-still-be-wrong) caught all 72 and accepted the 12 originals. These are targeted regression tests on known layouts.
+
 ### Measure reader outcomes
 
 [Run the offline reader study](evals/study/README.md) to measure answer accuracy, support decisions and task time across the twelve reports. No participant results are available yet.
