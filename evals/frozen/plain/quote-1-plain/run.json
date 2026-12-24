@@ -1,0 +1,28 @@
+{
+  "name": "quote-1-plain",
+  "skills": [],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 10,
+    "outputTokens": 10338,
+    "cacheReadInputTokens": 76561,
+    "cacheCreationInputTokens": 16570,
+    "webSearchRequests": 0,
+    "costUSD": 0.17733610000000002,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 744,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 16570,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.17733610000000002,
+  "duration_ms": 58067,
+  "output_sha256": "ae22d71a0c6ce0e58b8b9bcc40c344894bcd043017909c1c5b8e7a599f37a8fe",
+  "denials": 2,
+  "reads": [],
+  "revision": "absent",
+  "prompt_sha256": "4fff27c090c780ca8cc97de682eb5c0dc7f9f2d5e84162081887e0cf1c7675d4"
+}

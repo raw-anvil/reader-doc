@@ -23,7 +23,7 @@ def prompt(case):
                              'Complete without follow-up questions. Do not publish.')
 
 
-def run(job, *, cases=CASES, commands=(COMMAND,), revision=None):
+def run(job, *, cases=CASES, commands=(COMMAND,), revision=None, task=None, source=None):
     key, n, arm, root, out = job
     case = cases[key]
     name = f"{key}-{n}-{arm}"
@@ -32,16 +32,20 @@ def run(job, *, cases=CASES, commands=(COMMAND,), revision=None):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         skill = work / ".claude/skills/reader-doc"
-        skill.mkdir(parents=True)
-        for part in ("SKILL.md", "scripts", "templates", "types", "diagrams.md", "media.md", "sync.md"):
+        if source:
+            shutil.copytree(source, work / "source")
+        if root:
+            skill.mkdir(parents=True)
+        for part in ("SKILL.md", "scripts", "templates", "types", "diagrams.md", "media.md", "sync.md") if root else ():
             src = root / part
             if src.is_dir():
                 shutil.copytree(src, skill / part, ignore=shutil.ignore_patterns("__pycache__"))
             else:
                 shutil.copyfile(src, skill / part)
-        if (root / "verification.md").exists():
+        if root and (root / "verification.md").exists():
             shutil.copyfile(root / "verification.md", skill / "verification.md")
-        proc = subprocess.run(["claude", "-p", prompt(case), *FLAGS, "--tools", TOOLS + ",Bash",
+        task = task or prompt(case)
+        proc = subprocess.run(["claude", "-p", task, *FLAGS, "--tools", TOOLS + ",Bash",
                                "--allowedTools", TOOLS, *(f"Bash({cmd})" for cmd in commands)],
                               cwd=work, capture_output=True, text=True, timeout=900)
         events = [json.loads(line) for line in proc.stdout.splitlines() if line.startswith("{")]
@@ -51,7 +55,7 @@ def run(job, *, cases=CASES, commands=(COMMAND,), revision=None):
         calls = [b for e in events if e["type"] == "assistant" for b in e["message"]["content"]
                  if b["type"] == "tool_use"]
         skills = [b["input"]["skill"] for b in calls if b["name"] == "Skill"]
-        if skills != ["reader-doc"]:
+        if skills != (["reader-doc"] if root else []):
             raise RuntimeError(name + " skill invocation " + repr(skills))
         doc = "doc." + case["format"]
         shutil.copyfile(work / doc, dest / doc)
@@ -65,7 +69,7 @@ def run(job, *, cases=CASES, commands=(COMMAND,), revision=None):
                        reads=[Path(b["input"]["file_path"]).name for b in calls if b["name"] == "Read"])
         if revision:
             import hashlib
-            metrics.update(revision=revision, prompt_sha256=hashlib.sha256(prompt(case).encode()).hexdigest())
+            metrics.update(revision=revision, prompt_sha256=hashlib.sha256(task.encode()).hexdigest())
         (dest / "run.json").write_text(json.dumps(metrics, indent=2) + "\n")
         print(name, metrics["usd"], metrics["reads"], flush=True)
 

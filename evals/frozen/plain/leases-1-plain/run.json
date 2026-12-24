@@ -1,0 +1,28 @@
+{
+  "name": "leases-1-plain",
+  "skills": [],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 8,
+    "outputTokens": 9684,
+    "cacheReadInputTokens": 50634,
+    "cacheCreationInputTokens": 15952,
+    "webSearchRequests": 0,
+    "costUSD": 0.16572739999999997,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 1426,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 15952,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.16572739999999997,
+  "duration_ms": 56810,
+  "output_sha256": "b7263367277fb73b79550fcdd6a7cf0300a3dcb37b155a9a274c2a270fbf17d2",
+  "denials": 1,
+  "reads": [],
+  "revision": "absent",
+  "prompt_sha256": "d5ff35da7265946b583ee1770d1c0c60e755b759ec6d88ab68eb34e73a6cac93"
+}

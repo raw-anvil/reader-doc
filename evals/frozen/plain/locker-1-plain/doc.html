@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the parcel locker works: a guide for new support staff</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #1c1c1c; background: #fff; }
+  h1 { font-size: 1.6rem; line-height: 1.3; }
+  h2 { font-size: 1.2rem; margin-top: 2rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #bbb; padding: .5rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f2f2f2; }
+  .flow { border: 1px solid #bbb; border-radius: 6px; padding: .75rem 1rem; margin: .4rem 0; }
+  .ok { border-left: 6px solid #2e7d32; }
+  .late { border-left: 6px solid #b45309; }
+  .no { border-left: 6px solid #b91c1c; }
+  .arrow { text-align: center; color: #666; }
+</style>
+</head>
+<body>
+
+<h1>How the parcel locker works</h1>
+<p>When a courier scans a parcel, the locker holds a free slot for <strong>7 minutes</strong>. The door must close <strong>before</strong> that time runs out for the parcel to count as stored.</p>
+
+<h2>The flow</h2>
+<div class="flow"><strong>1. The courier scans the parcel.</strong></div>
+<div class="arrow" aria-hidden="true">↓</div>
+<div class="flow"><strong>2. Is a slot free?</strong></div>
+<div class="flow no"><strong>No:</strong> the parcel is rejected. No reservation is made, so no 7-minute timer starts.</div>
+<div class="flow"><strong>Yes:</strong> a slot is reserved. It expires 7 minutes after the scan.</div>
+<div class="arrow" aria-hidden="true">↓</div>
+<div class="flow"><strong>3. When does the door close?</strong></div>
+<div class="flow ok"><strong>Before expiry:</strong> the parcel is marked <em>stored</em> and an SMS is sent.</div>
+<div class="flow late"><strong>At expiry or later:</strong> it is too late. A manual check is created. <strong>No SMS is sent.</strong></div>
+
+<h2>Two examples: one minute makes the difference</h2>
+<p>Both parcels are scanned at <strong>13:20</strong> and get a slot, so both reservations expire at <strong>13:27</strong>.</p>
+<table>
+  <thead>
+    <tr><th scope="col">Door closes</th><th scope="col">Compared with 13:27</th><th scope="col">Result</th><th scope="col">SMS?</th></tr>
+  </thead>
+  <tbody>
+    <tr class="ok"><td>13:26</td><td>Before expiry</td><td>Marked stored</td><td>Yes, sent</td></tr>
+    <tr class="late"><td>13:27</td><td>Exactly at expiry, so too late</td><td>Manual check created</td><td>No, never</td></tr>
+  </tbody>
+</table>
+
+<h2>When a contact comes in</h2>
+<table>
+  <thead>
+    <tr><th scope="col">You hear</th><th scope="col">What to check and say</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>"I didn't get an SMS."</td><td>Compare the door-close time with the expiry time. If the door closed at or after expiry, no SMS is expected: look for the manual check. If it closed before expiry, an SMS should have been sent.</td></tr>
+    <tr><td>"I closed the door right at 7 minutes."</td><td>Exactly 7 minutes counts as late. Only a close before expiry is on time.</td></tr>
+    <tr><td>"The locker rejected my parcel."</td><td>If no slot was free, this is expected. Nothing was reserved for that parcel.</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

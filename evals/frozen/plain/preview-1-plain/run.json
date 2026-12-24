@@ -1,0 +1,28 @@
+{
+  "name": "preview-1-plain",
+  "skills": [],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 4,
+    "outputTokens": 1595,
+    "cacheReadInputTokens": 19072,
+    "cacheCreationInputTokens": 7752,
+    "webSearchRequests": 0,
+    "costUSD": 0.048873200000000006,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 0,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 7752,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.048873200000000006,
+  "duration_ms": 10701,
+  "output_sha256": "ba76023471d20e65553f30531e482976be90191596dc637bac8f6f1f17103c24",
+  "denials": 0,
+  "reads": [],
+  "revision": "absent",
+  "prompt_sha256": "e71364433407b60f2e012a6e93706168d05f42555ede02a15cf9085706f36bb5"
+}

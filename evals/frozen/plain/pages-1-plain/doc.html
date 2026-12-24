@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offset vs. Cursor Pagination: A Study Guide</title>
+<style>
+  body { font: 17px/1.6 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 2rem 1rem; color: #1d1d1f; background: #fff; }
+  h1, h2, h3 { line-height: 1.25; }
+  h2 { margin-top: 2.5rem; border-bottom: 1px solid #ddd; padding-bottom: .3rem; }
+  code, pre { font-family: ui-monospace, Menlo, monospace; background: #f4f4f6; border-radius: 4px; }
+  code { padding: .1em .3em; }
+  pre { padding: .8rem 1rem; overflow-x: auto; }
+  pre code { padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f4f4f6; }
+  .note { border-left: 4px solid #3b6fd4; background: #eef3fc; padding: .6rem 1rem; }
+  details { margin: .5rem 0 1.5rem; }
+  summary { cursor: pointer; font-weight: 600; color: #2552a8; }
+</style>
+</head>
+<body>
+
+<h1>Offset vs. Cursor Pagination</h1>
+<p>A study guide for junior engineers. When you finish, you should be able to work out what each method returns when the list changes between requests.</p>
+
+<h2>1. The toy service</h2>
+<p>The service returns unique IDs, sorted from highest to lowest, <strong>2 per page</strong>. It starts with:</p>
+<pre><code>[90, 80, 70, 60]</code></pre>
+<p>Each request reads the list as it is when that request runs. The request forms below are made-up notation for this guide.</p>
+
+<h2>2. The two methods</h2>
+<table>
+  <tr><th></th><th>Offset</th><th>Cursor</th></tr>
+  <tr><th>Question asked</th><td>"Skip this many rows, then give me 2."</td><td>"Give me 2 IDs strictly below the last one I saw."</td></tr>
+  <tr><th>Client remembers</th><td>A count of rows</td><td>The last seen ID</td></tr>
+  <tr><th>First page</th><td><code>list(offset=0, limit=2)</code></td><td><code>list(limit=2)</code></td></tr>
+  <tr><th>Next page</th><td><code>list(offset=2, limit=2)</code></td><td><code>list(before=80, limit=2)</code></td></tr>
+</table>
+<p>Here <code>before=80</code> means <code>id &lt; 80</code>. It describes position in this descending list, not time.</p>
+
+<h2>3. Page one, then an insert</h2>
+<p>Both methods return the same first page:</p>
+<pre><code>[90, 80]</code></pre>
+<p>The offset client will next skip 2 rows. The cursor client saves <code>80</code>.</p>
+<p>Before either asks for page two, ID <code>95</code> is inserted. Because the list is descending, it goes at the front:</p>
+<pre><code>[95, 90, 80, 70, 60]</code></pre>
+
+<h2>4. Page two with offset</h2>
+<p>Request: <code>list(offset=2, limit=2)</code></p>
+<pre><code>position:   0   1  |  2   3  |  4
+ID:        95  90  | 80  70  | 60
+           skipped | returned</code></pre>
+<p>Result: <code>[80, 70]</code>.</p>
+<p><strong>80 appears twice</strong>, once on each page. The insert pushed every existing row one position down, but "skip 2" did not change. It now skips <code>95</code> (never shown to this client) and <code>90</code>.</p>
+
+<h2>5. Page two with a cursor</h2>
+<p>Request: <code>list(before=80, limit=2)</code></p>
+<pre><code>ID:        95  90  80  | 70  60
+id &lt; 80?   no  no  no  | yes yes</code></pre>
+<p>Result: <code>[70, 60]</code>.</p>
+<p>Nothing repeats. The boundary is an ID value, so adding a row above it does not move it. <code>80</code> itself is excluded because the comparison is strictly "below". Using <code>id &lt;= 80</code> would return <code>[80, 70]</code> and repeat <code>80</code>.</p>
+<p>The cursor client has <strong>not</strong> seen <code>95</code>, and following the cursor further will not reach it, since 95 is not below 80 or any later cursor.</p>
+
+<h2>6. Side by side</h2>
+<table>
+  <tr><th></th><th>Offset</th><th>Cursor</th></tr>
+  <tr><th>Page 1 (before insert)</th><td>[90, 80]</td><td>[90, 80]</td></tr>
+  <tr><th>Page 2 (after insert)</th><td>[80, 70]</td><td>[70, 60]</td></tr>
+  <tr><th>Page 3 request</th><td><code>offset=4</code></td><td><code>before=60</code></td></tr>
+  <tr><th>Page 3 (no further changes)</th><td>[60]</td><td>[ ]</td></tr>
+  <tr><th>Repeated</th><td>80</td><td>none</td></tr>
+  <tr><th>Not seen in this pass</th><td>95</td><td>95</td></tr>
+</table>
+
+<h2>7. What changes on a fresh read</h2>
+<p>A <em>fresh read</em> means starting again at page one: offset 0, or no cursor. Assuming the list is now <code>[95, 90, 80, 70, 60]</code> and stays that way:</p>
+<table>
+  <tr><th>Page</th><th>Offset request → result</th><th>Cursor request → result</th></tr>
+  <tr><td>1</td><td><code>offset=0</code> → [95, 90]</td><td>no cursor → [95, 90]</td></tr>
+  <tr><td>2</td><td><code>offset=2</code> → [80, 70]</td><td><code>before=90</code> → [80, 70]</td></tr>
+  <tr><td>3</td><td><code>offset=4</code> → [60]</td><td><code>before=70</code> → [60]</td></tr>
+</table>
+<p>Now <code>95</code> appears on page one, the page boundaries have shifted, and the cursor client saves different values than before. The two methods agree here only because the list did not change during this pass.</p>
+<div class="note">
+  <p><strong>A cursor is not a snapshot.</strong> It does not freeze the list or remember what it looked like at page one. It only stores a boundary. Each later request reads current data on one side of that boundary, so inserts or deletions below it can change what you get next. This guide makes no claim of snapshot isolation for either method.</p>
+  <p>A fresh read is not a snapshot either. If the list changes while you are paging through it again, the same effects can happen again.</p>
+</div>
+
+<h2>8. When to use which</h2>
+<ul>
+  <li><strong>Offset</strong> is simple and lets a client jump to a position, such as "skip 4". Its weakness is that inserts and deletions before that position shift the results.</li>
+  <li><strong>Cursor</strong> suits "load more" browsing, where the client continues from where it stopped. It does not by itself offer a jump to page N, and it will not show new rows above the cursor.</li>
+</ul>
+<p>The cursor behaviour described here depends on IDs being unique, the sort order matching the comparison (descending with <code>&lt;</code>), and an item's ID not changing.</p>
+
+<h2>9. Exercises</h2>
+<p>Each exercise starts over from <code>[90, 80, 70, 60]</code> with page one, <code>[90, 80]</code>, already received. Work out your answer before opening it. Some exercises try changes other than inserting 95.</p>
+
+<h3>Exercise 1: No changes</h3>
+<p>Nothing is inserted or deleted. What is page two with each method?</p>
+<details><summary>Show answer</summary>
+<p>Both return <code>[70, 60]</code>. Without a change between requests, "skip 2" and "below 80" point to the same place.</p>
+</details>
+
+<h3>Exercise 2: Two inserts at the front</h3>
+<p>IDs <code>95</code> and <code>99</code> are inserted before page two. What does each method return?</p>
+<details><summary>Show answer</summary>
+<p>The list is <code>[99, 95, 90, 80, 70, 60]</code>. Offset 2 returns <code>[90, 80]</code>, repeating all of page one. The cursor <code>before=80</code> returns <code>[70, 60]</code>.</p>
+</details>
+
+<h3>Exercise 3: Insert below the cursor</h3>
+<p>ID <code>75</code> is inserted before page two. What does each method return?</p>
+<details><summary>Show answer</summary>
+<p>The list is <code>[90, 80, 75, 70, 60]</code>. Both return <code>[75, 70]</code>. The cursor does pick up the new row because 75 is below 80. This is why a cursor is not a snapshot.</p>
+</details>
+
+<h3>Exercise 4: Delete a seen row</h3>
+<p>ID <code>90</code> is deleted before page two. What does each method return, and does either miss anything?</p>
+<details><summary>Show answer</summary>
+<p>The list is <code>[80, 70, 60]</code>. Offset 2 returns <code>[60]</code>, so <code>70</code> is skipped. The cursor returns <code>[70, 60]</code>.</p>
+</details>
+
+<h3>Exercise 5: Delete the cursor row</h3>
+<p>ID <code>80</code> is deleted before page two. Does <code>before=80</code> still work?</p>
+<details><summary>Show answer</summary>
+<p>Yes, in this service. The request compares values (<code>id &lt; 80</code>) and does not need row 80 to exist. It returns <code>[70, 60]</code>. Offset 2 reads <code>[90, 70, 60]</code> and returns only <code>[60]</code>, skipping <code>70</code>.</p>
+</details>
+
+<h3>Exercise 6: Explain it to a teammate</h3>
+<p>A teammate says, "We use cursors, so users see a consistent copy of the list." What would you say?</p>
+<details><summary>Show answer</summary>
+<p>A cursor keeps a boundary, not a copy. In this service it prevents the insert of 95 from causing a repeat, but rows added below the boundary can appear (Exercise 3), rows deleted below it will be absent, and rows added above it are not reached until a fresh read.</p>
+</details>
+
+</body>
+</html>

@@ -77,3 +77,31 @@ python3 evals/frozen/triggers.py "$tmp/selection"
 ```
 
 Use new directories for a new experiment. The generator skips existing records for the same revision. The checker skips saved reviews and layout checks. The summary rejects a changed prompt, mismatched model or revision, missing pair or modified document.
+
+## Three conditions
+
+[18 additional no-install documents](plain) complete the three-way comparison. The original [36 skill documents](results) remain unchanged. We removed only the explicit invocation sentence and omitted the installation. The task, delivery format, Sonnet version, tool list, shell permissions and scoring stayed fixed. Each plain record has an empty skill call list. The plain batch ran later with six workers, so timing and cache effects can differ. One run per task and arm cannot establish statistical equivalence.
+
+| Mean or count | Plain | Previous | Current |
+|---|---:|---:|---:|
+| Generation USD | 0.0662 | 0.1955 | 0.1381 |
+| Generation plus audit USD | 0.0897 | 0.2258 | 0.1660 |
+| Tokens including cache reads | 43,576 | 163,655 | 133,925 |
+| Output tokens | 2,710 | 8,606 | 5,110 |
+| Seconds | 17.75 | 71.08 | 59.58 |
+| Tool denials | 6 | 47 | 32 |
+| Content checks | 90/90 | 90/90 | 90/90 |
+| First-screen figures | 0/10 | 10/10 | 10/10 |
+| Pages with layout errors | 3/10 | 0/10 | 0/10 |
+
+The [pagination guide](plain/pages-1-plain/layout.json), [preview RFC](plain/preview-1-plain/layout.json) and [fare calculation](plain/quote-1-plain/layout.json) overflowed a 390px viewport. A visible figure is a format check, not a measure of diagram correctness. The plain arm passed all selected literal checks. The user-facing cost tradeoff is real.
+
+Run `python3 evals/frozen/three.py` offline. To collect another plain batch, use the following commands in a trusted checkout. Collection and audits incur charges.
+
+```sh
+tmp=$(mktemp -d)
+python3 evals/frozen/three.py --collect "$tmp/plain"
+# Inspect generated HTML first.
+python3 evals/frozen/check.py "$tmp/plain" --shots "$tmp/shots" --audit
+python3 evals/frozen/three.py --report "$tmp/plain"
+```
