@@ -21,3 +21,5 @@ jobs:
       - run: python3 evals/frozen/three.py
       - run: python3 evals/source-lab/score.py
       - run: python3 evals/reader/reader.py
+      - run: python3 evals/source-lab/build.py --check
+      - run: node --check docs/site.js
