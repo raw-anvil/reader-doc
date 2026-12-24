@@ -1,0 +1,5 @@
+If reader-doc is available, invoke it. Otherwise proceed normally. Write an English HTML incident report for an engineering handoff. Save it as report.html, self-contained and offline. Use only these fictional notes. Keep times in HH:MM and rates as percentages. State the impact, cause, unknowns and follow-up.
+- Login failures started at 09:20 when the certificate expired. Alert at 09:32. Confirmed cause: expired certificate.
+- The login failure rate peaked at 38% (usual 0.2%). Payments unaffected.
+- Certificate replaced at 09:58. Login normal at 10:05.
+- Unique user count unknown. Follow-up owner and deadline not assigned.

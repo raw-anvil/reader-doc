@@ -1,0 +1,333 @@
+[
+  {
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 30556,
+    "usd": 0.1558462,
+    "input_tokens": 12,
+    "output_tokens": 4707,
+    "cache_read": 80322,
+    "cache_write": 25180,
+    "skills": [
+      "reader-doc"
+    ],
+    "reads": [
+      "report.md",
+      "diagrams.md",
+      "media.md",
+      "page.html",
+      "incident.svg"
+    ],
+    "case": "export",
+    "enabled": true,
+    "repeat": 1,
+    "prompt_sha256": "0a1d9f011639c5550475107f3cd38215e16707994ffc1168120077517fe0b2d3",
+    "output_sha256": "c158e9c0c2ee9044de12a6940faa3576bc88ca28df11775b73072b6bb0bd49da",
+    "output": "export-1-with.html",
+    "checks": {
+      "facts": [],
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1404
+    }
+  },
+  {
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 11403,
+    "usd": 0.0511525,
+    "input_tokens": 4,
+    "output_tokens": 1782,
+    "cache_read": 16045,
+    "cache_write": 7930,
+    "skills": [],
+    "reads": [],
+    "case": "export",
+    "enabled": false,
+    "repeat": 1,
+    "prompt_sha256": "0a1d9f011639c5550475107f3cd38215e16707994ffc1168120077517fe0b2d3",
+    "output_sha256": "b7f7afc10fe464bbf9c1dda30e6c3343784b89df0ad182c85dbb598e3c5eb5e4",
+    "output": "export-1-without.html",
+    "checks": {
+      "facts": [],
+      "errors": {},
+      "warnings": {},
+      "first_figure": false,
+      "check_ms": 1161
+    }
+  },
+  {
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 27387,
+    "usd": 0.14324879999999998,
+    "input_tokens": 10,
+    "output_tokens": 4439,
+    "cache_read": 53508,
+    "cache_write": 23372,
+    "skills": [
+      "reader-doc"
+    ],
+    "reads": [
+      "report.md",
+      "diagrams.md",
+      "media.md",
+      "page.html"
+    ],
+    "case": "export",
+    "enabled": true,
+    "repeat": 2,
+    "prompt_sha256": "0a1d9f011639c5550475107f3cd38215e16707994ffc1168120077517fe0b2d3",
+    "output_sha256": "6498fe337191a4a984f7ccea1ae5d2f7f093b3df79fd09894cf5fa87124358af",
+    "output": "export-2-with.html",
+    "checks": {
+      "facts": [],
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1289
+    }
+  },
+  {
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 13456,
+    "usd": 0.0548125,
+    "input_tokens": 4,
+    "output_tokens": 2068,
+    "cache_read": 16045,
+    "cache_write": 8130,
+    "skills": [],
+    "reads": [],
+    "case": "export",
+    "enabled": false,
+    "repeat": 2,
+    "prompt_sha256": "0a1d9f011639c5550475107f3cd38215e16707994ffc1168120077517fe0b2d3",
+    "output_sha256": "e4e824ac41c03ad17e762fa0b9546f262e0a9ae21f441dca14ebb8c2dd97f828",
+    "output": "export-2-without.html",
+    "checks": {
+      "facts": [],
+      "errors": {},
+      "warnings": {},
+      "first_figure": false,
+      "check_ms": 1120
+    }
+  },
+  {
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 53006,
+    "usd": 0.13909,
+    "input_tokens": 10,
+    "output_tokens": 4131,
+    "cache_read": 53520,
+    "cache_write": 23102,
+    "skills": [
+      "reader-doc"
+    ],
+    "reads": [
+      "report.md",
+      "diagrams.md",
+      "media.md",
+      "page.html"
+    ],
+    "case": "export",
+    "enabled": true,
+    "repeat": 3,
+    "prompt_sha256": "0a1d9f011639c5550475107f3cd38215e16707994ffc1168120077517fe0b2d3",
+    "output_sha256": "4ec1fc89af439029be7bd3a861d1bb273de01f9541a67ed1d90426f3c7b0e089",
+    "output": "export-3-with.html",
+    "checks": {
+      "facts": [],
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1191
+    }
+  },
+  {
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 12440,
+    "usd": 0.05372009999999999,
+    "input_tokens": 4,
+    "output_tokens": 1998,
+    "cache_read": 16041,
+    "cache_write": 8032,
+    "skills": [],
+    "reads": [],
+    "case": "export",
+    "enabled": false,
+    "repeat": 3,
+    "prompt_sha256": "0a1d9f011639c5550475107f3cd38215e16707994ffc1168120077517fe0b2d3",
+    "output_sha256": "b7b37bfd61b2e9207575fd3a25f54020d57bea30a4ab83d676c73cade2504a25",
+    "output": "export-3-without.html",
+    "checks": {
+      "facts": [],
+      "errors": {},
+      "warnings": {},
+      "first_figure": false,
+      "check_ms": 1212
+    }
+  },
+  {
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 31291,
+    "usd": 0.15419839999999999,
+    "input_tokens": 10,
+    "output_tokens": 5217,
+    "cache_read": 53644,
+    "cache_write": 24161,
+    "skills": [
+      "reader-doc"
+    ],
+    "reads": [
+      "report.md",
+      "diagrams.md",
+      "media.md",
+      "page.html"
+    ],
+    "case": "login",
+    "enabled": true,
+    "repeat": 1,
+    "prompt_sha256": "dddabacdb17241090f24c758878c1986c32116ecbbccd9a134e367100b0b772b",
+    "output_sha256": "7b0b52fa1befce1fa6232d38b8b2a04151fdf962c0041fb5adb3e975bed28591",
+    "output": "login-1-with.html",
+    "checks": {
+      "facts": [],
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1365
+    }
+  },
+  {
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 12717,
+    "usd": 0.053800299999999995,
+    "input_tokens": 4,
+    "output_tokens": 2001,
+    "cache_read": 16023,
+    "cache_write": 8045,
+    "skills": [],
+    "reads": [],
+    "case": "login",
+    "enabled": false,
+    "repeat": 1,
+    "prompt_sha256": "dddabacdb17241090f24c758878c1986c32116ecbbccd9a134e367100b0b772b",
+    "output_sha256": "9745661d821a1222312c166ad0d710e2137b24115acd9d1ac7dd4dc9f18ebb8f",
+    "output": "login-1-without.html",
+    "checks": {
+      "facts": [],
+      "errors": {},
+      "warnings": {},
+      "first_figure": false,
+      "check_ms": 1251
+    }
+  },
+  {
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 44368,
+    "usd": 0.1536712,
+    "input_tokens": 10,
+    "output_tokens": 5206,
+    "cache_read": 53712,
+    "cache_write": 24055,
+    "skills": [
+      "reader-doc"
+    ],
+    "reads": [
+      "report.md",
+      "diagrams.md",
+      "media.md",
+      "page.html"
+    ],
+    "case": "login",
+    "enabled": true,
+    "repeat": 2,
+    "prompt_sha256": "dddabacdb17241090f24c758878c1986c32116ecbbccd9a134e367100b0b772b",
+    "output_sha256": "a3a4d1534df036af845f050072cfe654ccaf4bae41211ef079fef8ece90005f3",
+    "output": "login-2-with.html",
+    "checks": {
+      "facts": [],
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1439
+    }
+  },
+  {
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 11922,
+    "usd": 0.0518681,
+    "input_tokens": 4,
+    "output_tokens": 1867,
+    "cache_read": 16021,
+    "cache_write": 7897,
+    "skills": [],
+    "reads": [],
+    "case": "login",
+    "enabled": false,
+    "repeat": 2,
+    "prompt_sha256": "dddabacdb17241090f24c758878c1986c32116ecbbccd9a134e367100b0b772b",
+    "output_sha256": "04327d79c093bf14fae535c28cef0970ffb92a6909da91c65afd777eda496de5",
+    "output": "login-2-without.html",
+    "checks": {
+      "facts": [],
+      "errors": {},
+      "warnings": {},
+      "first_figure": false,
+      "check_ms": 1137
+    }
+  },
+  {
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 84887,
+    "usd": 0.15764280000000003,
+    "input_tokens": 10,
+    "output_tokens": 5462,
+    "cache_read": 53788,
+    "cache_write": 24406,
+    "skills": [
+      "reader-doc"
+    ],
+    "reads": [
+      "report.md",
+      "diagrams.md",
+      "media.md",
+      "page.html"
+    ],
+    "case": "login",
+    "enabled": true,
+    "repeat": 3,
+    "prompt_sha256": "dddabacdb17241090f24c758878c1986c32116ecbbccd9a134e367100b0b772b",
+    "output_sha256": "d192152f360ad8af53200a828b7db32fae3e9549a3276a64ef30b935f193834d",
+    "output": "login-3-with.html",
+    "checks": {
+      "facts": [],
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1334
+    }
+  },
+  {
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 17424,
+    "usd": 0.0547063,
+    "input_tokens": 4,
+    "output_tokens": 2072,
+    "cache_read": 16023,
+    "cache_write": 8094,
+    "skills": [],
+    "reads": [],
+    "case": "login",
+    "enabled": false,
+    "repeat": 3,
+    "prompt_sha256": "dddabacdb17241090f24c758878c1986c32116ecbbccd9a134e367100b0b772b",
+    "output_sha256": "2879ac41bc121859c1f37f7ac0b60573ccf2c3d0dd1ee534e149f750c1f2a1fc",
+    "output": "login-3-without.html",
+    "checks": {
+      "facts": [],
+      "errors": {},
+      "warnings": {},
+      "first_figure": false,
+      "check_ms": 1166
+    }
+  }
+]

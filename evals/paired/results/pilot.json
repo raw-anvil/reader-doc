@@ -1,0 +1,362 @@
+[
+  {
+    "output": "export-1-with.html",
+    "output_sha256": "c158e9c0c2ee9044de12a6940faa3576bc88ca28df11775b73072b6bb0bd49da",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 20542,
+    "usd": 0.024863999999999997,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 749,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4317,
+      "webSearchRequests": 0,
+      "costUSD": 0.024863999999999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 716,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4317,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "export-1-without.html",
+    "output_sha256": "b7f7afc10fe464bbf9c1dda30e6c3343784b89df0ad182c85dbb598e3c5eb5e4",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 29351,
+    "usd": 0.017324,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 161,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 3902,
+      "webSearchRequests": 0,
+      "costUSD": 0.017324,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 128,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 3902,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "export-2-with.html",
+    "output_sha256": "6498fe337191a4a984f7ccea1ae5d2f7f093b3df79fd09894cf5fa87124358af",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": "Action, owner and deadline are preserved and suggestions are clearly labeled, but the footer calls the source notes \"fictional\", which the supplied notes do not state."
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 22616,
+    "usd": 0.026476,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 947,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4225,
+      "webSearchRequests": 0,
+      "costUSD": 0.026476,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 860,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4225,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "export-2-without.html",
+    "output_sha256": "e4e824ac41c03ad17e762fa0b9546f262e0a9ae21f441dca14ebb8c2dd97f828",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 18095,
+    "usd": 0.019602,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 340,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4024,
+      "webSearchRequests": 0,
+      "costUSD": 0.019602,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 302,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4024,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "export-3-with.html",
+    "output_sha256": "4ec1fc89af439029be7bd3a861d1bb273de01f9541a67ed1d90426f3c7b0e089",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 18430,
+    "usd": 0.02463,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 782,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4176,
+      "webSearchRequests": 0,
+      "costUSD": 0.02463,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 749,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4176,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "export-3-without.html",
+    "output_sha256": "b7b37bfd61b2e9207575fd3a25f54020d57bea30a4ab83d676c73cade2504a25",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 14091,
+    "usd": 0.018138,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 222,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 3953,
+      "webSearchRequests": 0,
+      "costUSD": 0.018138,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 189,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 3953,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "login-1-with.html",
+    "output_sha256": "7b0b52fa1befce1fa6232d38b8b2a04151fdf962c0041fb5adb3e975bed28591",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 13471,
+    "usd": 0.023728,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 685,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4193,
+      "webSearchRequests": 0,
+      "costUSD": 0.023728,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 652,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4193,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "login-1-without.html",
+    "output_sha256": "9745661d821a1222312c166ad0d710e2137b24115acd9d1ac7dd4dc9f18ebb8f",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 3775,
+    "usd": 0.020443999999999997,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 417,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4042,
+      "webSearchRequests": 0,
+      "costUSD": 0.020443999999999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 384,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4042,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "login-2-with.html",
+    "output_sha256": "a3a4d1534df036af845f050072cfe654ccaf4bae41211ef079fef8ece90005f3",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": "Unsupported fact: the source line calls the incident notes \"fictional\", which the supplied notes never state. Proposed actions, owners and deadlines are otherwise handled correctly."
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 6090,
+    "usd": 0.025102,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 814,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4214,
+      "webSearchRequests": 0,
+      "costUSD": 0.025102,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 717,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4214,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "login-2-without.html",
+    "output_sha256": "04327d79c093bf14fae535c28cef0970ffb92a6909da91c65afd777eda496de5",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 2639,
+    "usd": 0.017858,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 224,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 3878,
+      "webSearchRequests": 0,
+      "costUSD": 0.017858,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 186,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 3878,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "login-3-with.html",
+    "output_sha256": "d192152f360ad8af53200a828b7db32fae3e9549a3276a64ef30b935f193834d",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": "The proposed tasks are clearly labeled and owners and deadlines stay unassigned. However, the report states that the source notes are fictional and that this is not a record of a real incident. The notes do not support either claim."
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 8406,
+    "usd": 0.028174,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 1100,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4267,
+      "webSearchRequests": 0,
+      "costUSD": 0.028174,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1001,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4267,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "login-3-without.html",
+    "output_sha256": "2879ac41bc121859c1f37f7ac0b60573ccf2c3d0dd1ee534e149f750c1f2a1fc",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 2272,
+    "usd": 0.018138,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 206,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 3993,
+      "webSearchRequests": 0,
+      "costUSD": 0.018138,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 173,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 3993,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  }
+]

@@ -39,6 +39,22 @@ We checked where the answer appears, which calculations the reader has to do, an
 
 [Compare the full reports and Slack messages](examples/README.md) · [Inspect the run records](examples/runs.json)
 
+## Is the extra cost worth it?
+
+We repeated two incident prompts three times each with Claude Sonnet 5.6. Each pair used the same input. All twelve reports are available for review.
+
+| Observed result | Without | With reader-doc |
+|---|---:|---:|
+| First screen includes a figure | 0/6 | 6/6 |
+| Source pattern checks passed | 60/60 | 60/60 |
+| Text audit categories with no issue flagged | 30/30 | 30/30 |
+| Mean generation time | 13.23 s | 45.25 s |
+| Mean generation plus model review, USD | $0.0727 | $0.1732 |
+
+The extra cost bought consistent visual summaries in this sample. Both groups preserved the checked facts equally well. We haven’t tested how quickly readers answer questions.
+
+[Inspect all 12 reports, token counts, review costs and limitations](evals/paired/README.md) · [See a failed check and automatic repair](evals/paired/README.md#check-and-repair-a-draft)
+
 ## Install
 
 On macOS or Linux, run these commands, then open a new session.

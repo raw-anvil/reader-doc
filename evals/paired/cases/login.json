@@ -1,0 +1,70 @@
+{
+  "claims": {
+    "onset time": {
+      "require": [
+        "(?<!\\d)09:20(?!\\d)"
+      ],
+      "forbid": []
+    },
+    "alert time": {
+      "require": [
+        "(?<!\\d)09:32(?!\\d)"
+      ],
+      "forbid": []
+    },
+    "intervention time": {
+      "require": [
+        "(?<!\\d)09:58(?!\\d)"
+      ],
+      "forbid": []
+    },
+    "recovery time": {
+      "require": [
+        "(?<!\\d)10:05(?!\\d)"
+      ],
+      "forbid": []
+    },
+    "peak rate": {
+      "require": [
+        "(?<![\\d.])38\\s*%"
+      ],
+      "forbid": [
+        "\\b38\\s*% of (?:unique )?users"
+      ]
+    },
+    "usual rate": {
+      "require": [
+        "(?<![\\d.])0\\.2\\s*%"
+      ],
+      "forbid": []
+    },
+    "certificate expiry": {
+      "require": [
+        "(?:certificat|cert ).{0,32}(?:expir)|(?:expir).{0,32}(?:certificat|cert )"
+      ],
+      "forbid": [
+        "certificate (?:did not expire|was valid)"
+      ]
+    },
+    "payments unaffected": {
+      "require": [
+        "(?:payments?).{0,38}(?:unaffected|not affected|no impact|no effect|not impacted|normal|no disruption|no failures|no reported impact)|(?:unaffected|not affected|no impact|no effect|not impacted|normal|no disruption|no failures|no reported impact).{0,38}(?:payments?)"
+      ],
+      "forbid": [
+        "payments? (?:was |were )?(?:affected|impacted|failed|down)\\b"
+      ]
+    },
+    "unknown users": {
+      "require": [
+        "(?:users?).{0,55}(?:unknown|not (?:known|available|counted|recorded|provided|measured)|no (?:distinct |unique )?(?:count|number)|unavailable|uncounted|not yet known)|(?:unknown|not (?:known|available|counted|recorded|provided|measured)|no (?:distinct |unique )?(?:count|number)|unavailable|uncounted|not yet known).{0,55}(?:users?)"
+      ],
+      "forbid": []
+    },
+    "unassigned follow-up": {
+      "require": [
+        "(?:owner|deadline).{0,55}(?:unassigned|not (?:yet )?(?:assigned|set|named)|no owner|no follow-up|none|TBD|unset|unknown|no one)|(?:unassigned|not (?:yet )?(?:assigned|set|named)|no owner|no follow-up|none|TBD|unset|unknown|no one).{0,55}(?:owner|deadline)"
+      ],
+      "forbid": []
+    }
+  }
+}

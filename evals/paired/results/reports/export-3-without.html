@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident Report: CSV Export Failures</title>
+<style>
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem; color: #1a1a1a; background: #fff; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 1rem; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+  .summary { border-left: 4px solid #555; background: #f3f3f3; padding: .75rem 1rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: .4rem .6rem; border-bottom: 1px solid #ddd; }
+  th:first-child, td:first-child { white-space: nowrap; width: 6rem; }
+  @media print { body { padding: 0; } tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<h1>Incident Report: CSV Export Failures</h1>
+
+<p class="summary">CSV exports began failing at 14:10 and fully recovered at 14:40, after a worker rollback at 14:31. 72 of 900 export attempts failed (8%). <strong>The root cause is unknown.</strong></p>
+
+<h2>Impact</h2>
+<ul>
+  <li><strong>Failed exports:</strong> 72 of 900 attempts (8%).</li>
+  <li><strong>Duration:</strong> 00:30, from first failures to full recovery.</li>
+  <li><strong>Checkout:</strong> unaffected.</li>
+  <li><strong>Customers affected:</strong> number of distinct customers unknown.</li>
+</ul>
+
+<h2>Timeline</h2>
+<table>
+  <thead><tr><th scope="col">Time</th><th scope="col">Event</th></tr></thead>
+  <tbody>
+    <tr><td>14:10</td><td>CSV exports began failing.</td></tr>
+    <tr><td>14:16</td><td>Alert raised, 00:06 after failures began.</td></tr>
+    <tr><td>14:31</td><td>Worker rolled back, 00:15 after the alert.</td></tr>
+    <tr><td>14:40</td><td>Full recovery, 00:09 after the rollback.</td></tr>
+  </tbody>
+</table>
+
+<h2>Cause</h2>
+<p><strong>Root cause: unknown.</strong></p>
+<p><strong>Hypothesis (unconfirmed):</strong> database pool exhaustion. No pool metrics were available, so this has been neither confirmed nor ruled out.</p>
+<p>Recovery followed the worker rollback. That sequence alone does not establish what caused the failures.</p>
+
+<h2>Unknowns</h2>
+<ul>
+  <li>What caused the export failures.</li>
+  <li>Whether the database pool was exhausted.</li>
+  <li>How many distinct customers were affected.</li>
+</ul>
+
+<h2>Follow-up</h2>
+<table>
+  <thead><tr><th scope="col">Owner</th><th scope="col">Action</th><th scope="col">Due</th></tr></thead>
+  <tbody>
+    <tr><td>Mira</td><td>Add database pool metrics.</td><td>Friday</td></tr>
+  </tbody>
+</table>
+</body>
+</html>
