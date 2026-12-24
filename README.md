@@ -4,6 +4,8 @@ A skill for **Claude Code and Codex** that turns engineering notes into visual e
 
 [**Try the live comparison**](https://raw-anvil.github.io/reader-doc/) · [Why use it?](#why-use-reader-doc) · [Compare outputs](examples/README.md) · [Install](#install) · [Try the example](#try-the-example) · [Document types](#document-types) · [Checks](https://github.com/raw-anvil/reader-doc/actions/workflows/check.yml)
 
+[**Take the timed reading test**](https://raw-anvil.github.io/reader-doc/study.html) · Compare your time and accuracy with and without the skill in eight questions.
+
 **See it on real code.** [Explore 20 source-based walkthroughs](evals/source-lab/README.md) for React, Spring Framework, Kafka, FastAPI and Axios.
 
 [Compare four p-limit walkthroughs](examples/p-limit/README.md) covering a rejected task, a waiting queue and the difference between a newcomer’s explanation and a maintainer’s deep dive.
@@ -99,6 +101,8 @@ The extra cost bought consistent visual summaries in this sample. Both groups pr
 **Can the same words tell the wrong story?** A measured 12 ms cache lookup and an estimated 80 ms database read can trade places without losing a single number. [Source bindings](evals/paired/README.md#check-which-claim-a-value-belongs-to) check the target, the direction of a causal statement and whether a claim is tentative or confirmed.
 
 ### Measure reader outcomes
+
+[Try the developer test](https://raw-anvil.github.io/reader-doc/study.html) before opening the examples. Read two different projects at the same depth, then compare your elapsed time and correct answers. For a team, generate invitation links and load the result files together in your browser. The [study guide](evals/human/README.md) explains assignment, scoring and limitations.
 
 [Run the offline reader study](evals/study/README.md) to measure answer accuracy, support decisions and task time across the twelve reports. No participant results are available yet.
 
