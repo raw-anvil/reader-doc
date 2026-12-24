@@ -1,0 +1,120 @@
+<header class="hero">
+<h1>Two workers race for job J7: only one claim is held</h1>
+<p class="lead">At time 119 both callers get <code>wait</code>. At time 120 both may try to claim, but the atomic <code>cas</code> lets one get <code>held</code> and the other gets <code>lost</code>.</p>
+<lanes title="J7, unfinished, stored expiry 120 seconds. A and B are example names. A is shown winning, but either caller can win.">
+A at 119 | 119 &lt; 120 | wait, no write | expiry stays 120
+B at 119 | 119 &lt; 120 | wait, no write | expiry stays 120
+A at 120 | cas(120, 135) | match → held | stored: 120 → 135
+B at 120, after A | cas(120, 135) | mismatch → lost | stays 135
+</lanes>
+<ul class="gist">
+<li><b>Expiry 120 is claimable at 120</b>Only times strictly before the expiry return <code>wait</code>.</li>
+<li><b>The compare-and-swap picks the winner</b>Both callers can pass the time check, but only one can replace the old expiry.</li>
+<li><b>A claim lasts until a fixed time</b>There is no renewal. An unfinished job can be claimed again at 135, even if the first worker is still running.</li>
+</ul>
+<p class="meta">Source: Queue v3, <code>claim.py</code>, and its accompanying notes. No commit was supplied.</p>
+</header>
+
+<section class="chapter" id="parts">
+<header><h2>What does a claim decide?</h2></header>
+<section class="sec" id="parts-terms">
+<h3>It reads a snapshot, then may replace the stored expiry</h3>
+<p>A caller invokes <code>claim(job, now)</code> with a job snapshot and a time in seconds. Each caller reads its own snapshot. The expiry, <code>job.until</code>, marks when the current claim window ends.</p>
+<p><code>job.cas(old, new)</code> compares <code>old</code> with the expiry in storage. If they are equal, it atomically replaces the stored value with <code>new</code>. Atomically means no other replacement can slip between that comparison and write.</p>
+<div class="code wide"><p>Queue v3 · claim.py</p>
+<pre tabindex="0"><code>def claim(job, now):
+    if job.done:
+        return "closed"
+    if now &lt; job.until:
+        return "wait"
+    return "held" if job.cas(job.until, now + 15) else "lost"</code></pre>
+<ol class="lines">
+<li><b>1</b><span>Line 1 takes the job and the time used for this decision.</span></li>
+<li><b>2</b><span>Lines 2–3 return <code>closed</code> when the snapshot says done. This check comes before the time check.</span></li>
+<li><b>4</b><span>Lines 4–5 return <code>wait</code> while <code>now</code> is earlier than the snapshot's expiry.</span></li>
+<li><b>6</b><span>Line 6 offers the snapshot's expiry as the old value and <code>now + 15</code> as the new one. A successful swap returns <code>held</code>. A failed swap returns <code>lost</code>.</span></li>
+</ol></div>
+</section>
+</section>
+
+<section class="chapter" id="trace">
+<header><h2>What happens to J7?</h2></header>
+<section class="sec" id="trace-early">
+<h3>At 119, both callers wait</h3>
+<p>Both snapshots show <code>done</code> as false and <code>until</code> as 120. The done check passes. Then <code>119 &lt; 120</code> is true, so both return <code>wait</code>. Neither calls <code>cas</code>, and storage remains 120.</p>
+</section>
+<section class="sec" id="trace-race">
+<h3>At 120, one swap succeeds and one fails</h3>
+<p>Both snapshots still show J7 unfinished with expiry 120. For both callers, <code>120 &lt; 120</code> is false. Each calls <code>cas(120, 135)</code>.</p>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Order of swaps</th><th>Stored before</th><th>Comparison</th><th>Result</th><th>Stored after</th></tr></thead>
+<tbody>
+<tr><th>First</th><td>120</td><td>120 equals 120</td><td><code>held</code></td><td>135</td></tr>
+<tr><th>Second</th><td>135</td><td>135 does not equal 120</td><td><code>lost</code></td><td>135</td></tr>
+</tbody></table></div>
+<p>The code does not say whether A or B goes first. Passing the time check does not give a caller the claim. Only a successful swap does.</p>
+</section>
+<section class="sec" id="trace-after">
+<h3>Later results depend on the snapshot as well as the time</h3>
+<p>Suppose J7 is still unfinished after the race. A caller with a fresh snapshot at 121 sees expiry 135 and gets <code>wait</code>. A delayed caller still holding the expiry-120 snapshot would pass the time check. Its swap would fail against 135, returning <code>lost</code>.</p>
+<p>At 135, a fresh unfinished snapshot passes the time check again. A successful <code>cas(135, 150)</code> returns <code>held</code>.</p>
+</section>
+</section>
+
+<section class="chapter" id="limits">
+<header><h2>What does <code>held</code> not guarantee?</h2></header>
+<section class="sec" id="limits-overlap">
+<h3>Work can overlap after 15 seconds</h3>
+<p>Say A wins at 120 and its work is still unfinished at 135. There is no renewal. B can read expiry 135 and win a new claim until 150. The function does not stop A or tell A that B has claimed the job. Both may then be doing J7.</p>
+<p>This matters for work that must not happen twice. The notes do not say whether the job's effects are safe to repeat, or whether recording completion rejects an older claimant.</p>
+</section>
+<section class="sec" id="limits-done">
+<h3>A snapshot can miss a completion</h3>
+<p>Completion is recorded separately, and <code>cas</code> compares only the expiry. Consider a caller that read <code>done = false</code> before completion was recorded. If recording completion leaves the expiry unchanged, that caller can still receive <code>held</code> once its time check and swap succeed. The function does not read <code>done</code> again.</p>
+<p>The notes do not say whether completion also changes the expiry. A fresh snapshot showing <code>done = true</code> returns <code>closed</code>, whatever the time.</p>
+</section>
+<section class="sec" id="limits-stop">
+<h3>A stopped worker leaves its expiry behind</h3>
+<p>If A wins and then stops before completion is recorded, J7 stays unfinished with expiry 135. Calls with that expiry return <code>wait</code> before 135. From 135, another call can claim it. Expiry alone does not start that call, and the retry schedule is not described.</p>
+<p>A similar delay can follow if the swap succeeds but the caller never receives the result. The expiry remains in storage. How <code>cas</code> reports errors or lost responses is not described.</p>
+</section>
+<section class="sec" id="limits-time">
+<h3>The supplied time controls eligibility</h3>
+<p><code>claim</code> does not read a clock itself. Callers supplying different <code>now</code> values can reach different results from the same snapshot. With expiry 120, a caller supplying 119 waits, while one supplying 120 attempts the swap. A winning claim expires at that winner's <code>now + 15</code>. The notes do not identify the clock source or any synchronization between callers.</p>
+</section>
+</section>
+
+<section class="chapter" id="lookup">
+<header><h2>How do I predict a result?</h2></header>
+<section class="sec" id="lookup-scenarios">
+<h3>Check done, then time, then the swap</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Snapshot and call</th><th>Storage at swap</th><th>Return</th><th>Effect of this call</th></tr></thead>
+<tbody>
+<tr><th>done, any time</th><td>Not checked</td><td><code>closed</code></td><td>No swap</td></tr>
+<tr><th>unfinished, until 120, now 119</th><td>Not checked</td><td><code>wait</code></td><td>No swap</td></tr>
+<tr><th>unfinished, until 120, now 120</th><td>120</td><td><code>held</code></td><td>Stores 135</td></tr>
+<tr><th>unfinished, until 120, now 120</th><td>135</td><td><code>lost</code></td><td>Leaves 135</td></tr>
+<tr><th>unfinished, until 135, now 134</th><td>Not checked</td><td><code>wait</code></td><td>No swap</td></tr>
+<tr><th>unfinished, until 135, now 135</th><td>135</td><td><code>held</code></td><td>Stores 150</td></tr>
+</tbody></table></div>
+</section>
+<section class="sec" id="lookup-inventory">
+<h3>The interface has four return values and one fixed duration</h3>
+<div class="table wide" tabindex="0"><table>
+<thead><tr><th>Item</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><th><code>claim(job, now)</code></th><td>The one function supplied</td></tr>
+<tr><th><code>job.done</code></th><td>Completion flag in the snapshot. Its writer is not shown.</td></tr>
+<tr><th><code>job.until</code></th><td>Expiry in the snapshot, in seconds</td></tr>
+<tr><th><code>job.cas(old, new)</code></th><td>Atomic replacement of the stored expiry when it equals <code>old</code></td></tr>
+<tr><th><code>closed</code></th><td>The snapshot is done</td></tr>
+<tr><th><code>wait</code></th><td>The supplied time is before the snapshot's expiry</td></tr>
+<tr><th><code>held</code></th><td>This call's swap succeeded</td></tr>
+<tr><th><code>lost</code></th><td>This call's swap failed</td></tr>
+<tr><th><code>15</code></th><td>Seconds added to <code>now</code> for a new expiry</td></tr>
+</tbody></table></div>
+<p>The excerpt defines no error return and no renewal or release step. The caller's response to each return value is not described.</p>
+<p class="ref">Reading order: claim.py excerpt lines 2–3, then 4–5, then 6. Queue v3; line numbers are relative to the excerpt; no commit SHA supplied.</p>
+</section>
+</section>

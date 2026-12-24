@@ -1,0 +1,49 @@
+<header class="hero">
+<h1>Queue preview builds so pushes stop waiting for them</h1>
+<p class="lead">In a trial of 60 pushes, preview builds blocked each push for a measured 95 seconds. Option B is estimated to acknowledge a push in 8 seconds. It adds queue monitoring.</p>
+<div class="ask">
+<p><strong>Decision 1: Approve B, queued builds?</strong> Recommended: yes. It has the shortest expected push wait and no stated added spend.</p>
+<p><strong>Decision 2: Cancel superseded builds?</strong> Recommended: yes. A preview replaced by a newer push should not use queue capacity.</p>
+<p>Approver: lead. Deadline: unknown.</p>
+</div>
+<lanes title="How long a push waits">
+A: leave as is | Push blocked for 95 s (measured)
+B: queue (recommended) | Push acknowledged in 8 s (estimate) → build finishes later (time unknown)
+C: larger workers | Build finishes in 45 s (projection)
+</lanes>
+</header>
+<div class="sec">
+<h2>B shortens the wait, not necessarily the build</h2>
+<div class="table wide"><table>
+<thead><tr><th>Criterion</th><th>A: leave as is</th><th>B: queue</th><th>C: larger workers</th></tr></thead>
+<tbody>
+<tr><td>Push wait</td><td>95 s, measured</td><td>8 s to acknowledge, estimate</td><td>45 s, projected, assuming pushes still block</td></tr>
+<tr><td>Preview ready</td><td>95 s, assuming the block ends at completion</td><td>Unknown</td><td>45 s, projected</td></tr>
+<tr><td>Added spend</td><td>None</td><td>None stated; monitoring effort not costed</td><td>$400 per month</td></tr>
+<tr><td>New work</td><td>None</td><td>Queue monitoring</td><td>None stated</td></tr>
+</tbody></table></div>
+<p><strong>Cost of choosing B:</strong> someone must monitor the queue. An acknowledged push does not mean its preview is ready or that the build succeeded. If getting the finished preview sooner matters most, C is the stronger option.</p>
+</div>
+<div class="sec">
+<h2>A newer push would replace an older build</h2>
+<p>With B, a push is acknowledged and its build enters the queue. If you approve cancellation, a newer push supersedes the older build, which is then cancelled. The proposed scope of “superseded” is an older build for the same preview. Cancelled builds produce no preview for that older push.</p>
+</div>
+<div class="sec">
+<h2>Rollout and rollback</h2>
+<p><strong>Proposed rollout:</strong></p>
+<ol>
+<li>Assign a queue monitoring owner.</li>
+<li>Enable queued builds.</li>
+<li>Check push acknowledgement time against the 8-second estimate. Also measure time until the preview is ready.</li>
+</ol>
+<p><strong>Rollback:</strong> disable <code>queue_mode</code>. The expected result is a return to blocking builds. Handling of builds already queued is unknown.</p>
+<p><strong>Proposed rollback triggers:</strong> builds stuck in the queue, or preview completion too slow for users. Numeric thresholds are not yet set.</p>
+</div>
+<div class="sec">
+<h2>Open items before rollout</h2>
+<ul>
+<li><strong>Monitoring owner:</strong> unassigned. Without one, B should not be enabled.</li>
+<li><strong>Time until preview is ready under B:</strong> unknown. A long queue wait could favor C.</li>
+<li><strong>Queued builds on rollback:</strong> confirm whether they finish, cancel or need a new push.</li>
+</ul>
+</div>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A parcel is stored only if the door closes before the reservation expires</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;
+--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+h1,h2,h3,p,figure,ul{margin:0}
+h1{font-size:clamp(28px,3.6vw,38px);line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.3}
+h3{font-size:20px;line-height:1.4}
+main{max-width:920px;margin:0 auto;padding:44px 20px 96px;display:grid;gap:52px}
+header,section{display:grid;gap:20px}
+ul{padding-left:1.25em;display:grid;gap:8px}
+.lead{font-size:18px;color:var(--fg2)}
+.meta,figcaption{font-size:14px;color:var(--fg2)}
+figure{display:grid;gap:10px}
+.swipe{display:none}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;height:auto;min-width:720px}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.b{fill:var(--b-soft);stroke:var(--b)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg .ln.a{stroke:var(--a);stroke-width:2.2}svg .ln.w{stroke:var(--warn);stroke-width:2.2}svg .dash{stroke-dasharray:5 4}
+svg .head{fill:var(--fg2)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:11px 10px 11px 0;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;color:var(--mute);border-bottom:2px solid var(--fg)}
+@media(max-width:760px){.swipe{display:block;font-size:13px;color:var(--mute)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>A parcel is stored only if the door closes before the reservation expires</h1>
+  <p class="lead">When a courier scans a parcel, the locker reserves a free slot for 7 minutes. For a scan at 13:20, the door must close <b>before</b> 13:27.</p>
+  <figure>
+    <p class="swipe">Swipe sideways to see the whole diagram.</p>
+    <div class="fig" tabindex="0"><svg viewBox="-1 -1 842 250" role="img" aria-label="A scan reserves a free slot until 13:27; a door close at 13:26 stores the parcel and sends an SMS, a close at 13:27 creates a manual check with no SMS, and with no free slot the parcel is rejected without a reservation.">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+      <rect class="box b" x="0" y="0" width="140" height="60" rx="8"/><text class="t m" x="70" y="25">Courier</text><text class="s m" x="70" y="45">at 13:20</text>
+      <path class="ln dash" d="M140 30H278" marker-end="url(#ah)"/><text class="s m" x="209" y="21">scans parcel</text>
+      <rect class="box" x="280" y="0" width="150" height="60" rx="8"/><text class="t m" x="355" y="35">Free slot?</text>
+      <path class="ln a" d="M430 30H578" marker-end="url(#ah)"/><text class="s m" x="505" y="21">yes: reserve</text>
+      <rect class="box a" x="580" y="0" width="220" height="60" rx="8"/><text class="t m" x="690" y="25">Slot reserved</text><text class="s m" x="690" y="45">expires at 13:27</text>
+      <path class="ln" d="M355 60V178" marker-end="url(#ah)"/><text class="s" x="366" y="115">no</text>
+      <rect class="box w" x="255" y="180" width="200" height="60" rx="8"/><text class="t m" x="355" y="205">✕ Rejected</text><text class="s m" x="355" y="225">no reservation</text>
+      <path class="ln dash" d="M620 60V90H570V178" marker-end="url(#ah)"/><text class="s" x="581" y="120">door closes 13:26</text>
+      <path class="ln w dash" d="M760 60V178" marker-end="url(#ah)"/><text class="s" x="749" y="155" text-anchor="end">door closes 13:27</text>
+      <rect class="box a" x="480" y="180" width="180" height="60" rx="8"/><text class="t m" x="570" y="205">✓ Stored</text><text class="s m" x="570" y="225">SMS sent</text>
+      <rect class="box w" x="680" y="180" width="160" height="60" rx="8"/><text class="t m" x="760" y="205">Manual check</text><text class="s m" x="760" y="225">✕ never an SMS</text>
+    </svg></div>
+    <figcaption>Dashed lines are physical actions at the locker. 13:26 and 13:27 show two separate example parcels.</figcaption>
+  </figure>
+  <p class="meta">Based on the locker rules supplied for this explanation (2026-12-24). Not checked against code or a live system.</p>
+</header>
+
+<section>
+  <h2>One minute changes the result</h2>
+  <p>Take two parcels, A and B, both scanned at 13:20. Each gets a free slot, and each reservation expires at 13:27.</p>
+  <table>
+    <thead><tr><th>Parcel</th><th>Door closes</th><th>Result</th><th>SMS</th></tr></thead>
+    <tbody>
+      <tr><th>A</th><td>13:26, before expiry</td><td>Marked stored</td><td>Sent</td></tr>
+      <tr><th>B</th><td>13:27, at expiry</td><td>Manual check created</td><td>Never sent</td></tr>
+    </tbody>
+  </table>
+  <p><b>Closing exactly at expiry is already too late.</b> Parcel B gets no grace period.</p>
+</section>
+
+<section>
+  <h2>Check the reason before you answer</h2>
+  <ul>
+    <li><b>“The door was closed, so why was there no SMS?”</b> Compare the close time with the expiry time. A close at expiry creates a manual check and never an SMS. A missing SMS after an on-time close is not explained by these rules, so escalate it.</li>
+    <li><b>“The locker rejected the parcel.”</b> If no slot was free, the parcel was rejected without a reservation. No 7-minute window is running for it.</li>
+  </ul>
+  <h3>Do not promise what the rules leave open</h3>
+  <p>Confirm these with your team:</p>
+  <ul>
+    <li>Who handles a manual check, how quickly, and what they do.</li>
+    <li>What happens if the door closes after expiry, or never closes. A later close is not on time, but the rules only describe the result of a close exactly at expiry.</li>
+    <li>When the slot from an expired reservation becomes free again.</li>
+    <li>Who receives the SMS, and what happens if sending fails.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Fixed comparison on 18 new prompts](evals/frozen/README.md) across nine document types. Generation costs fell 29.4% with 90/90 content checks in both groups. Published 60 automatic selection trials, including two misses and three false positives.
+
 - Support Korean and English incident handoffs with variable event counts, explicit day offsets, proportional elapsed-time plots and a compact phone table.
 - Document project and home installations and move optional verification details to a separate guide.
 - Preserve the original incident renderer under evals/cost/archive for historical replay.

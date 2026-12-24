@@ -1,0 +1,8 @@
+{"lang":"en",
+"title":"Shipping label failures: labels recovered at 08:31",
+"summary":"42 of 700 shipping label requests failed (6%). Refunds were unaffected. Jo is to test templates by Monday. The notes do not say whether paused traffic was resumed, so confirm this.",
+"metrics":["Failed requests: 42 of 700 (6%)","Distinct sellers affected: unknown"],
+"events":[["08:01","Shipping labels began failing"],["08:03","Alert"],["08:04","Traffic paused"],["08:23","Restart"],["08:31","Labels recovered"]],
+"cause":"Confirmed by logs: a bad template. Suspected only: a stuck worker.",
+"unknowns":"Number of distinct sellers affected. Whether a stuck worker contributed. Whether and when paused traffic was resumed.",
+"followup":"Jo: test templates by Monday (assigned). Completion criteria are not specified."}

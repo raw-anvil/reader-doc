@@ -1,0 +1,30 @@
+{
+  "name": "receipt-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 8,
+    "outputTokens": 573,
+    "cacheReadInputTokens": 35477,
+    "cacheCreationInputTokens": 10466,
+    "webSearchRequests": 0,
+    "costUSD": 0.0511577,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 209,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 10466,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.0511577,
+  "duration_ms": 6383,
+  "output_sha256": "189db2e51ee42f2a736f1c7183c5a558865add4692ede9ded26a0338116612bd",
+  "denials": 0,
+  "reads": [],
+  "revision": "d04e7689b8e8b9522888110facbe9226bc32d4fe",
+  "prompt_sha256": "40d3fecb040503d1603fac91661c5535705fa717c8f8dcbb79013557aa3dc466"
+}

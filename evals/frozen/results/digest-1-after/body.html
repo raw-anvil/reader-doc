@@ -1,0 +1,26 @@
+<header class="hero"><h1>The digest mailer sends on a weekday schedule, not when messages arrive</h1>
+<p class="lead">An admin opts a workspace in once. The collector buffers its messages. At 16:00 UTC each weekday, a job queues only workspaces holding at least 3 buffered messages, then clears their buffers.</p>
+<lanes title="Workspace K, already opted in: two messages on Friday become a digest on Monday, assuming nothing else changes">
+When (UTC) | Friday 16:00 | Saturday | Monday 16:00
+Collector | Holds 2 | Adds 1, holds 3. No send | Holds 3 at run time
+16:00 job | 2 is below 3: not queued | No weekend run | Queues K, then clears buffer
+Sender | Nothing to send | Nothing to send | Takes the queued digest
+</lanes>
+</header>
+<section class="sec"><h2>K waits until a weekday run finds 3 messages</h2>
+<p>On Friday, K has only 2 messages, so the job does not queue it. Only queued workspaces have their buffers cleared, so the 2 messages carry over.</p>
+<p>On Saturday, the third message meets the threshold. Collection never sends anything, and the job does not run on weekends. K is therefore queued at the next weekday run, Monday at 16:00 UTC.</p>
+<p>A workspace that stays below 3 keeps waiting. No maximum waiting time or buffer expiry is specified.</p></section>
+<section class="sec"><h2>A failed send gets two retries, then goes to a manual queue</h2>
+<lanes title="Sender failure path: one first attempt and two retries">
+Attempt | First send | Retry 1 | Retry 2
+Timing | After queueing | After 4 minutes | After 12 minutes
+If it fails | Go to retry 1 → | Go to retry 2 → | Route to manual queue
+</lanes>
+<p>That is three attempts in total. It is not specified whether the 12 minutes count from retry 1 or from the first failure.</p></section>
+<section class="sec"><h2>Check these before changing the mailer</h2>
+<ul>
+<li><strong>The buffer is cleared after queueing, without waiting for a successful send.</strong> Do not expect a failed digest to still be in the buffer. Confirm that the queued item keeps the messages for manual recovery.</li>
+<li><strong>Manual queue handling is unknown.</strong> Who watches it, how they are alerted and how a digest is resent are not specified.</li>
+<li><strong>Edge cases are unknown.</strong> These include a message arriving during the 16:00 run and whether public holidays count as weekdays.</li>
+</ul></section>

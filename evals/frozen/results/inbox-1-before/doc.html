@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision: assign tickets on receipt with a rotating coordinator</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--line:#dfe4ea;--a:#0b6e5f;--a-soft:#e0f2ee;--warn:#b3261e;--warn-soft:#fdeceb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--line:#303944;--a:#5fcdb8;--a-soft:#153832;--warn:#ff9c94;--warn-soft:#431f1d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:920px;margin:0 auto;padding:32px 20px 72px;display:grid;gap:22px}
+h1,h2,p,figure,ul,dl,dd{margin:0}
+h1{font-size:clamp(26px,3.6vw,34px);line-height:1.25}
+h2{font-size:21px;line-height:1.35;margin-top:14px}
+code{font:.87em ui-monospace,Menlo,Consolas,monospace;background:var(--panel);border-radius:4px;padding:1px 5px}
+.ask{border:2px solid var(--a);border-radius:10px;padding:14px 20px}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;height:auto;min-width:720px}
+.swipe{display:none;font-size:13px;color:var(--fg2)}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg .ln.a{stroke:var(--a);stroke-width:2.2}svg .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg .head{fill:var(--fg2)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;color:var(--fg2);border-bottom:2px solid var(--fg)}
+td,dd{color:var(--fg2)}
+dt{font-weight:700;margin-top:10px}
+@media(max-width:760px){
+ .swipe{display:block}
+ table,tbody,tr,th,td{display:block}thead{display:none}
+ tr{padding:12px 0;border-bottom:1px solid var(--line)}
+ th,td{border:0;padding:2px 0}
+ td::before{content:attr(data-th) ": ";font-weight:700}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Assign tickets on receipt, with one rotating coordinator</h1>
+<p>The shared inbox loses 12 of 300 tickets per week (4%) in a four-week sample. The proposed change is projected to cut that to 3 (1%), but it is untested.</p>
+<div class="ask"><p><b>Decision needed from Ari by May 8: sign off on the coordinator rotation?</b><br>Recommended: yes. It has a projected reduction in losses, while the daily audit's effect is unknown. Assignment can be reverted by switching off <code>auto_assign</code>.</p></div>
+
+<figure>
+<p class="swipe">Swipe horizontally to view the diagram.</p>
+<div class="fig" tabindex="0"><svg viewBox="-1 -1 842 174" role="img" aria-label="Today 12 of 300 weekly tickets are lost; with assignment on receipt and a rotating coordinator, a projected, untested 3 of 300 would be lost.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="t" x="0" y="14">Today (four-week sample)</text>
+<rect class="box" x="0" y="24" width="190" height="52" rx="8"/><text class="t m" x="95" y="55">300 tickets / week</text>
+<path class="ln" d="M190 50H328" marker-end="url(#ah)"/><text class="s m" x="260" y="42">arrive in</text>
+<rect class="box" x="330" y="24" width="220" height="52" rx="8"/><text class="t m" x="440" y="55">Shared inbox</text>
+<path class="ln w" d="M550 50H648" marker-end="url(#ah)"/><text class="s m" x="599" y="42">loses</text>
+<rect class="box w" x="650" y="24" width="190" height="52" rx="8"/><text class="t m" x="745" y="55">✕ 12 / week</text>
+<text class="t" x="0" y="106">Proposed (projection, untested)</text>
+<rect class="box" x="0" y="116" width="190" height="52" rx="8"/><text class="t m" x="95" y="147">300 tickets / week</text>
+<path class="ln a" d="M190 142H328" marker-end="url(#ah)"/><text class="s m" x="260" y="134">assigned on</text><text class="s m" x="260" y="159">receipt</text>
+<rect class="box a" x="330" y="116" width="220" height="52" rx="8"/><text class="t m" x="440" y="139">Assigned tickets</text><text class="s m" x="440" y="158">one rotating coordinator</text>
+<path class="ln w" d="M550 142H648" marker-end="url(#ah)"/><text class="s m" x="599" y="134">loses</text>
+<rect class="box w" x="650" y="116" width="190" height="52" rx="8"/><text class="t m" x="745" y="147">✕ 3 / week?</text>
+</svg></div>
+</figure>
+
+<h2>Rotation has a projected effect; the audit's effect is unknown</h2>
+<table>
+<thead><tr><th>Option</th><th>Lost per week, of 300</th><th>Manual work</th><th>Main drawback</th></tr></thead>
+<tbody>
+<tr><th>Rotation with assignment on receipt (recommended)</th><td data-th="Lost per week">3, projected and untested</td><td data-th="Manual work">Rotating coordinator role; time needed unknown</td><td data-th="Drawback">Adds a recurring duty based on an untested projection</td></tr>
+<tr><th>Daily manual audit</th><td data-th="Lost per week">Unknown</td><td data-th="Manual work">25 minutes per day</td><td data-th="Drawback">Daily effort with unknown effect</td></tr>
+<tr><th>Do nothing</th><td data-th="Lost per week">12, as sampled</td><td data-th="Manual work">No new work</td><td data-th="Drawback">Leaves the losses unaddressed</td></tr>
+</tbody>
+</table>
+
+<h2>Rollout and rollback</h2>
+<dl>
+<dt>Rollout</dt><dd>After signoff, start the rotation with assignment on receipt. Start date, rotation order, rotation length and coordinator duties are not yet defined.</dd>
+<dt>Success signal (suggested)</dt><dd>Count lost tickets weekly, the same way as in the sample. Compare with 12 today and 3 projected. Review period and pass threshold are not yet set.</dd>
+<dt>Rollback trigger</dt><dd>Not yet defined, including who makes the call.</dd>
+<dt>Rollback</dt><dd>Switch off <code>auto_assign</code> to revert assignment. How to end the rotation and what happens to already assigned tickets are not yet defined.</dd>
+</dl>
+
+<h2>Weekend staffing is unknown</h2>
+<p>It is not known whether anyone will coordinate on weekends. This could change how the rotation is staffed and whether the projection holds across the full week.</p>
+</main>
+</body>
+</html>

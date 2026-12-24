@@ -1,0 +1,34 @@
+{
+  "name": "badge-1-before",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 12,
+    "outputTokens": 2534,
+    "cacheReadInputTokens": 65016,
+    "cacheCreationInputTokens": 11695,
+    "webSearchRequests": 0,
+    "costUSD": 0.07864560000000001,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 512,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 11695,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.07864560000000001,
+  "duration_ms": 18937,
+  "output_sha256": "4c9fd7b0bdaae8a8c2ce3ea9b922993ec0a0caac7181392d62fc7d4dfac64094",
+  "denials": 1,
+  "reads": [
+    "reference.md",
+    "sync.md",
+    "media.md"
+  ],
+  "revision": "6917b525eca89cda0ae9ad3fffb8bfbc7fb0d532",
+  "prompt_sha256": "3186eb5939af570aec652c0fa25b33cf6598c2b1f0f1892bae9efb1eedabe7c6"
+}

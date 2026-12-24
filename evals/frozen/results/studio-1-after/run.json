@@ -1,0 +1,30 @@
+{
+  "name": "studio-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 8,
+    "outputTokens": 707,
+    "cacheReadInputTokens": 35497,
+    "cacheCreationInputTokens": 10491,
+    "webSearchRequests": 0,
+    "costUSD": 0.0525997,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 243,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 10491,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.0525997,
+  "duration_ms": 6790,
+  "output_sha256": "ef488f99b8f380ea9126681a461290d20d552609a8dff860a60b7373d1fc5ec7",
+  "denials": 0,
+  "reads": [],
+  "revision": "d04e7689b8e8b9522888110facbe9226bc32d4fe",
+  "prompt_sha256": "9b7f306a66e369a43228992d2a84589080ba72042a53d6b4efdf6f818f32a077"
+}

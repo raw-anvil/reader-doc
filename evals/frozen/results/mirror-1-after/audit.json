@@ -1,0 +1,13 @@
+{
+  "model": "claude-sonnet-5-6",
+  "usd": 0.018584000000000003,
+  "output_sha256": "61da8c00a35e96cf2d916be8fe69a2afb8e537420d02a564597ccc156a83fa83",
+  "checks": [
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "extra": ""
+}

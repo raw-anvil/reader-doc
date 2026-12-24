@@ -23,9 +23,9 @@ def prompt(case):
                              'Complete without follow-up questions. Do not publish.')
 
 
-def run(job):
+def run(job, *, cases=CASES, commands=(COMMAND,), revision=None):
     key, n, arm, root, out = job
-    case = CASES[key]
+    case = cases[key]
     name = f"{key}-{n}-{arm}"
     dest = out / name
     dest.mkdir()
@@ -39,8 +39,10 @@ def run(job):
                 shutil.copytree(src, skill / part, ignore=shutil.ignore_patterns("__pycache__"))
             else:
                 shutil.copyfile(src, skill / part)
+        if (root / "verification.md").exists():
+            shutil.copyfile(root / "verification.md", skill / "verification.md")
         proc = subprocess.run(["claude", "-p", prompt(case), *FLAGS, "--tools", TOOLS + ",Bash",
-                               "--allowedTools", TOOLS, f"Bash({COMMAND})"],
+                               "--allowedTools", TOOLS, *(f"Bash({cmd})" for cmd in commands)],
                               cwd=work, capture_output=True, text=True, timeout=900)
         events = [json.loads(line) for line in proc.stdout.splitlines() if line.startswith("{")]
         result = next(e for e in events if e["type"] == "result")
@@ -55,10 +57,15 @@ def run(job):
         shutil.copyfile(work / doc, dest / doc)
         if (work / "body.html").exists():
             shutil.copyfile(work / "body.html", dest / "body.html")
+        if (work / "incident.json").is_file():
+            shutil.copyfile(work / "incident.json", dest / "incident.json")
         metrics = dict(name=name, skills=skills, model=MODEL, usage=result["modelUsage"][MODEL],
                        usd=result["total_cost_usd"], duration_ms=result["duration_ms"],
                        output_sha256=digest(dest / doc), denials=len(result["permission_denials"]),
                        reads=[Path(b["input"]["file_path"]).name for b in calls if b["name"] == "Read"])
+        if revision:
+            import hashlib
+            metrics.update(revision=revision, prompt_sha256=hashlib.sha256(prompt(case).encode()).hexdigest())
         (dest / "run.json").write_text(json.dumps(metrics, indent=2) + "\n")
         print(name, metrics["usd"], metrics["reads"], flush=True)
 

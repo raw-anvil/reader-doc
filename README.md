@@ -39,6 +39,24 @@ We checked where the answer appears, which calculations the reader has to do, an
 
 [Compare the full reports and Slack messages](examples/README.md) · [Inspect the run records](examples/runs.json)
 
+## Does the current version cost less?
+
+We compared two fixed versions on **18 new prompts across all nine types**, including a Korean incident that crossed midnight. Both versions invoked reader-doc with Claude Sonnet 5.6.
+
+| Mean per document | Before optimization | Current | Reduction |
+|---|---:|---:|---:|
+| Generation USD | $0.1955 | $0.1381 | 29.4% |
+| Generation plus audit USD | $0.2258 | $0.1660 | 26.5% |
+| Total tokens including cache reads | 163,655 | 133,925 | 18.2% |
+| Output tokens | 8,606 | 5,110 | 40.6% |
+| Generation time | 71.08 s | 59.58 s | 16.2% |
+
+Cost fell on 16/18 tasks. Both versions passed 90/90 content checks and showed a figure on all ten HTML first screens. Two prompts per type give limited coverage. The same model reviewed the documents, and reader comprehension remains unmeasured.
+
+**Will it activate automatically?** Without explicit instructions, Claude Code invoked reader-doc on 34/36 intended requests and 3/24 negative trials. It missed two informal drawing requests and picked up three animation requests. Use `/reader-doc` in Claude Code when you need consistent selection.
+
+[See every prompt, all 36 documents, per-type costs and 60 selection trials](evals/frozen/README.md)
+
 ## Is the extra cost worth it?
 
 Before adding the compact renderer, we repeated two incident prompts three times each with Claude Sonnet 5.6. Each pair used the same input. All twelve reports are available for review.
