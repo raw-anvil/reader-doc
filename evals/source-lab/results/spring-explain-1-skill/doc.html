@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The executor decides where listener A runs; B always runs on the publishing thread</title>
+
+<!-- Fill the title and main content. Remove unused blocks. Use body class="toc" for long guides or "bands" for up to seven chapters without subsections. Embed SVGs inside .fig and keep all assets local. -->
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;
+--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb;
+--sans:system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:24px}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 var(--sans);word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--a);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px;border-radius:4px}
+h1,h2,h3,h4,p,figure,ul,ol,dl,dd,pre{margin:0}
+h1{font-size:clamp(28px,3.6vw,38px);line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.3;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:20px;line-height:1.4;letter-spacing:-.01em;text-wrap:balance}
+h4,h2.small{font-size:16px;line-height:1.5;letter-spacing:0}
+code{font:.87em var(--mono);background:var(--panel);border-radius:4px;padding:1px 5px}
+pre{font:13px/1.65 var(--mono);background:var(--panel);border-radius:8px;padding:14px 16px;overflow-x:auto;word-break:normal;overflow-wrap:normal}
+pre code{font:inherit;background:none;padding:0}
+pre b{color:var(--a)}
+
+
+.side{display:none}
+main{padding:0 20px 96px}
+.hero,.chapter{max-width:880px;margin-inline:auto}
+
+
+.toc .layout{display:grid;grid-template-columns:268px minmax(0,1fr);align-items:start}
+.toc .side{display:block;position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:28px 14px 40px 20px;border-right:1px solid var(--line)}
+.side summary{display:none}
+.list,.list ol{list-style:none;padding:0}
+.list{display:grid;gap:12px}
+.list a{display:block;padding:4px 8px;border-radius:6px;color:var(--fg2);font-size:13.5px;line-height:1.45;text-decoration:none}
+.list>li>a{color:var(--fg);font-weight:700;font-size:14.5px}
+.list ol{margin-left:12px}
+.list a:hover{background:var(--panel)}
+.list a[aria-current]{background:var(--a-soft);color:var(--a);font-weight:700}
+.toc main{padding:0 clamp(20px,4vw,56px) 96px}
+.toc :is(.hero,.chapter){max-width:1040px;margin-inline:0}
+.hero{padding-top:44px;display:grid;gap:22px}
+.chapter{margin-top:52px;display:grid;gap:28px}
+.toc .chapter{margin-top:64px;padding-top:36px;border-top:3px solid var(--fg);gap:44px}
+.chapter>header{display:grid;gap:8px}
+.sec{display:grid;gap:16px}
+.sec>*,.chapter>*,.chapter>header>*,.hero>*{max-width:44em}
+:is(.sec,.chapter,.hero)>:is(.wide,.sec,figure){max-width:none}
+.lead{font-size:18px;color:var(--fg2)}
+.meta,.note,.ref,figcaption{font-size:14px;color:var(--fg2);line-height:1.6}
+.ref{font-family:var(--mono);font-size:12.5px;color:var(--mute)}
+:is(.sec,.chapter) :is(ul,ol):not([class]){padding-left:1.25em;display:grid;gap:6px}
+
+
+.gist{list-style:none;padding:0;display:grid;gap:14px}
+.gist li{border-top:1px solid var(--line);padding-top:12px;color:var(--fg2);font-size:15px}
+.gist b{display:block;color:var(--fg);font-size:16.5px}
+.shot{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.shot>p{padding:10px 16px;font-size:13.5px;color:var(--fg2);border-bottom:1px solid var(--line)}
+.shot>pre{border-radius:0}
+
+
+.ask{border:2px solid var(--a);border-radius:10px;padding:16px 20px;display:grid;gap:8px}
+.ask ol,.ask ul{margin:0;padding-left:1.3em;display:grid;gap:6px}
+
+.nums{display:flex;flex-wrap:wrap;gap:14px 36px}
+.nums b{display:block;font-size:28px;line-height:1.25;letter-spacing:-.02em}
+.nums span{font-size:14px;color:var(--fg2)}
+
+
+.tag{display:inline-block;font:700 12px/1.6 var(--sans);padding:0 7px;border-radius:4px;background:var(--b-soft);color:var(--b);white-space:nowrap;vertical-align:2px}
+
+
+.trace{list-style:none;padding:0;counter-reset:s}
+.trace>li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,1fr);gap:6px 18px;padding:18px 0;border-top:1px solid var(--line)}
+.trace>li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--a-soft);color:var(--a);font-weight:800;font-size:14px;display:grid;place-items:center}
+.trace p{color:var(--fg2);font-size:15px}
+
+
+.code{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.code>p{padding:9px 16px;font:12.5px/1.5 var(--mono);color:var(--mute);border-bottom:1px solid var(--line)}
+.code>pre{border-radius:0}
+.code i{font-style:normal;font-family:var(--sans);font-weight:800;color:var(--b)}
+.code>.lines{list-style:none;padding:12px 16px;display:grid;gap:7px;border-top:1px solid var(--line);font-size:15px;color:var(--fg2)}
+.lines li{display:grid;grid-template-columns:22px minmax(0,1fr)}
+.lines li>b{color:var(--b)}
+
+
+.facets{display:grid;border-top:1px solid var(--line)}
+.facets>div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.facets dt{font-weight:700;font-size:14.5px}
+.facets dd{font-size:15px;color:var(--fg2)}
+
+
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:15px;line-height:1.55}
+th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;color:var(--mute);border-bottom:2px solid var(--fg);white-space:nowrap}
+tbody th{font-weight:700}
+td{color:var(--fg2)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.pair>div{display:grid;gap:10px;align-content:start;border-top:3px solid var(--a);padding-top:12px}
+.pair>.other{border-color:var(--b)}
+.pair p,.pair li{font-size:15px;color:var(--fg2)}
+
+
+figure{display:grid;gap:10px}
+.swipe{display:none}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;height:auto;min-width:720px}
+svg text{font:14px var(--sans);fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.b{fill:var(--b-soft);stroke:var(--b)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg .ln.a{stroke:var(--a);stroke-width:2.2}svg .dash{stroke-dasharray:5 4}
+svg .head{fill:var(--fg2)}
+svg .lane{fill:var(--panel)}svg .rule,svg .mark{fill:none;stroke:var(--line);stroke-width:1.4}svg .mark{stroke:var(--fg2)}
+svg .box.off2{stroke:var(--line);stroke-dasharray:5 4}svg .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg .band{fill:var(--warn-soft)}svg .bar{fill:var(--mute)}svg .bar.a{fill:var(--a)}svg .bar.w{fill:var(--warn)}svg .hatch{fill:var(--mute)}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{font:600 14px var(--sans);min-height:38px;padding:6px 14px;border-radius:19px;border:1px solid var(--line);background:var(--bg);color:var(--fg2);cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.off{opacity:.18}
+.panel{border-left:3px solid var(--a);padding:2px 0 2px 16px;display:grid;gap:8px}
+
+
+.fold{border:1px solid var(--line);border-radius:8px}
+.fold>summary{cursor:pointer;padding:12px 16px;font-weight:700}
+.fold>summary span{font-weight:400;color:var(--fg2);font-size:14px;margin-left:6px}
+.fold>div{padding:4px 16px 16px;display:grid;gap:14px}
+
+
+.bands .layout{display:block}
+.bands .side{display:block;position:sticky;top:0;z-index:5;max-height:none;padding:0;border:0;border-bottom:1px solid var(--line);background:var(--bg)}
+.bands .list{display:flex;overflow-x:auto;gap:4px;padding:8px max(20px,calc(50vw - 540px))}
+.bands .list>li{flex:none}
+.bands .list a{white-space:nowrap;font-size:15px;padding:8px 12px}
+.bands .list ol{display:none}
+.bands main{padding-inline:0}
+.bands .hero,.bands .chapter{max-width:none;margin:0;padding:clamp(44px,6vw,80px) max(20px,calc(50vw - 540px))}
+.bands .chapter:nth-of-type(odd){background:var(--panel)}
+.bands .chapter:nth-of-type(odd) :is(pre,code){background:var(--bg)}
+.bands h2{font-size:clamp(28px,4vw,40px)}
+.bands :is(.chapter,.sec){scroll-margin-top:48px}
+
+@media(max-width:960px){
+ html{scroll-padding-top:68px}
+ .toc .layout{display:block}
+ .toc .side{z-index:5;max-height:none;overflow:visible;padding:0;border-right:0;border-bottom:1px solid var(--line);background:var(--bg)}
+ .toc .side summary{display:flex;gap:10px;padding:13px 20px;font-size:14.5px;font-weight:700;cursor:pointer}
+ .side .now{font-weight:400;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .toc .list{max-height:70vh;overflow-y:auto;padding:4px 12px 20px}
+ .hero{padding-top:28px}
+}
+@media(max-width:760px){
+ .pair{grid-template-columns:minmax(0,1fr)}
+ .facets>div{grid-template-columns:minmax(0,1fr);gap:2px}
+ .trace>li{grid-template-columns:32px minmax(0,1fr)}
+ .trace>li>:nth-child(n+2){grid-column:2}
+ .swipe{display:block;font-size:13px;color:var(--mute)}
+
+ table{min-width:0}table,tbody,tr,th,td{display:block}thead{display:none}
+ tr{padding:14px 0;border-bottom:1px solid var(--line)}
+ tbody th,td{border:0;padding:0}tbody th{font-size:16px;margin-bottom:6px}
+ td{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;padding:3px 0}
+ td::before{content:attr(data-th);font-size:13px;color:var(--mute);line-height:1.8}
+}
+@media print{.side,.pick,.swipe{display:none!important}.layout{display:block!important}.off{opacity:1}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="side"><details open><summary>Contents <span class="now"></span></summary><nav aria-label="Contents"><ol class="list"></ol></nav></details></aside>
+<main>
+<header class="hero">
+<h1>The executor decides where listener A runs; B always runs on the publishing thread</h1>
+<p class="lead"><code>SimpleApplicationEventMulticaster</code> hands one event to each matching listener in turn. A supports asynchronous execution. B opts out. In these examples the listener list is A, then B, and an accepting executor uses another thread. Both points are assumptions of the example.</p>
+<figure><div class="fig" tabindex="0"><svg viewBox="0 0 832 220" role="img" aria-label="Calls for one event in three setups, read left to right. Assumes no exception from A or B."><rect class="box a" x="4" y="4" width="166" height="82" rx="7"/><text class="t" x="14" y="40">Accepting</text><text class="t" x="14" y="60">executor</text><rect class="box" x="184" y="4" width="200" height="82" rx="7"/><text class="m" x="284" y="50">Publisher submits A</text><rect class="box" x="398" y="4" width="200" height="82" rx="7"/><text class="m" x="498" y="50">Publisher runs B</text><rect class="box" x="612" y="4" width="200" height="82" rx="7"/><text class="m" x="712" y="30">A runs on an</text><text class="m" x="712" y="50">executor thread, at</text><text class="m" x="712" y="70">any time</text><rect class="box a" x="4" y="96" width="166" height="62" rx="7"/><text class="t" x="14" y="122">Rejected</text><text class="t" x="14" y="142">submission</text><rect class="box" x="184" y="96" width="200" height="62" rx="7"/><text class="m" x="284" y="122">Publisher submits A</text><text class="m" x="284" y="142">and is rejected</text><rect class="box" x="398" y="96" width="200" height="62" rx="7"/><text class="m" x="498" y="132">Publisher runs A</text><rect class="box" x="612" y="96" width="200" height="62" rx="7"/><text class="m" x="712" y="122">Publisher then runs</text><text class="m" x="712" y="142">B</text><rect class="box a" x="4" y="168" width="166" height="42" rx="7"/><text class="t" x="14" y="194">No executor</text><rect class="box" x="184" y="168" width="308" height="42" rx="7"/><text class="m" x="338" y="194">Publisher runs A</text><rect class="box" x="506" y="168" width="308" height="42" rx="7"/><text class="m" x="660" y="194">Publisher then runs B</text></svg></div><figcaption>Calls for one event in three setups, read left to right. Assumes no exception from A or B.</figcaption></figure>
+</header>
+
+<div class="sec">
+<h2>A is submitted only if two conditions hold</h2>
+<p>The multicaster submits a listener when an executor is set <em>and</em> the listener returns true from <code>supportsAsyncExecution()</code>. Every other listener is called directly. [L127–L142]</p>
+<div class="table wide"><table>
+<thead><tr><th>Setup</th><th>What happens to A</th><th>What happens to B</th><th>What the publisher can assume on return</th></tr></thead>
+<tbody>
+<tr><td>Accepting executor</td><td><code>execute()</code> receives a task that invokes A [L132]</td><td>Called directly [L140]</td><td>B finished. A may not have started.</td></tr>
+<tr><td><code>execute()</code> throws <code>RejectedExecutionException</code></td><td>Called directly in the catch block [L134–L136]</td><td>Called after A returns</td><td>Both finished</td></tr>
+<tr><td>No executor</td><td>Called directly [L140]</td><td>Called after A returns</td><td>Both finished</td></tr>
+</tbody></table></div>
+<p>Limits on the accepting case:</p>
+<ul>
+<li><strong>Inference:</strong> accepting does not guarantee another thread. An <code>Executor</code> may run the task inline.</li>
+<li><strong>Inference:</strong> an executor that silently drops a task throws nothing, so there is no fallback and A never runs.</li>
+<li>Only <code>RejectedExecutionException</code> triggers the fallback. <strong>Inference:</strong> any other exception from <code>execute()</code> leaves the loop, and B is not reached.</li>
+<li><strong>Inference:</strong> with an inline executor and no <code>ErrorHandler</code>, a <code>RejectedExecutionException</code> thrown by A itself would also be caught at L134. A would then be invoked a second time.</li>
+</ul>
+<p>The source comment says rejection is “probably on shutdown” [L135].</p>
+</div>
+
+<div class="sec">
+<h2>An ErrorHandler can keep A’s failure from stopping B</h2>
+<p>Suppose A throws an ordinary <code>RuntimeException</code>. With a handler, <code>invokeListener</code> catches it and calls <code>handleError</code>. Without one, the exception leaves the method. [L151–L164]</p>
+<div class="table wide"><table>
+<thead><tr><th>How A runs</th><th>No ErrorHandler</th><th>ErrorHandler that returns normally</th></tr></thead>
+<tbody>
+<tr><td>Submitted to another thread</td><td>The exception goes to the executor task. B is still called.</td><td>Handler runs on A’s thread. B is still called.</td></tr>
+<tr><td>Rejected, so run by the publisher</td><td>The publisher gets the exception. <strong>B is skipped.</strong></td><td>Handler runs on the publisher thread. B is called.</td></tr>
+<tr><td>No executor</td><td>The publisher gets the exception. <strong>B is skipped.</strong></td><td>Handler runs on the publisher thread. B is called.</td></tr>
+</tbody></table></div>
+<ul>
+<li>A handler that throws lets an exception out again. <strong>Inference:</strong> on the publisher thread that skips B.</li>
+<li>The setter’s Javadoc says a failure with an executor “won’t necessarily stop” other listeners [L96–L100]. A rejected submission is a case where it does stop them.</li>
+<li><strong>Unknown:</strong> what the executor does with an escaped exception, such as logging it or discarding it.</li>
+<li>If B fails instead, the handler rule is the same. Without a handler the publisher gets B’s exception. An A task already submitted is not cancelled by this code (<strong>inference</strong>).</li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>Some ClassCastExceptions never reach the ErrorHandler</h2>
+<p><code>doInvokeListener</code> sits inside the handler’s <code>try</code>. It catches <code>ClassCastException</code> first and suppresses it in any of these cases [L167–L185]:</p>
+<ul>
+<li>the exception message is <code>null</code>;</li>
+<li>the message starts with the event’s class name;</li>
+<li>the event is a <code>PayloadApplicationEvent</code> and the message starts with the payload’s class name.</li>
+</ul>
+<p>The name check accepts three message shapes: <code>pkg.Type…</code>, <code>class pkg.Type…</code> and <code>module/pkg.Type…</code> [L193–L208].</p>
+<p>A suppressed exception counts as a normal return. The handler is not called, the publisher sees nothing and the loop continues. The only record is a <strong>trace-level</strong> log, “Non-matching event type for listener” [L178–L185].</p>
+<p>The intent, per the source comment, is to tolerate a lambda listener whose generic event type could not be resolved [L176–L177]. Such a listener can be handed an event it does not accept.</p>
+<p><strong>Inference: this can hide a real bug.</strong> The check reads only the message, not where the cast failed. A bad cast of the event inside A’s own body is also suppressed. If A “does nothing” for an event, enable trace logging for this class.</p>
+<p>Any other <code>ClassCastException</code> is rethrown [L187–L188] and follows the table above.</p>
+</div>
+
+<div class="sec">
+<h2>This file does not answer everything</h2>
+<ul>
+<li><strong>Unknown:</strong> how listeners are selected and ordered. <code>getApplicationListeners</code> is defined elsewhere [L129].</li>
+<li><strong>Unknown:</strong> the default value of <code>supportsAsyncExecution()</code>. It is declared on <code>ApplicationListener</code>, outside this file.</li>
+<li><strong>Javadoc claim, not shown by this code:</strong> asynchronous listeners do not share the caller’s thread context, such as the transaction, unless the executor supports it [L69–L72].</li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>Read the code in this order</h2>
+<p>Source: <code>spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java</code> at commit <code>2bbe61d11c6cd7560dfcb4e71f9566f240813769</code>. Line numbers come from a supplied copy of this file. That copy was not compared with GitHub.</p>
+<ol>
+<li><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L125-L143">L125–L143</a>: choose submit, fallback or direct call.</li>
+<li><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L151-L164">L151–L164</a>: apply the <code>ErrorHandler</code>.</li>
+<li><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L166-L209">L166–L209</a>: suppress or rethrow a cast failure.</li>
+<li><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L64-L111">L64–L111</a>: the setters’ documented contract.</li>
+</ol>
+</div>
+</main>
+</div>
+<script>
+(function () {
+  var $$ = function (q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); };
+  var box = document.querySelector('.side details'), toc = document.querySelector('.list'), now = document.querySelector('.now');
+  var small = matchMedia('(max-width:960px)'), bands = document.body.classList.contains('bands'), nav = bands || document.body.classList.contains('toc'), items = [];
+  function link(el, title, parent) {
+    var li = document.createElement('li'), a = document.createElement('a');
+    a.href = '#' + el.id; a.textContent = title.textContent; li.appendChild(a); parent.appendChild(li);
+    a.addEventListener('click', function () { if (small.matches && !bands) box.open = false; });
+    items.push({ a: a, el: el }); return li;
+  }
+  $$('.chapter[id]').forEach(function (c) {
+    if (!nav) return;
+    var li = link(c, c.querySelector('h2'), toc), secs = $$('.sec[id]', c);
+    if (!secs.length || bands) return;
+    var ol = document.createElement('ol'); li.appendChild(ol);
+    secs.forEach(function (s) { link(s, s.querySelector('h3'), ol); });
+  });
+  function fit() { box.open = bands || !small.matches; }
+  fit(); small.addEventListener('change', fit);
+  var cur, wait;
+  function mark() {
+    wait = false; var hit = null;
+    items.forEach(function (x) { if (x.el.getBoundingClientRect().top <= 130) hit = x; });
+    if (hit === cur) return;
+    if (cur) cur.a.removeAttribute('aria-current');
+    cur = hit; now.textContent = hit ? hit.a.textContent : '';
+    if (hit) { hit.a.setAttribute('aria-current', 'true'); if (bands) toc.scrollLeft = hit.a.offsetLeft - 40; else if (!small.matches) { var s = document.querySelector('.side'), y = hit.a.offsetTop; if (y < s.scrollTop + 40 || y > s.scrollTop + s.clientHeight - 80) s.scrollTop = y - s.clientHeight / 3; } }
+  }
+  addEventListener('scroll', function () { if (!wait) { wait = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
+
+  $$('.table table').forEach(function (t) {
+    var hs = $$('thead th', t).map(function (h) { return h.textContent; });
+    $$('tbody tr', t).forEach(function (r) { $$('th,td', r).forEach(function (c, i) {
+      if (c.tagName !== 'TD') return;
+      var s = document.createElement('span'); while (c.firstChild) s.appendChild(c.firstChild); c.appendChild(s);
+      c.dataset.th = hs[i] || '';
+    }); });
+  });
+  $$('.fig').forEach(function (f) { var p = document.createElement('p'); p.className = 'swipe'; p.textContent = 'Swipe horizontally to view the diagram.'; f.before(p); });
+
+  $$('[data-picker]').forEach(function (p) {
+    var bs = $$('[data-pick]', p);
+    function show(k) {
+      bs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.pick === k)); });
+      $$('[data-on]', p).forEach(function (e) { e.classList.toggle('off', !!k && e.dataset.on.split(' ').indexOf(k) < 0); });
+      $$('[data-panel]', p).forEach(function (e) { e.hidden = e.dataset.panel !== k; });
+    }
+    bs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.pick); }); });
+    show(bs[0].dataset.pick);
+  });
+
+  function open() { var t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); while (t) { if (t.tagName === 'DETAILS' && t !== box) t.open = true; t = t.parentElement; } }
+  addEventListener('hashchange', open); open();
+})();
+</script>
+</body>
+</html>

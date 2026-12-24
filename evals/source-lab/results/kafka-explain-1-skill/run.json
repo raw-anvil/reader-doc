@@ -1,0 +1,34 @@
+{
+  "name": "kafka-explain-1-skill",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 20,
+    "outputTokens": 6970,
+    "cacheReadInputTokens": 168430,
+    "cacheCreationInputTokens": 20550,
+    "webSearchRequests": 0,
+    "costUSD": 0.16878300000000002,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 1998,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 20550,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.16878300000000002,
+  "duration_ms": 52117,
+  "output_sha256": "0066537fa183d0c91846ecf0167602ea0add64b8ac26a77d170adc59094fd046",
+  "denials": 4,
+  "reads": [
+    "explain.md",
+    "page.py",
+    "ExponentialBackoff.java"
+  ],
+  "revision": "d04e7689b8e8b9522888110facbe9226bc32d4fe",
+  "prompt_sha256": "2cc5d9ae14e3389207ac371719b76462edbe26475c17714c435e2654fd9da245"
+}

@@ -1,0 +1,91 @@
+<header class="hero">
+<h1>Backoff doubles from 100, then stays at 800</h1>
+<p class="lead"><code>ExponentialBackoff</code> turns an attempt number into a wait value. With initial 100, multiplier 2, maximum 800 and jitter 0, attempts 0–5 give <strong>100, 200, 400, 800, 800, 800</strong>.</p>
+<lanes title="Attempts 0 to 5: the exponent stops growing at about 3, so the result stays at 800">
+Attempt | 0 → 1 → 2 | 3 → 4 → 5
+Exponent used | 0 → 1 → 2 | 3 → 3 → 3
+Returned value | 100 → 200 → 400 | 800 → 800 → 800
+</lanes>
+</header>
+
+<div class="sec">
+<h2>The constructor sets the limit once</h2>
+<p>The class computes <code>expMax</code>, the largest exponent it will use. Here it is ln(800 / 100) / ln(2), about 3 [L51–52]. Each <code>backoff(attempts)</code> call then does four things [L59–68]:</p>
+<ol>
+<li>Use the smaller of <code>attempts</code> and <code>expMax</code> as the exponent.</li>
+<li>Multiply the initial interval by multiplier<sup>exponent</sup>.</li>
+<li>Multiply by a random factor. With jitter 0 the factor is exactly 1.0.</li>
+<li>Drop the fraction by casting to <code>long</code>, then cap at the maximum.</li>
+</ol>
+<div class="table wide"><table>
+<thead><tr><th>Attempt</th><th>Calculation</th><th>Returned</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>100 × 2⁰</td><td>100</td></tr>
+<tr><td>1</td><td>100 × 2¹</td><td>200</td></tr>
+<tr><td>2</td><td>100 × 2²</td><td>400</td></tr>
+<tr><td>3</td><td>100 × 2³</td><td>800 (reaches the maximum)</td></tr>
+<tr><td>4</td><td>100 × 2³, exponent held</td><td>800</td></tr>
+<tr><td>5</td><td>100 × 2³, exponent held</td><td>800</td></tr>
+</tbody></table></div>
+<p>Attempt numbers start at zero in this formula: attempt 0 returns the initial interval.</p>
+</div>
+
+<div class="sec">
+<h2>Jitter 0.25 at attempt 4 gives 600 to 800</h2>
+<p>Jitter spreads the value around the term before the cap is applied [L65–68].</p>
+<lanes title="Attempt 4 with jitter 0.25: values above 800 are cut to 800">
+Term | 100 × 2³ = 800
+Random factor | 0.75 up to, not including, 1.25
+Before the cap | 600 up to, not including, 1000
+Returned | 600 to 800
+</lanes>
+<ul>
+<li><strong>Lower edge:</strong> 800 × 0.75 = 600.</li>
+<li><strong>Upper edge:</strong> 800 × 1.25 = 1000 is the excluded bound. The cap limits the result to 800.</li>
+<li><strong>Truncation:</strong> a value such as 799.9 becomes 799.</li>
+<li><strong>Pile-up at 800 (inference):</strong> <code>ThreadLocalRandom.nextDouble</code> is a JDK method whose code is not in this file. Assuming it is uniform over the range, about half of calls have a factor of 1 or more. Those calls all return exactly 800.</li>
+</ul>
+<p>So the range is not 800 ± 25%. At the maximum, jitter can only shorten the wait.</p>
+</div>
+
+<div class="sec">
+<h2>Initial 900 with maximum 800 is a constant 800</h2>
+<p>The stored initial interval is min(800, 900) = 800 [L44]. The <code>expMax</code> test reads the constructor <em>argument</em>, still 900, not the stored field [L51]. Since 800 &gt; 900 is false, <code>expMax</code> is 0.</p>
+<p><code>backoff</code> then returns 800 for every attempt [L60–62]. It exits before the random step, so <strong>jitter has no effect</strong>, even at 0.25. <code>initialInterval()</code> also reports 800, not 900 [L55–56].</p>
+<p>The boundary is strict. Initial 800 with maximum 800 also gives <code>expMax</code> 0 and no jitter.</p>
+</div>
+
+<div class="sec">
+<h2>Jitter 1.2 fails in the constructor</h2>
+<p>1.2 &gt; 1, so the constructor throws <code>IllegalArgumentException</code> [L47–48]. The message is <code>jitter must be between 0 and 1, but got 1.2</code>. No object is created, so there is no backoff to calculate. Exactly 0 and exactly 1 are accepted.</p>
+</div>
+
+<div class="sec">
+<h2>What to watch for before you change it</h2>
+<ul>
+<li><strong>The formula comment is simplified.</strong> It omits the cap, truncation and constant-value path [L29]. The following sentences describe the constant path and the cap [L30–32].</li>
+<li><strong>Only jitter is validated here.</strong> The constructor has no check on the multiplier, intervals or negative attempts [L43–53].</li>
+<li><strong>NaN jitter (inference):</strong> it passes the range test, because both comparisons are false [L47]. What the later random call does with it depends on the JDK.</li>
+<li><strong>Thread safety:</strong> the Javadoc claims it [L34]. All fields are <code>final</code> [L37–41].</li>
+</ul>
+<h3>Not answered by this file</h3>
+<ul>
+<li>The time unit of the intervals.</li>
+<li>Who calls the class, and how callers count attempts.</li>
+<li>When retrying stops, and who sees the final failure. The class only returns a value.</li>
+<li>Why the design was chosen.</li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>Where to read the code</h2>
+<p>File: <code>clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java</code> at commit <code>23980af5305176db9cce9df172c5f9b9a91c0c9b</code>. Links need a network connection.</p>
+<div class="table wide"><table>
+<thead><tr><th>Lines</th><th>What to inspect</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L24-L35">L24–35</a></td><td>Documented contract</td></tr>
+<tr><td><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L43-L53">L43–53</a></td><td>Clamping, jitter check, <code>expMax</code></td></tr>
+<tr><td><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L59-L69">L59–69</a></td><td>Per-attempt calculation</td></tr>
+</tbody></table></div>
+<p><strong>Evidence limits:</strong> line numbers and behavior come from a local copy at <code>source/ExponentialBackoff.java</code>. It was not compared byte for byte with the pinned GitHub file. The traces were worked out by reading the code; the Java was not run.</p>
+</div>

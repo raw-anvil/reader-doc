@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jsonable_encoder: end-to-end code deep dive</title>
+<style>
+:root{--bg:#fff;--fg:#1c2128;--mut:#59636e;--line:#d1d9e0;--code:#f6f8fa;--hi:#0969da}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#3d444d;--code:#161b22;--hi:#58a6ff}}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif;max-width:60rem;margin:0 auto;padding:1.5rem}
+h1,h2,h3{line-height:1.25}h2{margin-top:2.5rem;border-bottom:1px solid var(--line);padding-bottom:.3rem}
+a{color:var(--hi)}code,pre{font-family:ui-monospace,Menlo,monospace;font-size:.88em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.8rem;overflow-x:auto}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}
+.note{border-left:4px solid var(--hi);padding:.2rem 1rem;background:var(--code)}
+.tag{font-size:.75rem;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 .35rem;color:var(--mut)}
+</style>
+</head>
+<body>
+
+<h1><code>jsonable_encoder</code>: end-to-end code deep dive</h1>
+
+<div class="note">
+<p><strong>Provenance.</strong> Cited source: <a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py">fastapi/fastapi, <code>fastapi/encoders.py</code> at commit <code>1144dfe</code></a>. The text actually read was a local copy, <code>source/encoders.py</code>. Downloading the pinned file was blocked, so <strong>the copy has not been compared with the pinned commit</strong>. Line numbers and excerpts come from the copy. To check, run these in a FastAPI clone that has the commit and compare the two hashes:</p>
+<pre>git rev-parse 1144dfe85ab9b97d902588e1da50099c620b9a8a:fastapi/encoders.py
+git hash-object path/to/source/encoders.py</pre>
+<p><strong>Method.</strong> Static reading only. No code was run and no tests were consulted.</p>
+</div>
+
+<p>Labels: <span class="tag">SOURCE</span> read directly from the file. <span class="tag">INFERENCE</span> follows from Python or library behavior that the file does not define. <span class="tag">UNKNOWN</span> cannot be settled from this file. Unlabeled traces apply the cited lines to the stated input.</p>
+
+<nav><ol>
+<li><a href="#map">Dispatch order</a></li>
+<li><a href="#trace">The end-to-end trace</a></li>
+<li><a href="#contrast">Filter contrasts</a></li>
+<li><a href="#custom">Custom encoder precedence</a></li>
+<li><a href="#fallback">Unsupported objects and fallback</a></li>
+<li><a href="#fail">Failure boundaries and traps</a></li>
+<li><a href="#maint">Maintainer checklist and unknowns</a></li>
+</ol></nav>
+
+<h2 id="map">1. Dispatch order</h2>
+<p><span class="tag">SOURCE</span> The first matching branch wins. Reordering branches changes behavior.</p>
+<div class="wrap"><table>
+<tr><th>Step</th><th>Lines</th><th>Condition</th><th>Action</th></tr>
+<tr><td>1</td><td>231–238</td><td>custom encoder matches</td><td>return its result directly</td></tr>
+<tr><td>2</td><td>239–242</td><td>include / exclude is not a set or dict</td><td>convert with <code>set()</code></td></tr>
+<tr><td>3</td><td>243–258</td><td><code>BaseModel</code></td><td><code>model_dump(mode="json")</code>, then recurse</td></tr>
+<tr><td>4</td><td>259–272</td><td>dataclass</td><td><code>asdict</code>, then recurse</td></tr>
+<tr><td>5</td><td>273–280</td><td>Enum, PurePath, str/int/float/None, Pydantic undefined</td><td><code>.value</code>, <code>str</code>, unchanged, <code>None</code></td></tr>
+<tr><td>6</td><td>281–317</td><td>dict</td><td>filter, then encode keys and values</td></tr>
+<tr><td>7</td><td>318–334</td><td>list, set, frozenset, generator, tuple, deque</td><td>encode each item into a list</td></tr>
+<tr><td>8</td><td>336–340</td><td>type table</td><td>exact type, then <code>isinstance</code></td></tr>
+<tr><td>9</td><td>341–345</td><td>Pydantic v1 model</td><td>raise</td></tr>
+<tr><td>10</td><td>346–366</td><td>anything else</td><td><code>dict(obj)</code>, else <code>vars(obj)</code>, else <code>ValueError</code></td></tr>
+</table></div>
+
+<h2 id="trace">2. The end-to-end trace</h2>
+<pre>jsonable_encoder({'name':'Ada','_sa_state':1,'memo':None,'tags':('x','y')},
+                 exclude_none=True)</pre>
+
+<h3>2.1 Entry</h3>
+<p><code>custom_encoder</code> becomes <code>{}</code> (line 231), so the block at 232 is skipped. <code>include</code> and <code>exclude</code> are <code>None</code>. The input is not a model, dataclass, Enum, path or scalar. It reaches the dict branch.</p>
+
+<h3>2.2 Allowed keys (lines 281–287)</h3>
+<pre>    if isinstance(obj, dict):
+        encoded_dict = {}
+        allowed_keys = set(obj.keys())
+        if include is not None:
+            allowed_keys &amp;= set(include)
+        if exclude is not None:
+            allowed_keys -= set(exclude)</pre>
+<p>All four keys are allowed.</p>
+
+<h3>2.3 The deciding predicate (lines 288–297)</h3>
+<pre>        for key, value in obj.items():
+            if (
+                (
+                    not sqlalchemy_safe
+                    or (not isinstance(key, str))
+                    or (not key.startswith("_sa"))
+                )
+                and (value is not None or not exclude_none)
+                and key in allowed_keys
+            ):</pre>
+<div class="wrap"><table>
+<tr><th>Key</th><th><code>_sa</code> gate</th><th>None gate</th><th>Allowed</th><th>Result</th></tr>
+<tr><td><code>name</code></td><td>pass</td><td>pass</td><td>yes</td><td>kept</td></tr>
+<tr><td><code>_sa_state</code></td><td><strong>fail</strong></td><td>not evaluated</td><td>not evaluated</td><td>dropped</td></tr>
+<tr><td><code>memo</code></td><td>pass</td><td><strong>fail</strong></td><td>not evaluated</td><td>dropped</td></tr>
+<tr><td><code>tags</code></td><td>pass</td><td>pass</td><td>yes</td><td>kept</td></tr>
+</table></div>
+
+<h3>2.4 Recursion (lines 298–316)</h3>
+<p>Each surviving key and value goes back through the function. The value call is:</p>
+<pre>                encoded_value = jsonable_encoder(
+                    value,
+                    by_alias=by_alias,
+                    exclude_unset=exclude_unset,
+                    exclude_defaults=exclude_defaults,
+                    exclude_none=exclude_none,
+                    custom_encoder=custom_encoder,
+                    sqlalchemy_safe=sqlalchemy_safe,
+                )
+                encoded_dict[encoded_key] = encoded_value</pre>
+<p><span class="tag">SOURCE</span> <code>include</code> and <code>exclude</code> are absent from this call, and from the key call at 298–306. They filter this dict level only.</p>
+<p><code>'name'</code>, <code>'tags'</code> and <code>'Ada'</code> return unchanged at 277–278. The tuple <code>('x','y')</code> enters the sequence branch:</p>
+<pre>    if isinstance(obj, (list, set, frozenset, GeneratorType, tuple, deque)):
+        encoded_list = []
+        for item in obj:</pre>
+<p>Both strings return unchanged, and line 334 returns a list.</p>
+<pre><strong>Result: {'name': 'Ada', 'tags': ['x', 'y']}</strong></pre>
+
+<h2 id="contrast">3. Filter contrasts</h2>
+<p>All rows keep <code>exclude_none=True</code>.</p>
+<div class="wrap"><table>
+<tr><th>Added arguments</th><th><code>allowed_keys</code></th><th>Output</th></tr>
+<tr><td>none</td><td>all four</td><td><code>{'name': 'Ada', 'tags': ['x', 'y']}</code></td></tr>
+<tr><td><code>sqlalchemy_safe=False</code></td><td>all four</td><td><code>{'name': 'Ada', '_sa_state': 1, 'tags': ['x', 'y']}</code></td></tr>
+<tr><td><code>include={'name','tags'}, exclude={'tags'}</code></td><td><code>{'name'}</code></td><td><code>{'name': 'Ada'}</code></td></tr>
+<tr><td>all three together</td><td><code>{'name'}</code></td><td><code>{'name': 'Ada'}</code></td></tr>
+</table></div>
+<ul>
+<li><code>sqlalchemy_safe=False</code> opens only the <code>_sa</code> gate. <code>memo</code> is still dropped.</li>
+<li>Include intersects first (285) and exclude subtracts second (287), so <strong>exclude wins on overlap</strong>.</li>
+<li>Turning off the <code>_sa</code> gate cannot bring back a key that <code>include</code> omits.</li>
+</ul>
+
+<h3>Scope of include / exclude</h3>
+<p><span class="tag">SOURCE</span> Dict recursion drops them, but sequence recursion forwards them (lines 322–332):</p>
+<pre>                jsonable_encoder(
+                    item,
+                    include=include,
+                    exclude=exclude,</pre>
+<ul>
+<li><code>[{'a':1,'b':2}]</code> with <code>include={'a'}</code> gives <code>[{'a':1}]</code>.</li>
+<li><code>{'a':{'b':1}}</code> with <code>include={'a'}</code> keeps the nested <code>b</code>.</li>
+<li>For a plain dict, a nested dict-style spec such as <code>{'a':{'b'}}</code> is reduced to its top-level keys by <code>set(include)</code>.</li>
+<li><span class="tag">INFERENCE</span> A bare string passed despite the type hint, such as <code>include="name"</code>, becomes a set of characters at line 240.</li>
+</ul>
+
+<h2 id="custom">4. Custom encoder precedence</h2>
+<p>Lines 231–238 run before every other branch:</p>
+<pre>    custom_encoder = custom_encoder or {}
+    if custom_encoder:
+        if type(obj) in custom_encoder:
+            return custom_encoder[type(obj)](obj)
+        else:
+            for encoder_type, encoder_instance in custom_encoder.items():
+                if isinstance(obj, encoder_type):
+                    return encoder_instance(obj)</pre>
+<ol>
+<li>An exact <code>type(obj)</code> key wins, wherever it sits in the mapping.</li>
+<li>Otherwise the first <code>isinstance</code> match in mapping insertion order wins. It need not be the most specific base class.</li>
+<li>Otherwise the built-in dispatch continues.</li>
+</ol>
+<p><strong>The result is final.</strong> It is not recursed into, checked for JSON compatibility, or filtered.</p>
+<p>Applied to the traced input with <code>exclude_none=True</code>:</p>
+<div class="wrap"><table>
+<tr><th><code>custom_encoder</code></th><th>Effect</th></tr>
+<tr><td><code>{dict: lambda o: o}</code></td><td>Returns the original dict. <code>_sa_state</code>, <code>memo</code> and the tuple all remain.</td></tr>
+<tr><td><code>{str: str.upper}</code></td><td><code>{'NAME': 'ADA', 'TAGS': ['X', 'Y']}</code>. Keys are encoded too, but filtering tests the original key.</td></tr>
+<tr><td><code>{tuple: lambda o: None}</code></td><td><code>{'name': 'Ada', 'tags': None}</code>. The None gate tests the value before encoding.</td></tr>
+</table></div>
+
+<h3>Where propagation stops</h3>
+<p><span class="tag">SOURCE</span> The model branch does not pass <code>custom_encoder</code> to <code>model_dump</code> or to the recursive call:</p>
+<pre>        return jsonable_encoder(
+            obj_dict,
+            exclude_none=exclude_none,
+            exclude_defaults=exclude_defaults,
+            sqlalchemy_safe=sqlalchemy_safe,
+        )</pre>
+<p>A custom encoder can intercept the model object itself, but not its fields through this call. The parameter's doc text (lines 201–202) says it is "passed to Pydantic models", which this code does not do.</p>
+<p>The dataclass branch does forward it (line 270). <span class="tag">INFERENCE</span> <code>dataclasses.asdict</code> turns nested dataclasses into dicts first (line 261), so an encoder keyed on a nested dataclass type would not match.</p>
+
+<h3>Built-in precedence</h3>
+<ul>
+<li>Enum is tested before scalars (273), so a string enum returns <code>.value</code>. That value is not recursed into.</li>
+<li>The table's <code>Enum</code>, <code>set</code>, <code>frozenset</code>, <code>deque</code> and generator entries (lines 93–96, 108) are normally handled by earlier branches.</li>
+<li>Line 336 tries the exact type. Lines 338–340 then test groups built by encoder function (lines 121–122), ordered by each function's first appearance. All <code>str</code> types therefore share one group.</li>
+</ul>
+
+<h2 id="fallback">5. Unsupported objects and fallback</h2>
+<pre>    if is_pydantic_v1_model_instance(obj):
+        raise PydanticV1NotSupportedError(
+            "pydantic.v1 models are no longer supported by FastAPI."
+            f" Please update the model {obj!r}."
+        )
+    try:
+        data = dict(obj)
+    except Exception as e:
+        errors: list[Exception] = []
+        errors.append(e)
+        try:
+            data = vars(obj)
+        except Exception as e:
+            errors.append(e)
+            raise ValueError(errors) from e</pre>
+<p>Lines 356–366 then recurse on <code>data</code>, forwarding every option.</p>
+<div class="wrap"><table>
+<tr><th>Object</th><th>Outcome</th></tr>
+<tr><td>Accepted by <code>dict()</code>, such as a non-dict mapping</td><td>encoded as that dict</td></tr>
+<tr><td>Ordinary class instance</td><td><span class="tag">INFERENCE</span> <code>dict()</code> fails, <code>vars()</code> returns its attributes, which are encoded</td></tr>
+<tr><td><code>object()</code>, or a non-iterable with only <code>__slots__</code></td><td><span class="tag">INFERENCE</span> both fail, giving <code>ValueError([dict_error, vars_error])</code>, caused by the <code>vars</code> error</td></tr>
+</table></div>
+<p><strong>"Unsupported" does not mean "rejected".</strong> Any object with a <code>__dict__</code> can be serialized. Only the <code>_sa</code> prefix is filtered by default, so attributes such as <code>_password</code> are emitted.</p>
+<p><span class="tag">INFERENCE</span> If <code>dict(obj)</code> consumes part of an iterator before failing, that data is not restored.</p>
+
+<h2 id="fail">6. Failure boundaries and traps</h2>
+<p>The only <code>try</code> blocks in the function body are around <code>dict(obj)</code> and <code>vars(obj)</code>. Errors from custom encoders, table encoders, model dumping and recursion propagate unwrapped. That includes errors raised while recursing after a successful fallback.</p>
+<div class="wrap"><table>
+<tr><th>Trigger</th><th>Behavior</th><th>Lines</th></tr>
+<tr><td>Self-referencing list or dict</td><td><span class="tag">INFERENCE</span> <code>RecursionError</code>; there is no cycle or depth guard</td><td>298–333</td></tr>
+<tr><td>Tuple used as a dict key</td><td><span class="tag">INFERENCE</span> key encodes to a list, so assignment raises <code>TypeError</code></td><td>298, 316</td></tr>
+<tr><td><code>{b'a':1, 'a':2}</code></td><td>both keys encode to <code>'a'</code>; the later value silently wins</td><td>316</td></tr>
+<tr><td>Key <code>b'_sa_x'</code></td><td>not a <code>str</code>, so it passes the gate and is then decoded to <code>'_sa_x'</code></td><td>292–293</td></tr>
+<tr><td>Non-UTF-8 bytes</td><td><span class="tag">INFERENCE</span> <code>UnicodeDecodeError</code></td><td>85</td></tr>
+<tr><td>NaN or infinity floats</td><td>returned unchanged; <span class="tag">INFERENCE</span> strict JSON rejects them</td><td>277–278</td></tr>
+<tr><td><code>None</code> inside a list, or as the root</td><td>kept despite <code>exclude_none</code></td><td>277, 295, 318–334</td></tr>
+<tr><td>A dataclass <em>class</em>, not an instance</td><td>assertion fails; <span class="tag">INFERENCE</span> with <code>python -O</code> the assert is skipped</td><td>259–260</td></tr>
+<tr><td>Generator input</td><td>consumed while encoding</td><td>318–321</td></tr>
+<tr><td>Pydantic v1 model</td><td><code>PydanticV1NotSupportedError</code> if it reaches this check and the helper returns true</td><td>341–345</td></tr>
+</table></div>
+
+<h2 id="maint">7. Maintainer checklist and unknowns</h2>
+<h3>Behaviors to pin with tests before refactoring</h3>
+<ul>
+<li>The four outputs in section 3.</li>
+<li>Exact-type custom encoder beating an earlier base-class entry.</li>
+<li>Include / exclude differing between dict and list recursion.</li>
+<li>The model branch not forwarding <code>custom_encoder</code>. Decide whether this is intended before changing it.</li>
+<li>Fallback exposure of underscore-prefixed attributes.</li>
+</ul>
+<h3>Unknowns</h3>
+<ul>
+<li><span class="tag">UNKNOWN</span> Whether the local copy matches commit <code>1144dfe</code>.</li>
+<li><span class="tag">UNKNOWN</span> How <code>model_dump</code> applies <code>include</code>, <code>exclude</code> and custom serializers (lines 244–252).</li>
+<li><span class="tag">UNKNOWN</span> What <code>is_pydantic_v1_model_instance</code>, <code>Url</code> and <code>IncEx</code> are defined as (lines 23, 29–32).</li>
+<li><span class="tag">UNKNOWN</span> Which Python and Pydantic versions are targeted, and what callers and tests expect.</li>
+<li><span class="tag">UNKNOWN</span> Whether the asymmetries noted above are intentional.</li>
+</ul>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<header class="hero">
+<h1>jsonable_encoder filters a dict first, then encodes what survives</h1>
+<p class="lead">For <code>{'name':'Ada','_sa_state':1,'memo':None,'tags':('x','y')}</code> with <code>exclude_none=True</code>, the result is <code>{'name': 'Ada', 'tags': ['x', 'y']}</code>. This is traced from the code, not executed.</p>
+<lanes title="What happens to each entry">
+name | 'Ada' | kept | 'Ada'
+_sa_state | 1 | dropped: _sa prefix | absent
+memo | None | dropped: exclude_none | absent
+tags | ('x','y') | kept, tuple branch | ['x','y']
+</lanes>
+</header>
+
+<div class="sec">
+<h2>The call reaches the dict branch</h2>
+<p>No custom encoder is given, so <code>custom_encoder</code> becomes an empty dict and is skipped (L231–232). <code>include</code> and <code>exclude</code> are <code>None</code> (L239–242). The object is not a Pydantic model, dataclass, enum, path, scalar or undefined value (L243–280). It is a dict (L281).</p>
+<p>The allowed keys start as all four keys (L283). An entry must pass three tests (L289–297):</p>
+<ul>
+<li><code>sqlalchemy_safe</code> is off, or the key is not a string, or it does not start with <code>_sa</code>.</li>
+<li>The raw value is not <code>None</code>, or <code>exclude_none</code> is off.</li>
+<li>The key is in the allowed set.</li>
+</ul>
+<p>Each surviving key and value is encoded by a recursive call (L298–316). Strings return unchanged (L277–278). The tuple becomes a list, one encoded item at a time (L318–334).</p>
+</div>
+
+<div class="sec">
+<h2>Each option changes which keys survive</h2>
+<p>All rows keep <code>exclude_none=True</code>, so <code>memo</code> is always absent.</p>
+<div class="table wide"><table>
+<thead><tr><th>Options added</th><th>Result</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>none</td><td><code>{'name':'Ada','tags':['x','y']}</code></td><td><code>_sa</code> filtering is on by default (L217).</td></tr>
+<tr><td><code>sqlalchemy_safe=False</code></td><td><code>{'name':'Ada','_sa_state':1,'tags':['x','y']}</code></td><td>The prefix test no longer removes anything (L291).</td></tr>
+<tr><td><code>include={'name','tags'}, exclude={'tags'}</code></td><td><code>{'name':'Ada'}</code></td><td>Intersect with include, then subtract exclude (L284–287). Exclude wins.</td></tr>
+<tr><td>all three together</td><td><code>{'name':'Ada'}</code></td><td><code>_sa_state</code> is not in <code>include</code>.</td></tr>
+</tbody></table></div>
+<p><strong>Trap:</strong> the dict branch does not pass <code>include</code> or <code>exclude</code> to its keys and values (L298–315). They do not filter nested dicts. A list or tuple does pass them to its items (L322–332), so a top-level list of dicts is filtered.</p>
+</div>
+
+<div class="sec">
+<h2>A custom encoder runs before every built-in rule</h2>
+<ol>
+<li>An encoder registered for the exact type wins (L233–234).</li>
+<li>Otherwise the first <code>isinstance</code> match wins, in the mapping's iteration order (L236–238).</li>
+<li>Otherwise the built-in branches run (L239 onward).</li>
+</ol>
+<p>The encoder's return value is returned as is. It gets no further encoding or filtering. So <code>{dict: f}</code> on our input returns <code>f(obj)</code>, and <code>_sa_state</code> and <code>memo</code> are left to <code>f</code>.</p>
+<p>The dict branch passes custom encoders to keys as well as values (L298–315). With <code>{str: str.upper}</code>, our example gives <code>{'NAME':'ADA','TAGS':['X','Y']}</code>. Filtering still tests the original key and value. An encoder for <code>type(None)</code> therefore cannot rescue <code>memo</code> while <code>exclude_none=True</code>.</p>
+<p><strong>Trap:</strong> a Pydantic model's dumped data is re-encoded <em>without</em> <code>custom_encoder</code> (L243–258). An encoder matching the model itself still runs first. One meant only for a field type is not applied by this function. The parameter's description says it is passed to Pydantic models (L199–203), but the code shown does not do that.</p>
+</div>
+
+<div class="sec">
+<h2>An unsupported object is tried as a dict, then by its attributes</h2>
+<p>After the branches above, these steps run in order:</p>
+<ol>
+<li>Look up the exact type in the built-in table (L336–337; table at L84–112).</li>
+<li>Try <code>isinstance</code> against the same table, grouped by encoder (L338–340; grouping at L115–126).</li>
+<li>Reject a Pydantic v1 model with <code>PydanticV1NotSupportedError</code> (L341–345).</li>
+<li>Try <code>dict(obj)</code> (L346–347).</li>
+<li>If that raises, try <code>vars(obj)</code> (L348–352).</li>
+<li>If both raise, raise <code>ValueError</code> holding both errors, chained from the second (L353–355).</li>
+<li>If either works, encode that data with all the same options (L356–366).</li>
+</ol>
+<p>“Unsupported” therefore does not always mean failure. <em>Inferred from Python behavior:</em> a plain instance with attributes <code>name='Ada'</code> and <code>_sa_state=1</code> encodes to <code>{'name':'Ada'}</code> by default. A bare <code>object()</code> supports neither conversion and raises <code>ValueError</code>.</p>
+</div>
+
+<div class="sec">
+<h2>What is read, inferred and unknown</h2>
+<ul>
+<li><strong>Read from the file:</strong> branch order, filter conditions and forwarded arguments.</li>
+<li><strong>Inferred:</strong> all example results. They combine the code with standard Python behavior, including dict insertion order. None was executed.</li>
+<li><strong>Unknown:</strong> the internals of <code>model_dump</code>, <code>is_pydantic_v1_model_instance</code> and <code>Url</code>. They are defined outside this file.</li>
+<li><strong>Not verified:</strong> that the local copy used here, <code>source/encoders.py</code>, is byte-identical to the pinned upstream file. The download for comparison was not permitted. Line numbers come from the local copy.</li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>Reading map</h2>
+<p>Source: <code>fastapi/encoders.py</code> at commit <code>1144dfe85ab9b97d902588e1da50099c620b9a8a</code>. The links need a network connection.</p>
+<ul>
+<li><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L231-L242">L231–242: custom encoders and option setup</a></li>
+<li><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L243-L280">L243–280: models, dataclasses and scalars</a></li>
+<li><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L281-L334">L281–334: dicts and sequences</a></li>
+<li><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L336-L366">L336–366: built-in table and fallback</a></li>
+</ul>
+</div>

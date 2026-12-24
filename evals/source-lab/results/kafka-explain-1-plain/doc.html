@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Kafka's ExponentialBackoff behaves</title>
+<style>
+body{font:16px/1.55 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;color:#1b1f24;background:#fff}
+h1{font-size:1.7rem;line-height:1.25}h2{margin-top:2.2rem;border-bottom:1px solid #d5d9de;padding-bottom:.25rem;font-size:1.25rem}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+pre{background:#f4f6f8;padding:.8rem;overflow-x:auto;border-radius:6px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #d5d9de;padding:.35rem .6rem;text-align:left}th{background:#f4f6f8}
+.note{border-left:4px solid #b7791f;background:#fff8ea;padding:.6rem .9rem}
+.tag{font-size:.75rem;font-weight:700;border:1px solid currentColor;border-radius:4px;padding:0 .3rem;white-space:nowrap}
+.inf{color:#8a5300}.unk{color:#9b1c1c}
+a{color:#0b57d0}
+</style>
+</head>
+<body>
+<h1>How Kafka's <code>ExponentialBackoff</code> behaves</h1>
+<p>The class turns an attempt number into a delay. The delay grows geometrically, stops at a ceiling, and can be randomized. Its comment names retry backoff, reconnect backoff and timeouts as uses
+(<a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L24-L35">L24–35</a>).</p>
+
+<div class="note">
+<strong>Source and confidence.</strong> The only implementation evidence is <code>ExponentialBackoff.java</code> at Apache Kafka commit <code>23980af</code>
+(<a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java">pinned file</a>).
+It was read from a local copy, <code>source/ExponentialBackoff.java</code>, because fetching the URL was not permitted. <span class="tag unk">UNKNOWN</span> Whether that copy is identical to the pinned file has not been checked, and the line links assume it is.
+Nothing was executed: all numbers are worked by hand from the code.
+<p>Unmarked statements are read directly from the code. <span class="tag inf">INFERENCE</span> marks reasoning that goes beyond it, including Java library behavior. <span class="tag unk">UNKNOWN</span> marks what the file cannot settle.</p>
+</div>
+
+<h2>The mental model</h2>
+<p>Construction (<a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L43-L53">L43–53</a>):</p>
+<pre>stored initialInterval = min(maxInterval, initialInterval)          // L44
+reject jitter &lt; 0 or jitter &gt; 1                                      // L47-49
+expMax = maxInterval &gt; initialInterval                              // L51-52, uses the ARGUMENT
+         ? log(maxInterval / max(initialInterval, 1)) / log(multiplier)
+         : 0</pre>
+<p><code>backoff(attempts)</code> (<a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L59-L69">L59–69</a>):</p>
+<pre>if expMax == 0: return initialInterval                              // constant, no jitter
+exp    = min(attempts, expMax)                                      // cap the exponent
+term   = initialInterval * multiplier ^ exp
+factor = jitter &lt; Double.MIN_NORMAL ? 1.0 : random(1-jitter, 1+jitter)
+return min((long)(factor * term), maxInterval)                      // truncate, then cap</pre>
+<p>There are two caps. <code>expMax</code> limits the growth <em>before</em> jitter, and <code>min(..., maxInterval)</code> limits the result <em>after</em> jitter.</p>
+
+<h2>Trace: 100, ×2, max 800, jitter 0</h2>
+<p><code>expMax = ln(800 / 100) / ln(2) = ln 8 / ln 2 = 3</code>. The factor is exactly 1.0.</p>
+<div class="wrap"><table>
+<tr><th>attempts</th><th>exp = min(attempts, 3)</th><th>term</th><th>returned</th></tr>
+<tr><td>0</td><td>0</td><td>100 × 1</td><td>100</td></tr>
+<tr><td>1</td><td>1</td><td>100 × 2</td><td>200</td></tr>
+<tr><td>2</td><td>2</td><td>100 × 4</td><td>400</td></tr>
+<tr><td>3</td><td>3</td><td>100 × 8</td><td>800 (reaches the ceiling)</td></tr>
+<tr><td>4</td><td>3</td><td>100 × 8</td><td>800</td></tr>
+<tr><td>5</td><td>3</td><td>100 × 8</td><td>800</td></tr>
+</table></div>
+<p>Attempt 0 gives the initial interval, so the first growth step is at attempt 1.</p>
+<p><span class="tag inf">INFERENCE</span> <code>expMax</code> is a <code>double</code> computed from two logarithms. Here it should come out as exactly 3.0. In general it can be fractional or carry rounding error, and the <code>(long)</code> cast on L67 drops any fraction, so a result just under a whole number would come out 1 lower.</p>
+
+<h2>Contrast 1: jitter 0.25 at attempt 4</h2>
+<p>As above, <code>exp = min(4, 3) = 3</code> and <code>term = 800</code>. The factor is drawn from 0.75 up to 1.25. <span class="tag inf">INFERENCE</span> Java's <code>nextDouble(a, b)</code> includes <code>a</code>, excludes <code>b</code> and is uniform.</p>
+<div class="wrap"><table>
+<tr><th>factor</th><th>factor × 800</th><th>returned after cap</th></tr>
+<tr><td>0.75 (lowest)</td><td>600</td><td>600</td></tr>
+<tr><td>0.90</td><td>720</td><td>720</td></tr>
+<tr><td>1.00</td><td>800</td><td>800</td></tr>
+<tr><td>1.20</td><td>960</td><td>800</td></tr>
+<tr><td>just under 1.25</td><td>just under 1000</td><td>800</td></tr>
+</table></div>
+<p>The result is always in <strong>600 to 800</strong>, not 600 to 1000. <span class="tag inf">INFERENCE</span> About half of all draws (every factor of 1.0 or more) return exactly 800. At the ceiling, jitter therefore spreads callers only downward, and many of them can still pick the same delay.</p>
+
+<h2>Contrast 2: initialInterval 900, maxInterval 800</h2>
+<ul>
+<li>L44 stores <code>min(800, 900) = 800</code>.</li>
+<li>L51 tests <code>800 &gt; 900</code> using the constructor argument, which is false, so <code>expMax = 0</code>.</li>
+<li>L60–61 return 800 for every attempt, before any jitter is applied. With jitter 0.25 it is still exactly 800.</li>
+<li><code>initialInterval()</code> reports 800, not 900 (L55–57).</li>
+</ul>
+<p>The equal case, 800 and 800, is also constant because the test on L51 is a strict <code>&gt;</code>. The class comment mentions only "less than" (L30–31).</p>
+
+<h2>Contrast 3: jitter 1.2</h2>
+<p>L47–48 make the constructor throw, so no object is created and <code>backoff</code> is never reachable:</p>
+<pre>IllegalArgumentException: jitter must be between 0 and 1, but got 1.2</pre>
+<p>Both 0 and 1 are accepted, since the test uses strict <code>&lt;</code> and <code>&gt;</code>. With jitter 1 the factor ranges from 0 up to 2, so a delay of 0 is possible.</p>
+
+<h2>Things to watch when you use it</h2>
+<ul>
+<li>The formula in the class comment (L29) leaves out the exponent cap. Jittering <code>100 × 2^attempts</code> and then capping would give a different answer: at attempt 5 with jitter 0.25 it would always be 800, while the code can return as low as 600.</li>
+<li>Only <code>jitter</code> is validated. There are no checks on the intervals, the multiplier or negative attempts (L43–69).</li>
+<li><span class="tag inf">INFERENCE</span> With <code>multiplier = 1</code> and max above initial, <code>log(1) = 0</code> makes <code>expMax</code> infinite. The delay stays at the initial value, but jitter still applies.</li>
+<li><span class="tag inf">INFERENCE</span> <code>NaN</code> jitter would pass the check on L47, because comparisons with NaN are false. What <code>nextDouble</code> then does was not verified.</li>
+<li><code>toString()</code> omits <code>maxInterval</code> (L72–79).</li>
+<li>The fields are <code>final</code> and randomness comes from <code>ThreadLocalRandom</code> (L37–41, L66). The class describes itself as thread-safe (L34).</li>
+</ul>
+
+<h2>What this file does not tell us</h2>
+<ul>
+<li><span class="tag unk">UNKNOWN</span> Time units. Milliseconds would be a guess.</li>
+<li><span class="tag unk">UNKNOWN</span> Who calls it, with what settings, and whether callers start counting attempts at 0 or 1.</li>
+<li><span class="tag unk">UNKNOWN</span> What tests cover these edges. The class does not sleep or retry itself; it only returns a number.</li>
+</ul>
+</body>
+</html>

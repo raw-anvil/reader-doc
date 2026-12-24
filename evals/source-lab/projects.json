@@ -1,0 +1,37 @@
+{
+  "react": {
+    "repo": "facebook/react",
+    "path": "packages/react/src/ReactLazy.js",
+    "sha": "599f5cd016e136d27f191af4312be13d20284397",
+    "sha256": "3a976990a2f13d175aff29d0a3ef1debf84e5a721c0c930706b2719e3af36007",
+    "task": "Trace React.lazy from the first initialization through a second read before a native Promise settles. Contrast fulfillment, rejection, a synchronous loader throw and a synchronously fulfilling thenable. Which value is returned or thrown on each read?"
+  },
+  "spring": {
+    "repo": "spring-projects/spring-framework",
+    "path": "spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java",
+    "sha": "2bbe61d11c6cd7560dfcb4e71f9566f240813769",
+    "sha256": "d8ad587d0701906346db83337bf0d3ddc7152ea7bce5b231470114e5161d1d97",
+    "task": "Trace SimpleApplicationEventMulticaster with listeners A and B. A supports asynchronous execution and B opts out. Contrast an accepting executor, a rejected submission and no executor. Trace an ordinary runtime failure with and without an ErrorHandler. Explain the ClassCastException exception to the rule."
+  },
+  "kafka": {
+    "repo": "apache/kafka",
+    "path": "clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java",
+    "sha": "23980af5305176db9cce9df172c5f9b9a91c0c9b",
+    "sha256": "eca216d9316445cbb36fbd0faf9bdb76f133620d028f5bf0db00a0209a5256e9",
+    "task": "Trace ExponentialBackoff with initialInterval 100, multiplier 2, maxInterval 800 and jitter 0 for attempts 0 through 5. Then contrast jitter 0.25 at attempt 4, initialInterval 900 with maxInterval 800 and invalid jitter 1.2. Explain the boundary calculations."
+  },
+  "fastapi": {
+    "repo": "fastapi/fastapi",
+    "path": "fastapi/encoders.py",
+    "sha": "1144dfe85ab9b97d902588e1da50099c620b9a8a",
+    "sha256": "4cc09230eca6435892f6bc25a2185e214dbedfe994d5103feb63ad269137caad",
+    "task": "Trace jsonable_encoder on {'name':'Ada','_sa_state':1,'memo':None,'tags':('x','y')} with exclude_none=True. Contrast sqlalchemy_safe=False and include={'name','tags'} with exclude={'tags'}. Explain custom encoder precedence and how an unsupported object falls back."
+  },
+  "axios": {
+    "repo": "axios/axios",
+    "path": "lib/core/InterceptorManager.js",
+    "sha": "c044b62edc4eca49a19928a12cd480d706054e9f",
+    "sha256": "71d043bef7b42c887aadd220e8305c9bab207b83a8edcd50dab97b1017717c8a",
+    "task": "Trace InterceptorManager. Register A, B and C, eject B and iterate. Then eject C, register D and try the old C ID. Explain clear, stale IDs, deletion during iteration and the defaults of use. Separate manager traversal from HTTP request ordering."
+  }
+}

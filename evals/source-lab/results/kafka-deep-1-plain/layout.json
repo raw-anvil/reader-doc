@@ -1,0 +1,11 @@
+{
+  "output_sha256": "beb58933c5639f01affee579899f3545300fae977e6bf6bfcd40892d8e3ea6c5",
+  "replay": false,
+  "first": false,
+  "errors": {
+    "phone": [
+      "Horizontal overflow (773px > 390px): <code> clients/src/main/java/org/ap\u2026"
+    ]
+  },
+  "warnings": {}
+}

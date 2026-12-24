@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExponentialBackoff: maintainer deep dive</title>
+<style>
+:root{--bg:#fff;--fg:#1d2127;--mut:#5b6472;--line:#d8dce3;--code:#f4f6f8;--acc:#1f5fbf;--warn:#fff6dc}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e4e7ec;--mut:#9aa4b2;--line:#333a45;--code:#1e232b;--acc:#7fb0ff;--warn:#3a3115}}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif;max-width:860px;margin:0 auto;padding:24px}
+h1{line-height:1.25}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:4px}
+a{color:var(--acc)}code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--code);border-radius:4px}
+code{padding:1px 4px}pre{padding:12px;overflow-x:auto}pre code{padding:0;font-size:1em}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.note{background:var(--warn);padding:10px 14px;border-radius:6px}.cite{color:var(--mut);font-size:.85em}
+.tag{font-size:.75em;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+</style>
+</head>
+<body>
+<h1>ExponentialBackoff: from constructor to returned delay</h1>
+<p>File: <code>clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java</code>, pinned at commit <code>23980af5305176db9cce9df172c5f9b9a91c0c9b</code>. <a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java">Pinned source</a>.</p>
+
+<div class="note"><strong>Evidence status.</strong> This analysis reads a local copy of the file. It was <strong>not compared byte for byte with the pinned commit</strong>, because the download was not approved. Line numbers and links assume the copy matches. Nothing was compiled or run; all results are hand-traced.</div>
+
+<p><span class="tag">SOURCE</span> read directly from the file. <span class="tag">INFERENCE</span> derived using Java, JDK or floating-point behavior that the file does not define. <span class="tag">UNKNOWN</span> cannot be answered from this file.</p>
+
+<h2>Summary</h2>
+<ul>
+<li>With 100 / 2 / 800 / 0, attempts 0–5 give <strong>100, 200, 400, 800, 800, 800</strong>.</li>
+<li>With jitter 0.25, attempt 4 gives an integer from <strong>600 to 800</strong>, with about half of the results at 800.</li>
+<li>With initial 900 and max 800, every attempt gives <strong>800, with no jitter</strong>.</li>
+<li>Jitter 1.2 makes the constructor throw, so no object exists.</li>
+<li>Only jitter is validated. NaN jitter and unusual multipliers or intervals get through (see <a href="#edges">failure boundaries</a>).</li>
+</ul>
+
+<h2>1. Contract and state</h2>
+<p class="cite">Lines 28–34</p>
+<pre><code> * &lt;pre&gt;Backoff(attempts) = random(1 - jitter, 1 + jitter) * initialInterval * multiplier ^ attempts&lt;/pre&gt;
+ * If {$code maxInterval} is less that {@code initialInterval}, a constant backoff of
+ * {@code maxInterval} will be provided. The jitter will never cause the backoff to exceed
+ * {@code maxInterval}.
+ * &lt;p&gt;
+ * This class is thread-safe.</code></pre>
+<p><span class="tag">SOURCE</span> The formula is a simplification: the code also caps the exponent (line 63) and clamps the result (line 68). All five fields are <code>final</code> (lines 37–41).</p>
+<p><span class="tag">INFERENCE</span> Thread safety follows from the immutable fields and the use of <code>ThreadLocalRandom</code> (line 66). <code>backoff</code> writes no shared state. <code>{$code</code> on line 30 is a malformed Javadoc tag, and "less that" means "less than".</p>
+
+<h2>2. Construction</h2>
+<p class="cite">Lines 43–53</p>
+<pre><code>    public ExponentialBackoff(long initialInterval, int multiplier, long maxInterval, double jitter) {
+        this.initialInterval = Math.min(maxInterval, initialInterval);
+        this.multiplier = multiplier;
+        this.maxInterval = maxInterval;
+        if (jitter &lt; 0 || jitter &gt; 1) {
+            throw new IllegalArgumentException(format("jitter must be between 0 and 1, but got %s", jitter));
+        }
+        this.jitter = jitter;
+        this.expMax = maxInterval &gt; initialInterval ?
+                Math.log(maxInterval / (double) Math.max(initialInterval, 1)) / Math.log(multiplier) : 0;
+    }</code></pre>
+<ol>
+<li>Line 44 stores the smaller of the two intervals.</li>
+<li>Lines 47–49 validate jitter. Both 0 and 1 are accepted.</li>
+<li>Lines 51–52 compute <code>expMax</code>, the exponent at which the unjittered term reaches the maximum: <code>log<sub>multiplier</sub>(maxInterval / initialInterval)</code>.</li>
+</ol>
+<p><span class="tag">SOURCE</span> Inside the constructor, the bare name <code>initialInterval</code> on lines 51–52 is the <em>parameter</em>, not the clamped field. <code>Math.max(initialInterval, 1)</code> protects only this logarithm from a zero or negative divisor. It does not change the stored value.</p>
+<p>The accessor returns the clamped, unjittered field (lines 55–57):</p>
+<pre><code>    public long initialInterval() {
+        return initialInterval;
+    }</code></pre>
+
+<h2>3. Computing a delay</h2>
+<p class="cite">Lines 59–69</p>
+<pre><code>    public long backoff(long attempts) {
+        if (expMax == 0) {
+            return initialInterval;
+        }
+        double exp = Math.min(attempts, this.expMax);
+        double term = initialInterval * Math.pow(multiplier, exp);
+        double randomFactor = jitter &lt; Double.MIN_NORMAL ? 1.0 :
+            ThreadLocalRandom.current().nextDouble(1 - jitter, 1 + jitter);
+        long backoffValue = (long) (randomFactor * term);
+        return Math.min(backoffValue, maxInterval);
+    }</code></pre>
+<p>The order matters: <strong>early return → cap exponent → power → random factor → truncate → clamp</strong>. The cap on line 63 limits the term <em>before</em> jitter. The clamp on line 68 limits the value <em>after</em> jitter.</p>
+
+<h2>4. Trace: 100, 2, 800, jitter 0</h2>
+<p>Construction: stored initial = <code>min(800, 100) = 100</code>. Since <code>800 &gt; 100</code>, <code>expMax = log(800 / 100) / log(2) = log 8 / log 2 = 3</code>. Jitter 0 is below <code>Double.MIN_NORMAL</code>, so the factor is exactly 1.0 and no random number is drawn.</p>
+<div class="scroll"><table>
+<tr><th>attempts</th><th>exp = min(attempts, 3)</th><th>term = 100 × 2<sup>exp</sup></th><th>min(term, 800)</th></tr>
+<tr><td>0</td><td>0</td><td>100</td><td><strong>100</strong></td></tr>
+<tr><td>1</td><td>1</td><td>200</td><td><strong>200</strong></td></tr>
+<tr><td>2</td><td>2</td><td>400</td><td><strong>400</strong></td></tr>
+<tr><td>3</td><td>3</td><td>800</td><td><strong>800</strong> (reaches max)</td></tr>
+<tr><td>4</td><td>3</td><td>800</td><td><strong>800</strong> (exponent capped)</td></tr>
+<tr><td>5</td><td>3</td><td>800</td><td><strong>800</strong> (exponent capped)</td></tr>
+</table></div>
+<p><span class="tag">INFERENCE</span> The table takes the floating-point quotient as 3.0. A last-bit error would not change these integers: just below 3, the term could truncate to 799, so this is the one direction worth a test; just above 3, attempts 4 and 5 would still clamp to 800. This was not run.</p>
+
+<h2>5. Contrasts</h2>
+<h3>5.1 Jitter 0.25, attempt 4</h3>
+<p><code>exp = 3</code> and <code>term = 800</code>, as above. Line 66 draws a factor between <code>1 − 0.25 = 0.75</code> and <code>1 + 0.25 = 1.25</code>.</p>
+<p><span class="tag">INFERENCE</span> By the JDK contract for <code>nextDouble(origin, bound)</code>, the lower bound is included and the upper bound excluded.</p>
+<div class="scroll"><table>
+<tr><th>Stage</th><th>Low</th><th>High</th></tr>
+<tr><td>factor</td><td>0.75</td><td>just under 1.25</td></tr>
+<tr><td>factor × 800</td><td>600.0</td><td>just under 1000.0</td></tr>
+<tr><td><code>(long)</code> truncation</td><td>600</td><td>999</td></tr>
+<tr><td><code>min(…, 800)</code></td><td>600</td><td>800</td></tr>
+</table></div>
+<p>Assuming a uniform draw, <code>factor × 800</code> is uniform over a width of 400. Values 600–799 each have probability about 1/400. All values from 800 up collapse to <strong>800, with probability about 1/2</strong>. The clamp therefore does not give a symmetric ±25% spread at the cap. Attempts 3, 5 and later have the same distribution.</p>
+
+<h3>5.2 initialInterval 900, maxInterval 800</h3>
+<ul>
+<li>Line 44: stored initial = <code>min(800, 900) = 800</code>.</li>
+<li>Line 51: <code>800 &gt; 900</code> is false, so <code>expMax = 0</code>.</li>
+<li>Lines 60–62: every call returns <strong>800</strong>, whatever the value of <code>attempts</code>.</li>
+</ul>
+<p><span class="tag">SOURCE</span> The early return comes before line 65, so a valid jitter such as 0.25 has <em>no effect</em>. The same is true when initial equals max (800 / 800). Clients configured this way all get the same delay. <code>initialInterval()</code> returns 800, not 900.</p>
+
+<h3>5.3 Jitter 1.2</h3>
+<p><code>1.2 &gt; 1</code> is true at line 47, so line 48 throws <code>IllegalArgumentException</code> with the message <code>jitter must be between 0 and 1, but got 1.2</code>. Lines 44–46 have already assigned fields, but the constructor does not complete, and line 51 is never reached. This happens even with 900 / 800, where jitter would never have been used. The value is rejected, not clamped to 1.</p>
+
+<h2 id="edges">6. Failure boundaries</h2>
+<p>The constructor checks only <code>jitter &lt; 0 || jitter &gt; 1</code>. Rows below use 100 / 2 / 800 / 0 unless stated. All outcomes except the first two and the last are <span class="tag">INFERENCE</span> from Java and IEEE 754 rules and were not run.</p>
+<div class="scroll"><table>
+<tr><th>Input</th><th>Path</th><th>Outcome</th></tr>
+<tr><td>jitter &lt; 0 or &gt; 1</td><td>line 47</td><td>Constructor throws.</td></tr>
+<tr><td>jitter = 1</td><td>factor in [0, 2)</td><td>A delay of 0 is possible.</td></tr>
+<tr><td>jitter = NaN</td><td>Both comparisons on line 47 are false; line 65 is also false</td><td>Construction succeeds. <code>backoff</code> is expected to throw from <code>nextDouble(NaN, NaN)</code>, unless <code>expMax == 0</code>.</td></tr>
+<tr><td>jitter = 1e-17</td><td>Not below <code>MIN_NORMAL</code>, but <code>1 − j</code> and <code>1 + j</code> both round to 1.0</td><td><code>backoff</code> is expected to throw, because the random range is empty.</td></tr>
+<tr><td>multiplier = 1</td><td><code>expMax = log 8 / 0 = +∞</code></td><td>Constant 100 for non-negative attempts.</td></tr>
+<tr><td>multiplier = 0</td><td><code>log 0 = −∞</code>, so <code>expMax = −0.0</code>, which equals 0</td><td>Constant 100.</td></tr>
+<tr><td>multiplier &lt; 0</td><td><code>expMax = NaN</code>, term is NaN, and <code>(long) NaN = 0</code></td><td><strong>Silently returns 0</strong>: a risk of a tight retry loop.</td></tr>
+<tr><td>initialInterval = 0</td><td>Term is always 0</td><td>Always 0.</td></tr>
+<tr><td>initialInterval &lt; 0</td><td>Term is negative; line 68 has no lower bound</td><td>Negative delays.</td></tr>
+<tr><td>attempts = −1</td><td><code>exp = −1</code></td><td>Returns 50, below the initial interval.</td></tr>
+<tr><td>very large attempts</td><td>line 63</td><td>Exponent is capped when <code>expMax</code> is finite; here the result is 800.</td></tr>
+</table></div>
+<p><span class="tag">INFERENCE</span> When max / initial is not an exact power of the multiplier (for example 100 → 1000), <code>expMax</code> is fractional. Floating-point error followed by truncation could then return one less than the maximum at the cap.</p>
+<p><code>toString</code> (lines 72–79) prints multiplier, <code>expMax</code>, initial interval and jitter, but <strong>omits <code>maxInterval</code></strong>. Keep that in mind when reading logs.</p>
+
+<h2>7. Maintainer checklist</h2>
+<p>These are suggestions, not findings about existing tests.</p>
+<ul>
+<li>Test the exact sequence in section 4, including attempt 3.</li>
+<li>Test that jittered results at attempt 4 stay within 600–800.</li>
+<li>Test 900 / 800 and 800 / 800 with non-zero jitter, and decide whether losing jitter there is intended.</li>
+<li>Decide whether to reject NaN jitter, a multiplier below 1, and negative intervals. Check callers first, since this would change behavior.</li>
+<li>Lines 51–52 use the parameter, not the clamped field. With the current line 44 the result would be the same either way: when max exceeds the parameter, the two are equal, and otherwise both conditions are false. Recheck this if the clamping on line 44 changes.</li>
+</ul>
+
+<h2>8. Unknowns</h2>
+<p><span class="tag">UNKNOWN</span> Who calls this class and with what configuration; whether callers validate inputs; whether attempts start at 0 or 1; the time unit (the file does not name one); what tests exist; and why the design drops jitter in the constant case.</p>
+</body>
+</html>
