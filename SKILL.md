@@ -70,7 +70,7 @@ Continue at step 5 and verify the handoff. If the format does not fit or renderi
 2. List facts one per line. Mark each verified, inferred or unknown. Use only these facts. Follow [source rules](sync.md) for values derived from code. For messages, finish with the message outline and skip steps 3–5.
 3. For the first five rows, read [diagram guidance](diagrams.md) and draw the first-screen figure before writing. Use prose for reasons, exceptions and limits the diagram cannot show.
 4. Follow [format guidance](media.md). For HTML, copy [the page template](templates/page.html) and fill it in.
-5. Check HTML using Node.js 22+ and Chrome. Resolve paths relative to this skill directory.
+5. Check HTML using Node.js 22+ and Chrome. For expandable evidence add `--expanded` to inspect both states. Resolve paths relative to this skill directory.
 
    ```sh
    node "$SKILL_DIR/scripts/check.mjs" "$DOCUMENT" --out "$TEMP_DIR"

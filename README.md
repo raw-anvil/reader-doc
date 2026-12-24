@@ -240,7 +240,7 @@ With Node.js 22+ and Chrome or Chromium, check a trusted local HTML file and ins
 node scripts/check.mjs examples/report.html --out ./shots
 ```
 
-The checker flags clipping, overlapping labels, horizontal page overflow, unfilled placeholders and external requests. Add [`--require-visible`](verification.md#check-the-default-reading-path) for each identifier or condition readers should find without unfolding evidence. Review the screenshots for meaning and accuracy.
+The checker flags clipping, overlapping labels, horizontal page overflow, unfilled placeholders and external requests. Use [`--expanded`](verification.md#check-expanded-evidence) to check for layout problems hidden inside folded evidence. Add [`--require-visible`](verification.md#check-the-default-reading-path) for each identifier or condition readers should find without unfolding evidence. Review the screenshots for meaning and accuracy.
 
 ## Contribute
 
