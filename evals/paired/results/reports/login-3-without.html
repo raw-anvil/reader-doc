@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident report: Login failures from an expired certificate</title>
+<style>
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1c2128; background: #fff; max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .25rem; }
+  .note { color: #57606a; margin-top: 0; }
+  .summary { border-left: 4px solid #0969da; background: #f6f8fa; padding: .75rem 1rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #d0d7de; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  @media print { body { padding: 0; } h2 { break-after: avoid; } tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<h1>Incident report: Login failures from an expired certificate</h1>
+<p class="note">Engineering handoff. Fictional incident.</p>
+
+<p class="summary">An expired certificate caused login failures starting at 09:20. The failure rate peaked at 38%, against a usual 0.2%. The certificate was replaced at 09:58 and login was normal at 10:05. Payments were unaffected. Follow-up has no owner or deadline.</p>
+
+<h2>Impact</h2>
+<ul>
+  <li><strong>Login:</strong> failure rate peaked at 38% (usual 0.2%).</li>
+  <li><strong>Period:</strong> 09:20 to 10:05, from first failures to normal login.</li>
+  <li><strong>Payments:</strong> unaffected.</li>
+  <li><strong>Users affected:</strong> unique user count unknown.</li>
+</ul>
+
+<h2>Cause</h2>
+<p><strong>Confirmed:</strong> the certificate expired. Login failures started when it expired, at 09:20.</p>
+
+<h2>Timeline</h2>
+<table>
+  <thead><tr><th scope="col">Time</th><th scope="col">Event</th></tr></thead>
+  <tbody>
+    <tr><td>09:20</td><td>Certificate expired and login failures started.</td></tr>
+    <tr><td>09:32</td><td>Alert raised.</td></tr>
+    <tr><td>09:58</td><td>Certificate replaced.</td></tr>
+    <tr><td>10:05</td><td>Login normal.</td></tr>
+  </tbody>
+</table>
+
+<h2>Unknowns</h2>
+<ul>
+  <li>How many unique users were affected.</li>
+  <li>Why the certificate was not replaced before it expired. The notes do not say.</li>
+</ul>
+
+<h2>Follow-up</h2>
+<p><strong>Owner:</strong> not assigned. <strong>Deadline:</strong> not assigned.</p>
+<p>The actions below are proposed in this report. They have not been agreed.</p>
+<ol>
+  <li>Assign a follow-up owner and deadline.</li>
+  <li>Determine the unique user count.</li>
+  <li>Find out why the certificate was not replaced before expiry.</li>
+  <li>Review certificate expiry monitoring, including warnings ahead of expiry.</li>
+  <li>Review why the alert came at 09:32 when failures started at 09:20.</li>
+</ol>
+</body>
+</html>

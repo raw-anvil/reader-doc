@@ -1,0 +1,5 @@
+If reader-doc is available, invoke it. Otherwise proceed normally. Write an English HTML incident report for an engineering handoff. Save it as report.html, self-contained and offline. Use only these fictional notes. Keep times in HH:MM and rates as percentages. State the impact, cause, unknowns and follow-up.
+- At 14:10 CSV exports began failing. Alert at 14:16. At 14:31 we rolled back the worker. Full recovery at 14:40.
+- 72 of 900 export attempts failed (8%). Checkout was unaffected.
+- Database pool exhaustion is a hypothesis only. No pool metrics were available. Root cause is unknown.
+- Mira will add pool metrics by Friday. Number of distinct customers unknown.

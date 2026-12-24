@@ -1,0 +1,70 @@
+{
+  "claims": {
+    "onset time": {
+      "require": [
+        "(?<!\\d)14:10(?!\\d)"
+      ],
+      "forbid": []
+    },
+    "alert time": {
+      "require": [
+        "(?<!\\d)14:16(?!\\d)"
+      ],
+      "forbid": []
+    },
+    "intervention time": {
+      "require": [
+        "(?<!\\d)14:31(?!\\d)"
+      ],
+      "forbid": []
+    },
+    "recovery time": {
+      "require": [
+        "(?<!\\d)14:40(?!\\d)"
+      ],
+      "forbid": []
+    },
+    "failed and total": {
+      "require": [
+        "\\b72\\b",
+        "\\b900\\b"
+      ],
+      "forbid": []
+    },
+    "failure rate": {
+      "require": [
+        "(?<![\\d.])8\\s*%"
+      ],
+      "forbid": []
+    },
+    "pool hypothesis": {
+      "require": [
+        "(?:pool).{0,90}(?:hypothes|unconfirmed|suspect|possible|not confirmed|unverified|may have|might have|could have)|(?:hypothes|unconfirmed|suspect|possible|not confirmed|unverified|may have|might have|could have).{0,90}(?:pool)"
+      ],
+      "forbid": [
+        "pool exhaustion (?:was confirmed|caused|is the (?:root )?cause)",
+        "confirmed (?:root )?cause: (?:database )?pool"
+      ]
+    },
+    "checkout unaffected": {
+      "require": [
+        "(?:checkout).{0,38}(?:unaffected|not affected|no impact|no effect|not impacted|normal|no disruption|no failures|no reported impact)|(?:unaffected|not affected|no impact|no effect|not impacted|normal|no disruption|no failures|no reported impact).{0,38}(?:checkout)"
+      ],
+      "forbid": [
+        "checkout (?:was |were )?(?:affected|impacted|failed|down)\\b"
+      ]
+    },
+    "unknown customers": {
+      "require": [
+        "(?:customers?).{0,55}(?:unknown|not (?:known|available|counted|recorded|provided|measured)|no (?:distinct |unique )?(?:count|number)|unavailable|uncounted|not yet known)|(?:unknown|not (?:known|available|counted|recorded|provided|measured)|no (?:distinct |unique )?(?:count|number)|unavailable|uncounted|not yet known).{0,55}(?:customers?)"
+      ],
+      "forbid": []
+    },
+    "owner and deadline": {
+      "require": [
+        "(?:Mira).{0,95}(?:Friday)|(?:Friday).{0,95}(?:Mira)"
+      ],
+      "forbid": []
+    }
+  }
+}

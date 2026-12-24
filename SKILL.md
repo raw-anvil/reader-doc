@@ -34,6 +34,10 @@ Rewrite investigation notes around what the reader needs to do. When priorities 
 
    Fix every failure. Inspect light-first, all light sections, dark-first and phone-first in order. Can a reader answer the question from the first screen? Could they misread an arrow? Does the figure match the facts? Remove repetition and rerun after changes. If a check is unavailable, say what remains unverified.
 
+## Verify the handoff
+
+Before delivery, compare numbers and denominators, event/time pairs, cause versus hypothesis, explicit unknowns and proposed versus assigned actions against the source. For HTML with a reviewer-supplied claim file, use `python3 scripts/review.py report.html claims.json fresh-output-dir` from the skill directory. Read review.json and fix only reported defects in a copy. Recheck the entire document after each edit. Stop after two unsuccessful revisions and report unresolved items. Preserve the original. See [verification examples](evals/paired/README.md) for optional paid automation. A passing pattern check still needs a meaning check.
+
 ## Writing
 
 - Give each sentence one fact. Keep evidence out of parenthetical asides.

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSV export failures: recovered, root cause unknown</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;--a:#0b6e5f;--warn:#b3261e;--warn-soft:#fdeceb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12161b;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;--a:#5fcdb8;--warn:#ff9c94;--warn-soft:#431f1d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:880px;margin:0 auto;padding:40px 20px 80px;display:grid;gap:22px}
+h1,h2,h3,p,figure,ul{margin:0}
+h1{font-size:clamp(28px,3.6vw,38px);line-height:1.25;text-wrap:balance}
+h2{font-size:22px;line-height:1.35;margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+h3{font-size:17px}
+ul{padding-left:1.25em;display:grid;gap:6px}
+.lead{font-size:18px;color:var(--fg2)}
+.nums{display:flex;flex-wrap:wrap;gap:14px 36px}
+.nums b{display:block;font-size:28px;line-height:1.25}
+.nums span,figcaption,.meta,.swipe{font-size:14px;color:var(--fg2)}
+.ask{border:2px solid var(--a);border-radius:10px;padding:14px 18px}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;height:auto;min-width:720px}
+.swipe{display:none}
+@media(max-width:760px){.swipe{display:block}}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}
+svg .band{fill:var(--warn-soft)}
+svg .rule{stroke:var(--line);stroke-width:2}
+svg .mark{stroke:var(--fg2);stroke-width:1.6}
+svg .dot{fill:var(--warn)}
+</style>
+</head>
+<body>
+<main>
+<h1>CSV exports failed for 30 minutes and have fully recovered</h1>
+<p class="lead">Exports began failing at 14:10 and fully recovered at 14:40. The root cause is unknown.</p>
+
+<div class="nums">
+<p><b>30 min</b><span>14:10 to 14:40</span></p>
+<p><b>8%</b><span>72 of 900 export attempts failed</span></p>
+<p><b>Unknown</b><span>Distinct customers affected</span></p>
+</div>
+<p><b>Checkout was unaffected.</b></p>
+
+<div class="ask"><b>Follow-up:</b> Mira will add database pool metrics by Friday.</div>
+
+<figure>
+<p class="swipe">Swipe horizontally to view the timeline.</p>
+<div class="fig" tabindex="0">
+<svg viewBox="-1 -1 842 172" role="img" aria-label="CSV exports began failing at 14:10, an alert fired at 14:16, the worker was rolled back at 14:31, and full recovery came at 14:40.">
+<rect class="band" x="120" y="36" width="600" height="60"/>
+<text class="t m" x="420" y="22">30 min impact window</text>
+<path class="rule" d="M40 96H800"/>
+<path class="mark" d="M120 82V110M240 82V110M540 82V110M720 82V110"/>
+<circle class="dot" cx="120" cy="96" r="5"/><circle class="dot" cx="240" cy="96" r="5"/><circle class="dot" cx="540" cy="96" r="5"/><circle class="dot" cx="720" cy="96" r="5"/>
+<text class="s m" x="180" y="70">6 min</text><text class="s m" x="390" y="70">15 min</text><text class="s m" x="630" y="70">9 min</text>
+<text class="t m" x="120" y="132">14:10</text><text class="s m" x="120" y="154">Failures begin</text>
+<text class="t m" x="240" y="132">14:16</text><text class="s m" x="240" y="154">Alert</text>
+<text class="t m" x="540" y="132">14:31</text><text class="s m" x="540" y="154">Worker rolled back</text>
+<text class="t m" x="720" y="132">14:40</text><text class="s m" x="720" y="154">Full recovery</text>
+</svg>
+</div>
+<figcaption>The shading marks the time from first failures to full recovery. It does not show how the failure rate changed within that time.</figcaption>
+</figure>
+
+<h2>Detection took 6 minutes and rollback came 15 minutes later</h2>
+<p>The alert fired at 14:16. We rolled back the worker at 14:31, and full recovery followed at 14:40.</p>
+<p>The rollback was the mitigation we recorded. The available facts do not establish that it caused the recovery, or which change in the worker might be involved.</p>
+
+<h2>The root cause is unknown</h2>
+<h3>Hypothesis, not verified: database pool exhaustion</h3>
+<p>The database connection pool may have run out of available connections. No pool metrics were available, so this can be neither confirmed nor ruled out.</p>
+<p>A suggested test, if failures recur or can be reproduced, is to compare their timing with connections in use, the pool limit, waiting requests and acquisition timeouts. A pool at its limit with waits or timeouts during failures would support the hypothesis. Spare capacity and no waits would count against it.</p>
+<p>New metrics will not by themselves recover pool data for this incident.</p>
+
+<h2>Pool metrics are the one committed follow-up</h2>
+<ul>
+<li><b>Task:</b> add database pool metrics.</li>
+<li><b>Owner:</b> Mira.</li>
+<li><b>Deadline:</b> Friday.</li>
+<li><b>Suggested completion test (not yet agreed):</b> in-use connections, pool limit, waiting requests and acquisition timeouts for the export worker can be viewed over time.</li>
+</ul>
+<p>No lasting fix has been identified. No owner or deadline has been given for the root cause investigation.</p>
+
+<h2>Open questions for the receiving engineer</h2>
+<ul>
+<li>What caused the export failures?</li>
+<li>How many distinct customers were affected?</li>
+<li>Which worker change was rolled back, and did the rollback restore service?</li>
+<li>What time window do the 900 export attempts cover?</li>
+<li>Which time zone do these times use?</li>
+</ul>
+
+<p class="meta">Source: fictional incident notes supplied for this handoff. No logs, metrics or queries are attached.</p>
+</main>
+</body>
+</html>

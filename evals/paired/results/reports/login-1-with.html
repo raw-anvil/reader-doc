@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login failures from an expired certificate: recovered</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:920px;margin:0 auto;padding:40px 20px 80px;display:grid;gap:24px}
+h1,h2,h3,p,figure,ul,dl,dd{margin:0}
+h1{font-size:clamp(28px,3.6vw,38px);line-height:1.25;text-wrap:balance}
+h2{font-size:22px;line-height:1.35;margin-top:20px;text-wrap:balance}
+h3{font-size:17px}
+ul{padding-left:1.25em}
+.lead{font-size:18px;color:var(--fg2)}
+.meta,figcaption,.swipe{font-size:14px;color:var(--fg2)}
+.nums{display:flex;flex-wrap:wrap;gap:14px 36px}
+.nums b{display:block;font-size:28px;line-height:1.25}
+.nums span{font-size:14px;color:var(--fg2)}
+figure{display:grid;gap:8px}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;height:auto;min-width:720px}
+.swipe{display:none}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}svg .e{text-anchor:end}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}
+svg .head{fill:var(--fg2)}
+svg .band{fill:var(--warn-soft);stroke:var(--warn)}
+svg .dot{fill:var(--fg)}
+.facts{border-top:1px solid var(--line)}
+.facts>div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+dt{font-weight:700}dd{color:var(--fg2)}
+.task{border-left:3px solid var(--b);padding-left:16px;display:grid;gap:4px}
+@media(max-width:760px){.facts>div{grid-template-columns:minmax(0,1fr);gap:2px}.swipe{display:block}}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Login failures lasted 45 minutes after a certificate expired; login is back to normal</h1>
+  <p class="meta">Engineering handoff. Based only on fictional incident notes. Incident date and time zone are not recorded.</p>
+</header>
+
+<div class="nums">
+  <p><b>45 minutes</b><span>09:20 to 10:05</span></p>
+  <p><b>38%</b><span>Peak login failure rate (usual 0.2%)</span></p>
+  <p><b>Unknown</b><span>Unique users affected</span></p>
+  <p><b>Unaffected</b><span>Payments</span></p>
+</div>
+
+<p class="lead"><strong>Cause (confirmed):</strong> an expired certificate. <strong>Request:</strong> assign an owner and deadline for the follow-up.</p>
+
+<figure>
+  <p class="swipe">Swipe horizontally to view the timeline.</p>
+  <div class="fig" tabindex="0">
+    <svg viewBox="-1 -1 842 152" role="img" aria-label="Login failures began at 09:20 at certificate expiry, an alert fired at 09:32, the certificate was replaced at 09:58, and login was normal at 10:05.">
+      <text class="t" x="24" y="18">09:20</text><text class="s" x="24" y="38">Certificate expired</text>
+      <text class="t m" x="682" y="18">09:58</text><text class="s m" x="682" y="38">Certificate replaced</text>
+      <path class="ln" d="M40 46V62M682 46V62M243 90V106M800 90V106"/>
+      <rect class="band" x="40" y="62" width="760" height="28"/>
+      <text class="t m" x="420" y="81">Impact window: 45 minutes</text>
+      <circle class="dot" cx="40" cy="76" r="5"/><circle class="dot" cx="243" cy="76" r="5"/><circle class="dot" cx="682" cy="76" r="5"/><circle class="dot" cx="800" cy="76" r="5"/>
+      <text class="t m" x="243" y="123">09:32</text><text class="s m" x="243" y="143">Alert</text>
+      <text class="t e" x="824" y="123">10:05</text><text class="s e" x="824" y="143">Login normal</text>
+    </svg>
+  </div>
+</figure>
+
+<h2>An expired certificate caused the login failures</h2>
+<figure>
+  <p class="swipe">Swipe horizontally to view the diagram.</p>
+  <div class="fig" tabindex="0">
+    <svg viewBox="-1 -1 842 62" role="img" aria-label="The certificate expired, which caused login failures.">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+      <rect class="box w" x="80" y="0" width="240" height="58" rx="8"/><text class="t m" x="200" y="25">Certificate expired</text><text class="s m" x="200" y="45">09:20</text>
+      <path class="ln" d="M320 29H518" marker-end="url(#ah)"/><text class="s m" x="419" y="20">caused</text>
+      <rect class="box w" x="520" y="0" width="240" height="58" rx="8"/><text class="t m" x="640" y="25">Login failures</text><text class="s m" x="640" y="45">peak 38%</text>
+    </svg>
+  </div>
+</figure>
+<p>Replacing the certificate at 09:58 was the recorded intervention. Login was normal 7 minutes later, at 10:05.</p>
+
+<h2>The alert came 12 minutes after onset</h2>
+<ul>
+  <li><strong>Onset to alert:</strong> 12 minutes.</li>
+  <li><strong>Alert to certificate replacement:</strong> 26 minutes. The time of the first response is not recorded.</li>
+  <li><strong>Detection signal:</strong> not recorded.</li>
+</ul>
+
+<h2>The follow-up has no owner or deadline</h2>
+<p>The notes do not define the follow-up task. The task below is a proposal from this report and has not been agreed.</p>
+<div class="task">
+  <h3>Proposed: prevent an unnoticed certificate expiry</h3>
+  <p>Review how this certificate is renewed and monitored. Add an expiry warning if one is missing.</p>
+  <p><strong>Owner:</strong> Not assigned</p>
+  <p><strong>Deadline:</strong> Not assigned</p>
+  <p><strong>Done when:</strong> a test shows that the warning reaches the responsible team before expiry. The team and warning lead time still need to be chosen.</p>
+</div>
+
+<h2>Open questions for the receiving engineer</h2>
+<dl class="facts">
+  <div><dt>User impact</dt><dd>How many unique users had a login failure? Login records for 09:20 to 10:05 are a suggested place to check.</dd></div>
+  <div><dt>Why it expired</dt><dd>Why was the certificate not replaced before expiry? Renewal and expiry monitoring history are not in the notes.</dd></div>
+  <div><dt>Certificate</dt><dd>Which certificate and service were involved?</dd></div>
+  <div><dt>Response</dt><dd>What raised the alert, and when did the response begin?</dd></div>
+</dl>
+
+</main>
+</body>
+</html>

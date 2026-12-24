@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident report: Login failures from an expired certificate</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.6rem; line-height: 1.25; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; border-bottom: 1px solid #8886; padding-bottom: .25rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: .4rem .75rem .4rem 0; border-bottom: 1px solid #8884; }
+  td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .summary { border-left: 4px solid #888; padding: .25rem 0 .25rem 1rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Incident report: Login failures from an expired certificate</h1>
+<p>Engineering handoff. All details come from fictional incident notes.</p>
+
+<p class="summary">Login failures started at 09:20 when a certificate expired. The certificate was replaced at 09:58, and login was normal at 10:05. The follow-up <strong>has no owner or deadline</strong>.</p>
+
+<h2>Impact</h2>
+<ul>
+  <li>The login failure rate peaked at <strong>38%</strong>, against a usual rate of 0.2%.</li>
+  <li>Login was affected from 09:20 until it was normal at 10:05 (45 minutes).</li>
+  <li>Payments were unaffected.</li>
+  <li>The number of unique users affected is unknown.</li>
+</ul>
+
+<h2>Cause</h2>
+<p><strong>Confirmed:</strong> an expired certificate.</p>
+
+<h2>Timeline</h2>
+<table>
+  <thead><tr><th scope="col">Time</th><th scope="col">Event</th></tr></thead>
+  <tbody>
+    <tr><td>09:20</td><td>Certificate expired and login failures started.</td></tr>
+    <tr><td>09:32</td><td>Alert raised, 12 minutes after failures started.</td></tr>
+    <tr><td>09:58</td><td>Certificate replaced.</td></tr>
+    <tr><td>10:05</td><td>Login normal, 7 minutes after the replacement.</td></tr>
+  </tbody>
+</table>
+
+<h2>Unknowns</h2>
+<ul>
+  <li>Unique user count.</li>
+</ul>
+
+<h2>Follow-up</h2>
+<table>
+  <thead><tr><th scope="col">Item</th><th scope="col">Status</th></tr></thead>
+  <tbody>
+    <tr><td>Owner</td><td>Not assigned</td></tr>
+    <tr><td>Deadline</td><td>Not assigned</td></tr>
+  </tbody>
+</table>
+<p><strong>Next step for the receiving team:</strong> assign a follow-up owner and a deadline.</p>
+</main>
+</body>
+</html>

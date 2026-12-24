@@ -1,0 +1,52 @@
+"""Check explicit source claims in HTML text. Patterns are trusted reviewer input."""
+import argparse
+import json
+import re
+from html.parser import HTMLParser
+from pathlib import Path
+
+
+class BodyText(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in {"script", "style", "head", "template"}:
+            self.skip += 1
+
+    def handle_endtag(self, tag):
+        if tag in {"script", "style", "head", "template"}:
+            self.skip = max(0, self.skip - 1)
+
+    def handle_data(self, text):
+        if not self.skip:
+            self.parts.append(text)
+
+
+def check(html, rules):
+    parser = BodyText()
+    parser.feed(html)
+    text = " ".join(" ".join(parser.parts).split())
+    checks = []
+    if not rules.get("claims"):
+        raise ValueError("Supply at least one source claim")
+    for label, rule in rules["claims"].items():
+        required = rule["require"]
+        if not isinstance(required, list) or not required:
+            raise ValueError(label)
+        missing = [p for p in required if not re.search(p, text, re.I)]
+        conflicts = [m.group() for p in rule.get("forbid", []) if (m := re.search(p, text, re.I))]
+        checks.append(dict(claim=label, passed=not (missing or conflicts), missing=missing, conflicts=conflicts))
+    return checks
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("html", type=Path)
+    cli.add_argument("rules", type=Path)
+    args = cli.parse_args()
+    result = check(args.html.read_text(), json.loads(args.rules.read_text()))
+    print(json.dumps(result, indent=2))
+    raise SystemExit(int(any(not row["passed"] for row in result)))
