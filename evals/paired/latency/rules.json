@@ -1,0 +1,34 @@
+{
+  "bindings": {
+    "cache lookup (ms)": {
+      "kind": "quantity",
+      "value": "12",
+      "patterns": ["cache lookup: {value} ms\\b"]
+    },
+    "database read (ms)": {
+      "kind": "quantity",
+      "value": "80",
+      "patterns": ["database read: {value} ms\\b"]
+    },
+    "cache lookup measurement": {
+      "kind": "certainty",
+      "subject": "cache lookup",
+      "expected": "confirmed",
+      "confirmed": ["{subject}: [0-9.]+ ms \\(measured\\)"],
+      "tentative": ["{subject}: [0-9.]+ ms \\(estimated\\)"]
+    },
+    "database read estimate": {
+      "kind": "certainty",
+      "subject": "database read",
+      "expected": "tentative",
+      "confirmed": ["{subject}: [0-9.]+ ms \\(measured\\)"],
+      "tentative": ["{subject}: [0-9.]+ ms \\(estimated\\)"]
+    },
+    "cache miss triggers database read": {
+      "kind": "cause",
+      "cause": "cache miss",
+      "effect": "database read",
+      "patterns": ["{cause} triggers a {effect}", "{effect} is triggered by a {cause}"]
+    }
+  }
+}

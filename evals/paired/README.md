@@ -67,6 +67,56 @@ The same optional flag works with `scripts/review.py`. It can also read an inlin
 - **Inline SVG:** put the label and time in separate text elements sharing an identical x attribute within one SVG. Use one event per column. Transforms, overlapping columns and multiple dates are outside this check.
 - A missing pairing or a second conflicting time fails the check. Unsupported layouts, prose and paraphrases can look like missing pairings. Review the evidence before changing a report. The checker cannot verify general causality or decide which source is correct.
 
+## Check which claim a value belongs to
+
+A report can preserve all the numbers and still reverse their meaning. The small [latency example](latency/source.txt) starts with a measured cache lookup, an estimated database read and a cause. Each test changes only one relationship.
+
+| Check | Source | Rejected example |
+|---|---|---|
+| Quantity and target | Cache lookup 12 ms, database read 80 ms | Cache lookup 80 ms, database read 12 ms |
+| Causal direction | A cache miss triggers a database read | A database read triggers a cache miss |
+| Certainty | 12 ms measured, 80 ms estimated | 12 ms estimated, 80 ms measured |
+
+Run this locally with Python 3.10+. No model call is required.
+
+```sh
+python3 scripts/facts.py evals/paired/latency/report.html evals/paired/latency/rules.json
+python3 evals/paired/test_bindings.py
+```
+
+For a full incident report, layer the new checks on top of the previous ones. The same flags work with `scripts/review.py` after its output directory argument.
+
+```sh
+python3 scripts/facts.py evals/paired/results/reports/login-1-with.html \
+  evals/paired/cases/login.json \
+  --timeline evals/paired/cases/login.timeline.json \
+  --bindings evals/paired/cases/login.bindings.json
+```
+
+### Reading and writing the rules
+
+Start from the [standalone rules](latency/rules.json) or the [login](cases/login.bindings.json) and [export](cases/export.bindings.json) mappings. Derive rules from a trusted source. The standalone format wraps the mapping in a `bindings` key. The optional flag accepts the mapping itself.
+
+- **Quantity** captures a signed decimal in `{value}`. Include the target and unit in each pattern. Values compare exactly as decimals. English thousands separators are accepted. There is no unit conversion.
+- **Cause** substitutes the supplied cause and effect in each pattern, then tries the reverse. Include templates for active and passive voice. Mere sequence does not establish a cause.
+- **Certainty** pairs one subject with separate confirmed and tentative expressions. Supply both sets even if you expect only one. Use the expected state to distinguish measured facts from forecasts or a verified cause from a hypothesis.
+- Use `forbid` for explicit conflicts such as assigning a rate of failed attempts to a population of customers. The checker scans every matching phrase, so a correct summary cannot cancel a recognized contradiction elsewhere.
+
+The JSON output separates matching evidence, missing evidence and conflicting excerpts. Exit status 1 indicates a failed check. With the review command, failures and conflicting excerpts reach the bounded repair loop. Review any proposed revision against the original source.
+
+### Regression results
+
+The [test suite](test_bindings.py) changes copies in memory. The saved reports and original benchmark scores stay untouched.
+
+| Incident report challenge | Previous patterns + timeline | With bindings |
+|---|---:|---:|
+| Original reports accepted | 12/12 | 12/12 |
+| Synthetic changes rejected | 6/48 | 48/48 |
+
+The 48 changes comprise 12 numeric swaps, 12 added statements about the wrong population, 12 reversed causal statements (active and passive) and 12 changes in certainty. The last three groups retain the original correct statements to test contradiction detection. The separate cache examples are excluded from these counts.
+
+**Scope:** these are deterministic checks for reviewer-defined English phrasing on known examples. The parser keeps inline labels together and separates paragraphs and table rows. It does not infer arbitrary prose, resolve pronouns, interpret CSS visibility or analyze arrow geometry. A new paraphrase may appear as missing evidence. An unsupported contradiction may go undetected. Use trusted regex files and pair these checks with source review.
+
 ## Check and repair a draft
 
 Use trusted local HTML and trusted rule files. Chrome renders the supplied document. The default command makes no model calls and exits nonzero on a failing check. Use a fresh destination for every run.

@@ -1,0 +1,3 @@
+The measured cache lookup latency is 12 ms.
+The estimated database read latency is 80 ms.
+A cache miss triggers a database read.

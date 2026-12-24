@@ -1,0 +1,48 @@
+{
+  "peak login rate (%)": {
+    "kind": "quantity",
+    "value": "38",
+    "patterns": [
+      "\\b(?:failure rate peaked at|peak (?:login )?failure rate:|login failures peak) {value} ?%",
+      "{value} ?% peak login failure rate\\b"
+    ],
+    "forbid": [
+      "(?<![.\\d])38(?:\\.0+)? ?% of (?:unique )?(?:users|customers|payments)\\b"
+    ]
+  },
+  "usual login rate (%)": {
+    "kind": "quantity",
+    "value": "0.2",
+    "patterns": [
+      "\\busual(?: (?:login )?(?:failure )?rate)?(?: of|:)? {value} ?%",
+      "{value} ?% usual (?:login )?failure rate\\b"
+    ]
+  },
+  "certificate expiry causes login failures": {
+    "kind": "cause",
+    "cause": "expired certificate|certificate expiry|certificate expired",
+    "effect": "login failures",
+    "patterns": [
+      "\\b{cause} (?:caused|triggered|led to) (?:the |an? )?{effect}\\b",
+      "\\b{effect} (?:(?:was|were) caused by|from|due to) (?:an? |the )?{cause}\\b",
+      "\\b{effect} (?:was|were) (?:due to|the result of) (?:an? |the )?{cause}\\b"
+    ]
+  },
+  "certificate expiry": {
+    "kind": "certainty",
+    "subject": "expired certificate|certificate expiry|certificate expired",
+    "expected": "confirmed",
+    "confirmed": [
+      "(?<!not )\\bconfirmed(?: (?:root )?cause)?(?: was| is|:)? (?:an? |the )?{subject}\\b",
+      "\\bcause \\(confirmed\\): (?:an? |the )?{subject}\\b",
+      "\\b{subject} (?:is|was) (?:the |a )?confirmed\\b",
+      "\\b{subject} (?:caused|triggered|is the cause of) (?:the )?(?:login|export) failures\\b",
+      "\\b{subject} (?:is|was) the (?:root )?cause\\b"
+    ],
+    "tentative": [
+      "\\b(?:hypothesis|suspected cause|possible cause|not confirmed|unconfirmed)(?:, (?:unconfirmed|not verified|unverified)| \\(unconfirmed\\))?: (?:an? |the )?{subject}\\b",
+      "\\b{subject} (?:is|was|remains) (?:only )?(?:an? )?(?:hypothesis|suspected|unconfirmed|not confirmed|possible|unverified|untested)\\b",
+      "\\b{subject} (?:may|might|could) have caused\\b"
+    ]
+  }
+}
