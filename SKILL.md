@@ -9,7 +9,7 @@ Rewrite investigation notes around what the reader needs to do. When priorities 
 
 ## Direct paths for new documents
 
-Resolve scripts from the loaded skill directory. The examples assume a project install. For home installations replace `.claude/skills/reader-doc` with `"$HOME/.claude/skills/reader-doc"` or `"$HOME/.agents/skills/reader-doc"`.
+Resolve scripts from the loaded skill directory. The examples assume a Claude Code project install under `.claude/skills/reader-doc`. For Codex or Skills CLI installations, use the actual loaded path, typically `.agents/skills/reader-doc`. For personal installations, resolve the path under `$HOME` instead.
 
 Use the matching path below when the supplied material is sufficient. Check each fact, omission and inference against the source. Keep the verification and writing rules below. Use the full workflow for revisions, unusual requirements or unsupported formats.
 

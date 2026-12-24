@@ -130,6 +130,20 @@ These are development results from known prompts. The revised column combines mu
 
 ## Install
 
+### Skills CLI (Claude Code and Codex)
+
+With Node.js and npm available, install reader-doc for both agents:
+
+```sh
+npx skills add raw-anvil/reader-doc --skill reader-doc -a claude-code codex
+```
+
+This installs to the current project. Add `-g` for a personal installation available across projects, or specify only one agent with `-a claude-code` or `-a codex`. Open a new agent session after installation. Python 3 is needed for the local HTML renderers.
+
+If you already installed reader-doc with `install.sh`, keep using that installation or remove its links before switching methods to avoid conflicting copies. For Skills CLI installations, update using `npx skills update`.
+
+### Manual installation
+
 On macOS or Linux, run these commands, then open a new session.
 
 ```sh
