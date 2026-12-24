@@ -1,0 +1,28 @@
+{
+  "name": "night-1-plain",
+  "skills": [],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 4,
+    "outputTokens": 2144,
+    "cacheReadInputTokens": 19072,
+    "cacheCreationInputTokens": 8319,
+    "webSearchRequests": 0,
+    "costUSD": 0.0566312,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 253,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 8319,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.0566312,
+  "duration_ms": 12816,
+  "output_sha256": "8afbd831de42e1635b3f875f18e534f6b0f723434391b770b65da0055dfeb76e",
+  "denials": 0,
+  "reads": [],
+  "revision": "absent",
+  "prompt_sha256": "0ee4c79153cba4f054ba9fc4d18be64baa00c7965f6b3ef49253d9efa07efb49"
+}

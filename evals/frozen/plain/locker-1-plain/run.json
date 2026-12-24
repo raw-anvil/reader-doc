@@ -1,0 +1,28 @@
+{
+  "name": "locker-1-plain",
+  "skills": [],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 4,
+    "outputTokens": 2090,
+    "cacheReadInputTokens": 19051,
+    "cacheCreationInputTokens": 8251,
+    "webSearchRequests": 0,
+    "costUSD": 0.0558171,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 201,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 8251,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.0558171,
+  "duration_ms": 13426,
+  "output_sha256": "3483ec857a3d086be6666de3f498286240acdea2c4894ddb1f167ed5445edb6b",
+  "denials": 0,
+  "reads": [],
+  "revision": "absent",
+  "prompt_sha256": "8ab2a3c2ded5e234993a89dda4fd46060820ce769206eb6fea54a8b11661cf77"
+}

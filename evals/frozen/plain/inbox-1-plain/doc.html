@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision proposal: Assign shared inbox tickets on receipt</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.5rem; line-height: 1.25; }
+  h2 { font-size: 1.1rem; margin-top: 1.75rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #ccc; padding: .5rem; text-align: left; vertical-align: top; }
+  th { background: #f3f3f3; }
+  .ask { border-left: 4px solid #1a5fb4; background: #eef4fc; padding: .75rem 1rem; }
+</style>
+</head>
+<body>
+<h1>Decision proposal: Assign shared inbox tickets on receipt</h1>
+<p>For: Operations</p>
+
+<p class="ask"><strong>Decision needed:</strong> Ari, please sign off by <strong>May 8</strong> on assignment on receipt with one rotating coordinator.</p>
+
+<h2>Problem</h2>
+<p>In a four-week sample, the shared inbox lost 12 of 300 tickets per week (4%).</p>
+
+<h2>Recommendation</h2>
+<p>Assign each ticket when it is received, with one coordinator role that rotates. The projection is <strong>3 lost tickets per week</strong> (1%), or 9 fewer than now. <strong>This projection has not been tested.</strong></p>
+
+<h2>Options</h2>
+<table>
+  <thead>
+    <tr><th scope="col">Option</th><th scope="col">Lost tickets per week</th><th scope="col">Effort</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Assignment on receipt, rotating coordinator (recommended)</th><td>3 (projected, untested)</td><td>Coordinator time not estimated</td></tr>
+    <tr><th scope="row">Daily manual audit</th><td>Effect unknown</td><td>25 minutes per day</td></tr>
+  </tbody>
+</table>
+<p>Assignment on receipt is preferred because it has a projected reduction, while the audit has a known daily cost and no estimate of benefit.</p>
+
+<h2>Rollback</h2>
+<p>To revert, switch off <code>auto_assign</code>.</p>
+
+<h2>Open question</h2>
+<p>Weekend staffing is unknown, so weekend coordinator coverage is not yet defined.</p>
+</body>
+</html>

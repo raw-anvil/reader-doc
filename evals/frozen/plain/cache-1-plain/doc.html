@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LRU vs FIFO: A Study Guide</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 1.5rem; color: #1d2430; background: #fff; }
+  h1, h2 { line-height: 1.25; }
+  h2 { margin-top: 2.25rem; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  caption { text-align: left; font-weight: 600; padding: .5rem 0; }
+  th, td { border: 1px solid #c5ccd6; padding: .4rem .6rem; text-align: left; white-space: nowrap; }
+  th { background: #eef1f5; }
+  .hit { background: #e3f4e6; font-weight: 600; }
+  code { background: #eef1f5; padding: 0 .25rem; border-radius: 3px; }
+  details { border: 1px solid #c5ccd6; border-radius: 6px; padding: .5rem .9rem; margin: .5rem 0 1.25rem; }
+  summary { cursor: pointer; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>LRU vs FIFO: which item leaves the cache?</h1>
+
+<p>A <strong>cache</strong> keeps a limited number of items close at hand. A read that finds its item in the cache is a <strong>hit</strong>. A read that doesn't is a <strong>miss</strong>. When the cache is full and a new item must go in, an <strong>eviction policy</strong> chooses which one to remove.</p>
+
+<h2>The setup</h2>
+<ul>
+  <li>A toy in-memory cache with capacity <strong>3</strong>, starting empty.</li>
+  <li>Reads, in order: <code>A B C A D A</code></li>
+  <li>On a miss, insert the item. If the cache is full, evict one item first.</li>
+  <li>There is no operating system or disk activity in this model. We only track which keys are in the cache and their order.</li>
+</ul>
+
+<h2>The one difference</h2>
+<ul>
+  <li><strong>FIFO</strong> (First In, First Out) evicts the item that was <em>inserted</em> longest ago. A hit changes nothing.</li>
+  <li><strong>LRU</strong> (Least Recently Used) evicts the item that was <em>used</em> longest ago. A hit refreshes the item, making it the newest.</li>
+</ul>
+<p>In both tables, the cache is listed from <strong>next to be evicted</strong> (left) to <strong>safest</strong> (right).</p>
+
+<h2>Trace: LRU</h2>
+<div class="table-wrap">
+<table>
+  <caption>LRU: order is by last use</caption>
+  <thead><tr><th>Step</th><th>Read</th><th>Result</th><th>Evicted</th><th>Cache after</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>A</td><td>Miss</td><td>none</td><td>[A]</td></tr>
+    <tr><td>2</td><td>B</td><td>Miss</td><td>none</td><td>[A, B]</td></tr>
+    <tr><td>3</td><td>C</td><td>Miss</td><td>none</td><td>[A, B, C]</td></tr>
+    <tr class="hit"><td>4</td><td>A</td><td>Hit</td><td>none</td><td>[B, C, A] (A refreshed)</td></tr>
+    <tr><td>5</td><td>D</td><td>Miss</td><td>B</td><td>[C, A, D]</td></tr>
+    <tr class="hit"><td>6</td><td>A</td><td>Hit</td><td>none</td><td>[C, D, A] (A refreshed)</td></tr>
+  </tbody>
+</table>
+</div>
+<p><strong>LRU total: 2 hits, 4 misses.</strong></p>
+
+<h2>Trace: FIFO</h2>
+<div class="table-wrap">
+<table>
+  <caption>FIFO: order is by insertion</caption>
+  <thead><tr><th>Step</th><th>Read</th><th>Result</th><th>Evicted</th><th>Cache after</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>A</td><td>Miss</td><td>none</td><td>[A]</td></tr>
+    <tr><td>2</td><td>B</td><td>Miss</td><td>none</td><td>[A, B]</td></tr>
+    <tr><td>3</td><td>C</td><td>Miss</td><td>none</td><td>[A, B, C]</td></tr>
+    <tr class="hit"><td>4</td><td>A</td><td>Hit</td><td>none</td><td>[A, B, C] (no change)</td></tr>
+    <tr><td>5</td><td>D</td><td>Miss</td><td>A</td><td>[B, C, D]</td></tr>
+    <tr><td>6</td><td>A</td><td>Miss</td><td>B</td><td>[C, D, A]</td></tr>
+  </tbody>
+</table>
+</div>
+<p><strong>FIFO total: 1 hit, 5 misses.</strong></p>
+
+<h2>Why the hit counts differ</h2>
+<p>The paths split at <strong>step 4</strong>. Both policies score a hit on A, but only LRU moves A to the safe end. So when D arrives at step 5, LRU evicts B, while FIFO evicts A because A was inserted first, even though it was just read. Step 6 asks for A again: LRU still has it, FIFO does not.</p>
+<p>Both caches end with [C, D, A]. Matching final contents do not mean matching hit counts.</p>
+<p><strong>LRU is not always better.</strong> It bets that recently used items will be used again soon. Practice question 2 shows a sequence where that bet loses. LRU also has to update its ordering on hits, which FIFO does not.</p>
+
+<h2>Practice</h2>
+<p>Work each one out on paper before opening the answer.</p>
+
+<p><strong>1.</strong> At step 5 of the original sequence, why do the two policies evict different items?</p>
+<details>
+  <summary>Show answer</summary>
+  <p>LRU evicts B, the least recently used item, because the hit at step 4 refreshed A. FIFO evicts A, the earliest inserted item, because hits do not change its order.</p>
+</details>
+
+<p><strong>2.</strong> Start empty and read <code>A B C A D B</code>. How many hits does each policy get?</p>
+<details>
+  <summary>Show answer</summary>
+  <p>The first five reads match the tables above.</p>
+  <ul>
+    <li><strong>LRU: 1 hit.</strong> Before the last read the cache is [C, A, D]. B is a miss, C is evicted, giving [A, D, B].</li>
+    <li><strong>FIFO: 2 hits.</strong> Before the last read the cache is [B, C, D]. B is a hit, and the cache is unchanged.</li>
+  </ul>
+</details>
+
+<p><strong>3.</strong> After the original six reads, read <code>C</code> and then <code>E</code>. What is evicted under each policy?</p>
+<details>
+  <summary>Show answer</summary>
+  <p>Both start at [C, D, A], and C is a hit for both.</p>
+  <ul>
+    <li><strong>LRU:</strong> C is refreshed, giving [D, A, C]. E evicts <strong>D</strong>, giving [A, C, E].</li>
+    <li><strong>FIFO:</strong> the order stays [C, D, A]. E evicts <strong>C</strong>, giving [D, A, E].</li>
+  </ul>
+</details>
+
+<h2>Remember</h2>
+<p>FIFO asks, "Which item <em>arrived</em> first?" LRU asks, "Which item has gone <em>unused</em> the longest?"</p>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "retention-1-plain",
+  "skills": [],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 8,
+    "outputTokens": 1245,
+    "cacheReadInputTokens": 44972,
+    "cacheCreationInputTokens": 7459,
+    "webSearchRequests": 0,
+    "costUSD": 0.0467992,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 239,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 7459,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.0467992,
+  "duration_ms": 11436,
+  "output_sha256": "4741c0491a5760b78f71c538c2dd7d9f3214445a5cf25e737d96d36f1822165b",
+  "denials": 1,
+  "reads": [],
+  "revision": "absent",
+  "prompt_sha256": "030682980307ecc32f06db49f663deef45728ed038fbc0d01b5abc60745dd0d1"
+}

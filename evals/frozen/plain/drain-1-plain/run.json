@@ -1,0 +1,28 @@
+{
+  "name": "drain-1-plain",
+  "skills": [],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 6,
+    "outputTokens": 1639,
+    "cacheReadInputTokens": 31965,
+    "cacheCreationInputTokens": 7920,
+    "webSearchRequests": 0,
+    "costUSD": 0.0512785,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 413,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 7920,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.0512785,
+  "duration_ms": 13498,
+  "output_sha256": "a8c121bcac0f33c96b264059352615dcf5912f23bf0e48bd76658327dc6892da",
+  "denials": 0,
+  "reads": [],
+  "revision": "absent",
+  "prompt_sha256": "2ab68df805a08048e724be2aa85dad54ff8edd7921fbf38a28445ec85d68be1b"
+}

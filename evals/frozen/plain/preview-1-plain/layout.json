@@ -1,0 +1,11 @@
+{
+  "output_sha256": "ba76023471d20e65553f30531e482976be90191596dc637bac8f6f1f17103c24",
+  "replay": false,
+  "first": false,
+  "errors": {
+    "phone": [
+      "Horizontal overflow (427px > 390px): <table> OptionDeveloper wait per pus…"
+    ]
+  },
+  "warnings": {}
+}

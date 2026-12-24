@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the digest mailer works</title>
+<style>
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1d2430; background: #fff; }
+  h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; }
+  li { margin-bottom: .4rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #ccd2dc; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f1f3f7; }
+  .key { border-left: 4px solid #3b6fd4; background: #eef3fc; padding: .6rem 1rem; }
+</style>
+</head>
+<body>
+<h1>How the digest mailer works</h1>
+<p class="key"><strong>Collecting a message never sends mail.</strong> Messages wait in a buffer until a scheduled run queues them.</p>
+
+<h2>The flow</h2>
+<ol>
+  <li><strong>Opt in:</strong> an admin opts the workspace in, once.</li>
+  <li><strong>Collect:</strong> the collector buffers the workspace's messages.</li>
+  <li><strong>Queue:</strong> at <strong>16:00 UTC every weekday</strong> (Monday to Friday), a job queues each workspace that has <strong>at least 3</strong> buffered messages.</li>
+  <li><strong>Clear:</strong> the job then clears the buffers of the workspaces it queued. Workspaces with fewer than 3 are not queued and keep their messages.</li>
+  <li><strong>Send:</strong> the sender sends the queued digest.</li>
+</ol>
+
+<h2>If sending fails</h2>
+<p>The sender retries twice, after 4 and 12 minutes. If it still fails, the digest goes to a <strong>manual queue</strong>.</p>
+
+<h2>Example: workspace K</h2>
+<table>
+  <thead><tr><th>When</th><th>Buffered</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td>Friday, 16:00 UTC</td><td>2</td><td>Below 3, so K is not queued. Both messages stay.</td></tr>
+    <tr><td>Saturday</td><td>3</td><td>One message is added. Nothing is sent, and no job runs at weekends.</td></tr>
+    <tr><td>Monday, 16:00 UTC</td><td>3 or more</td><td>K is queued, then its buffer is cleared.</td></tr>
+  </tbody>
+</table>
+<p>Reaching 3 on Saturday does not trigger a send. K waits for Monday's run.</p>
+</body>
+</html>

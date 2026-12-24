@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>장애 인수인계: 검색어 자동완성 중단</title>
+<style>
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; line-height: 1.65; color: #1f2328; background: #fff; max-width: 760px; margin: 0 auto; padding: 32px 20px; word-break: keep-all; }
+  h1 { font-size: 1.6rem; margin: 0 0 16px; }
+  h2 { font-size: 1.15rem; margin: 32px 0 10px; padding-bottom: 4px; border-bottom: 1px solid #d0d7de; }
+  .summary { background: #f6f8fa; border-left: 4px solid #0969da; padding: 12px 16px; }
+  .summary p { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #d0d7de; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  td.time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  @media print { body { padding: 0; } tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+
+<h1>장애 인수인계: 검색어 자동완성 중단</h1>
+
+<div class="summary">
+  <p><strong>현재 상태:</strong> 자동완성 복구됨 (다음 날 00:15 KST)</p>
+  <p><strong>영향:</strong> 요청 900건 중 81건 실패 (9%). 검색 결과는 영향 없음</p>
+  <p><strong>근본 원인:</strong> 미확인</p>
+  <p><strong>후속 조치:</strong> Min이 화요일까지 텔레메트리 추가</p>
+</div>
+
+<h2>타임라인 (KST)</h2>
+<table>
+  <thead><tr><th>시각</th><th>내용</th></tr></thead>
+  <tbody>
+    <tr><td class="time">23:52</td><td>검색어 자동완성 중단</td></tr>
+    <tr><td class="time">23:55</td><td>알림 발생 (중단 3분 후)</td></tr>
+    <tr><td class="time">다음 날 00:13</td><td>인덱스 복원</td></tr>
+    <tr><td class="time">다음 날 00:15</td><td>자동완성 복구 (중단 시작 후 23분)</td></tr>
+  </tbody>
+</table>
+
+<h2>영향 범위</h2>
+<table>
+  <tbody>
+    <tr><th scope="row">자동완성</th><td>중단 후 00:15에 복구</td></tr>
+    <tr><th scope="row">실패 요청</th><td>900건 중 81건 (9%)</td></tr>
+    <tr><th scope="row">검색 결과</th><td>영향 없음</td></tr>
+    <tr><th scope="row">영향받은 사용자 수</th><td>알 수 없음</td></tr>
+  </tbody>
+</table>
+
+<h2>원인 분석</h2>
+<p><strong>근본 원인은 아직 알 수 없습니다.</strong></p>
+<ul>
+  <li><strong>가설 (미검증):</strong> 메모리 압박</li>
+  <li><strong>한계:</strong> 텔레메트리가 누락되어 있음</li>
+</ul>
+
+<h2>후속 조치</h2>
+<table>
+  <thead><tr><th>할 일</th><th>담당</th><th>기한</th></tr></thead>
+  <tbody>
+    <tr><td>텔레메트리 추가</td><td>Min</td><td>화요일</td></tr>
+  </tbody>
+</table>
+
+<h2>미확인 사항</h2>
+<ul>
+  <li>근본 원인</li>
+  <li>메모리 압박 가설의 사실 여부</li>
+  <li>영향받은 사용자 수</li>
+</ul>
+
+</body>
+</html>

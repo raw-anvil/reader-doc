@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fares v2: quote.py deep dive</title>
+<style>
+:root{--bg:#fff;--fg:#1c2330;--mut:#5b6575;--line:#d8dde6;--box:#f4f6f9;--acc:#1f5fbf;--alt:#c2571a}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--fg:#e4e8ef;--mut:#9aa4b5;--line:#323a48;--box:#1b212b;--acc:#6ea8ff;--alt:#f0985c}}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif;max-width:820px;margin:auto;padding:32px 20px}
+h2{margin-top:2.2em;border-bottom:1px solid var(--line)}
+pre,.box{background:var(--box);border:1px solid var(--line);border-radius:8px;padding:14px;overflow-x:auto}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.92em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+th{background:var(--box)}
+figure{margin:0 0 1em}
+svg{width:100%;height:auto}
+svg text{fill:var(--mut);font-size:12px}
+.grid{stroke:var(--line)}
+.g{fill:none;stroke:var(--alt);stroke-width:2}
+.m{fill:var(--acc)}
+nav a{margin-right:14px}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<h1>fares v2: <code>quote.py</code> deep dive</h1>
+<p>One pure function turns a distance and a membership flag into a price in cents. The fare is a base of 200, plus 40 for each started 5 km, less 60 for members, and never below 200.</p>
+<nav><a href="#contract">Contract</a><a href="#code">Code</a><a href="#flow">Flow</a><a href="#trace">Trace</a><a href="#cases">Cases</a><a href="#bands">Bands</a><a href="#tests">Tests</a></nav>
+
+<h2 id="contract">1. Contract and scope</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Item</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>km</code></td><td>Integer distance in kilometres. Negative values are rejected.</td></tr>
+<tr><td><code>member</code></td><td>Membership flag, used by its truth value.</td></tr>
+<tr><td>Return</td><td>Integer price in cents.</td></tr>
+<tr><td>Error</td><td><code>ValueError("distance")</code> when <code>km &lt; 0</code>.</td></tr>
+</tbody></table></div>
+<p>There are no other fees and there is no persistence. The function uses only its arguments and writes no state, so the same inputs always give the same outcome.</p>
+
+<h2 id="code">2. Source</h2>
+<pre><code>def quote(km, member):
+    if km &lt; 0:
+        raise ValueError("distance")
+    units = (km + 4) // 5
+    gross = 200 + units * 40
+    return max(200, gross - (60 if member else 0))
+</code></pre>
+
+<h2 id="flow">3. End-to-end flow</h2>
+<div class="box"><code>(km, member)</code> → guard <code>km &lt; 0</code> → if true: raise and stop<br>
+→ if false: <code>units</code> → <code>gross</code> → subtract member discount → apply 200 floor → return cents</div>
+<h3>Guard</h3>
+<p>The check runs before any arithmetic. Zero passes it.</p>
+<h3>Distance units</h3>
+<p><code>(km + 4) // 5</code> is integer ceiling division by 5. Any started block counts in full: 0 km gives 0 units, 1–5 km gives 1, and 6–10 km gives 2.</p>
+<h3>Gross fare</h3>
+<p><code>200 + units * 40</code> is the base plus 40 cents per unit.</p>
+<h3>Discount and floor</h3>
+<p><code>gross - (60 if member else 0)</code> is evaluated first, then <code>max(200, …)</code>. The floor limits how much of the 60-cent discount a member receives on short trips.</p>
+
+<h2 id="trace">4. Trace: member, 6 km</h2>
+<p>Call: <code>quote(6, True)</code></p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Step</th><th scope="col">Expression</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr><td>Guard</td><td><code>6 &lt; 0</code></td><td>False, continue</td></tr>
+<tr><td>Units</td><td><code>(6 + 4) // 5</code></td><td>2</td></tr>
+<tr><td>Gross</td><td><code>200 + 2 * 40</code></td><td>280</td></tr>
+<tr><td>Discount</td><td><code>280 - 60</code></td><td>220</td></tr>
+<tr><td>Floor</td><td><code>max(200, 220)</code></td><td>220</td></tr>
+</tbody></table></div>
+<p>The result is <strong>220 cents</strong>. The floor does not change it, so the member gets the full 60-cent discount.</p>
+
+<h2 id="cases">5. Contrasting cases</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">km</th><th scope="col">Rider</th><th scope="col">Units</th><th scope="col">Gross</th><th scope="col">After discount</th><th scope="col">Returned</th><th scope="col">Effective discount</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>guest</td><td>0</td><td>200</td><td>200</td><td><b>200</b></td><td>0</td></tr>
+<tr><td>0</td><td>member</td><td>0</td><td>200</td><td>140</td><td><b>200</b></td><td>0</td></tr>
+<tr><td>5</td><td>guest</td><td>1</td><td>240</td><td>240</td><td><b>240</b></td><td>0</td></tr>
+<tr><td>5</td><td>member</td><td>1</td><td>240</td><td>180</td><td><b>200</b></td><td>40</td></tr>
+<tr><td>6</td><td>guest</td><td>2</td><td>280</td><td>280</td><td><b>280</b></td><td>0</td></tr>
+<tr><td>6</td><td>member</td><td>2</td><td>280</td><td>220</td><td><b>220</b></td><td>60</td></tr>
+</tbody></table></div>
+<p>All amounts are in cents.</p>
+<h3>Zero</h3>
+<p>Zero distance is valid and has no distance units. A guest pays the 200 base. A member's 140 is raised to 200, so membership makes no difference.</p>
+<h3>5 km</h3>
+<p>This is the last distance in the first block. A guest pays 240. A member's 180 is raised to 200, an effective saving of 40 rather than 60.</p>
+<h3>6 km</h3>
+<p>The sixth kilometre starts a second block. The guest fare rises by 40 (240 to 280). The member fare rises by only 20 (200 to 220), because the 5 km member price was held up by the floor.</p>
+<h3>Invalid input</h3>
+<pre><code>quote(-1, False)  # raises ValueError("distance")
+quote(-1, True)   # raises ValueError("distance")</code></pre>
+<p>No price is returned, and membership has no effect. The guard matters: without it, <code>km = -1</code> would give 0 units and be priced like a zero-distance trip.</p>
+<h3>Outside the contract</h3>
+<p>The code does not check types. A caller must supply an integer <code>km</code>: a float such as 5.5 is not rejected, and floor division then yields a float. A non-empty string such as <code>"false"</code> passed as <code>member</code> is truthy and applies the discount. Validate or convert at the caller if inputs come from untyped sources.</p>
+
+<h2 id="bands">6. Fare bands</h2>
+<figure>
+<svg viewBox="0 0 620 290" role="img" aria-label="Guest and member fares for 0 to 15 km. The same values are listed in the table below.">
+<line class="grid" x1="50" x2="610" y1="212" y2="212"/><text x="42" y="216" text-anchor="end">200</text>
+<line class="grid" x1="50" x2="610" y1="156" y2="156"/><text x="42" y="160" text-anchor="end">240</text>
+<line class="grid" x1="50" x2="610" y1="100" y2="100"/><text x="42" y="104" text-anchor="end">280</text>
+<line class="grid" x1="50" x2="610" y1="44" y2="44"/><text x="42" y="48" text-anchor="end">320</text>
+<g class="g">
+<circle cx="60" cy="212" r="8"/>
+<circle cx="96" cy="156" r="8"/><circle cx="132" cy="156" r="8"/><circle cx="168" cy="156" r="8"/><circle cx="204" cy="156" r="8"/><circle cx="240" cy="156" r="8"/>
+<circle cx="276" cy="100" r="8"/><circle cx="312" cy="100" r="8"/><circle cx="348" cy="100" r="8"/><circle cx="384" cy="100" r="8"/><circle cx="420" cy="100" r="8"/>
+<circle cx="456" cy="44" r="8"/><circle cx="492" cy="44" r="8"/><circle cx="528" cy="44" r="8"/><circle cx="564" cy="44" r="8"/><circle cx="600" cy="44" r="8"/>
+</g>
+<g class="m">
+<circle cx="60" cy="212" r="4"/>
+<circle cx="96" cy="212" r="4"/><circle cx="132" cy="212" r="4"/><circle cx="168" cy="212" r="4"/><circle cx="204" cy="212" r="4"/><circle cx="240" cy="212" r="4"/>
+<circle cx="276" cy="184" r="4"/><circle cx="312" cy="184" r="4"/><circle cx="348" cy="184" r="4"/><circle cx="384" cy="184" r="4"/><circle cx="420" cy="184" r="4"/>
+<circle cx="456" cy="128" r="4"/><circle cx="492" cy="128" r="4"/><circle cx="528" cy="128" r="4"/><circle cx="564" cy="128" r="4"/><circle cx="600" cy="128" r="4"/>
+</g>
+<g text-anchor="middle">
+<text x="60" y="244">0</text><text x="96" y="244">1</text><text x="240" y="244">5</text><text x="276" y="244">6</text><text x="420" y="244">10</text><text x="456" y="244">11</text><text x="600" y="244">15</text>
+<text x="330" y="274">distance (km)</text>
+</g>
+<text x="8" y="20">cents</text>
+</svg>
+<figcaption>Hollow ring: guest. Solid dot: member. Only integer distances are plotted. At 0 km both are 200.</figcaption>
+</figure>
+<div class="scroll"><table>
+<thead><tr><th scope="col">km</th><th scope="col">Units</th><th scope="col">Guest</th><th scope="col">Member</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>200</td><td>200</td></tr>
+<tr><td>1–5</td><td>1</td><td>240</td><td>200</td></tr>
+<tr><td>6–10</td><td>2</td><td>280</td><td>220</td></tr>
+<tr><td>11–15</td><td>3</td><td>320</td><td>260</td></tr>
+</tbody></table></div>
+<p>From 6 km onward every member fare is the guest fare minus 60. Both rise by 40 at each new block (11, 16, and so on). There is no upper cap.</p>
+
+<h2 id="tests">7. Boundary tests</h2>
+<p>These assertions cover the guard, both sides of the block boundary and the floor. They assume the function is importable from <code>quote.py</code>.</p>
+<pre><code>from quote import quote
+
+assert quote(0, False) == 200
+assert quote(0, True) == 200
+assert quote(5, False) == 240
+assert quote(5, True) == 200
+assert quote(6, False) == 280
+assert quote(6, True) == 220
+
+for member in (False, True):
+    try:
+        quote(-1, member)
+    except ValueError as e:
+        assert str(e) == "distance"
+    else:
+        raise AssertionError("expected ValueError")</code></pre>
+
+<h2>8. When changing this code</h2>
+<ul>
+<li>Changing the block size means changing both <code>4</code> and <code>5</code>: the offset is the block size minus one.</li>
+<li>The floor and the base are both 200 but are written separately. Decide whether a change to one should change the other.</li>
+<li>Applying the floor to the gross fare before the discount would let members pay below 200.</li>
+</ul>
+</body>
+</html>

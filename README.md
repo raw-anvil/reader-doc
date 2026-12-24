@@ -39,6 +39,21 @@ We checked where the answer appears, which calculations the reader has to do, an
 
 [Compare the full reports and Slack messages](examples/README.md) · [Inspect the run records](examples/runs.json)
 
+## When does the skill help?
+
+We ran 18 tasks with the same Claude Sonnet model across three conditions. The plain arm omitted the skill instruction. Source expectations were identical.
+
+| Across nine types | No skill | Earlier skill | Current skill |
+|---|---:|---:|---:|
+| Content checks passed | 90/90 | 90/90 | 90/90 |
+| HTML pages with a visible first-screen figure | 0/10 | 10/10 | 10/10 |
+| HTML pages without layout errors | 7/10 | 10/10 | 10/10 |
+| Mean generation USD | $0.0662 | $0.1955 | $0.1381 |
+| Mean generation plus text review USD | $0.0897 | $0.2258 | $0.1660 |
+| Mean generation time | 17.75 s | 71.08 s | 59.58 s |
+
+The plain model was faster and cheaper. The current skill delivered consistent visual summaries and avoided three phone overflows in this sample. We found no gain on the 90 content checks. [Compare all 54 documents and the measurement limits](evals/frozen/README.md#three-conditions).
+
 ## Does the current version cost less?
 
 We compared two fixed versions on **18 new prompts across all nine types**, including a Korean incident that crossed midnight. Both versions invoked reader-doc with Claude Sonnet 5.6.

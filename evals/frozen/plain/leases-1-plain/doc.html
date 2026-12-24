@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queue v3: how claim() behaves</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 52rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1, h2, h3 { line-height: 1.25; }
+  h2 { margin-top: 2.5rem; border-bottom: 1px solid #8886; padding-bottom: .3rem; }
+  pre { background: #8881; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: .92em; }
+  .wide { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #8886; padding: .4rem .65rem; text-align: left; vertical-align: top; }
+  .note { border-left: 4px solid #c78a00; background: #c78a0018; padding: .7rem 1rem; }
+</style>
+</head>
+<body>
+
+<h1>Queue v3: how <code>claim()</code> behaves</h1>
+<p>For job workers. This follows one claim from the snapshot you read to the result you get back, using job J7 as the example. All times are in seconds.</p>
+
+<div class="note">
+<p><strong>The short version</strong></p>
+<ul>
+  <li>Start work only when <code>claim</code> returns <code>"held"</code>.</li>
+  <li>A successful claim sets the expiry to <code>now + 15</code>. There is no renewal.</li>
+  <li>When callers race from the same expiry, the compare-and-swap (<code>cas</code>) lets only one of them replace it.</li>
+  <li><code>cas</code> compares the expiry only. It does not check whether the job is done.</li>
+</ul>
+</div>
+
+<h2>1. The code</h2>
+<p><code>claim.py</code>:</p>
+<pre><code>def claim(job, now):
+    if job.done:
+        return "closed"
+    if now &lt; job.until:
+        return "wait"
+    return "held" if job.cas(job.until, now + 15) else "lost"</code></pre>
+
+<h2>2. What goes in</h2>
+<p>Each caller reads its own snapshot of the job, then calls <code>claim</code> with it. A snapshot can be out of date by the time you act on it.</p>
+<div class="wide"><table>
+  <tr><th>Input</th><th>Meaning</th></tr>
+  <tr><td><code>job.done</code></td><td>Whether your snapshot shows the job as complete. Completion is recorded separately from claiming.</td></tr>
+  <tr><td><code>job.until</code></td><td>The claim expiry in your snapshot.</td></tr>
+  <tr><td><code>now</code></td><td>The time passed to this call. It decides eligibility and the new expiry.</td></tr>
+  <tr><td><code>job.cas(old, new)</code></td><td>Compares <code>old</code> with the expiry in storage. If they are equal, it atomically replaces it with <code>new</code> and succeeds. Otherwise the claim fails.</td></tr>
+</table></div>
+
+<h2>3. The decision, in order</h2>
+<ol>
+  <li><strong>Done?</strong> If the snapshot says so, return <code>"closed"</code>. No write is attempted.</li>
+  <li><strong>Still before expiry?</strong> If <code>now &lt; job.until</code>, return <code>"wait"</code>. No write is attempted.</li>
+  <li><strong>Try to claim.</strong> Call <code>cas</code> with the snapshot's expiry and <code>now + 15</code>. Success returns <code>"held"</code>; failure returns <code>"lost"</code>.</li>
+</ol>
+<p>The comparison in step 2 is strict. At <code>now == job.until</code>, the job is already eligible.</p>
+
+<h2>4. What each result means for your worker</h2>
+<div class="wide"><table>
+  <tr><th>Result</th><th>What happened</th><th>What to do</th></tr>
+  <tr><td><code>"closed"</code></td><td>Your snapshot shows the job complete.</td><td>Do not start it.</td></tr>
+  <tr><td><code>"wait"</code></td><td>Your <code>now</code> is before the expiry in your snapshot.</td><td>Do not start it. If you try again later, read a new snapshot.</td></tr>
+  <tr><td><code>"held"</code></td><td><em>Your call</em> replaced the expiry. It does not mean that somebody else holds the job.</td><td>Start the work, bearing in mind the expiry and the completion gap in section 7.</td></tr>
+  <tr><td><code>"lost"</code></td><td>The stored expiry no longer matched your snapshot.</td><td>Do not start it. Read a new snapshot before any further attempt.</td></tr>
+</table></div>
+
+<h2>5. Trace: a call at 119</h2>
+<p>Callers A and B both see J7 unfinished with <code>until = 120</code>. The names A and B are labels for this walkthrough. Take a call by either one with <code>now = 119</code>:</p>
+<ol>
+  <li><code>job.done</code> is false, so continue.</li>
+  <li><code>119 &lt; 120</code> is true, so return <code>"wait"</code>.</li>
+</ol>
+<p><code>cas</code> is never called, and this call leaves the stored expiry at 120. If both callers call at 119, both get <code>"wait"</code>.</p>
+
+<h2>6. Trace: both callers race at 120</h2>
+<p>Both hold separate snapshots saying unfinished, <code>until = 120</code>. Both pass the done check, and for both <code>120 &lt; 120</code> is false. Both therefore request <code>cas(120, 135)</code>.</p>
+<p>The atomic operation puts the two writes in an order. The table shows A getting there first:</p>
+<div class="wide"><table>
+  <tr><th>Order</th><th>Caller</th><th>Stored before</th><th>Operation</th><th>Stored after</th><th>Result</th></tr>
+  <tr><td>1</td><td>A</td><td>120</td><td><code>cas(120, 135)</code>: 120 matches</td><td>135</td><td><code>"held"</code></td></tr>
+  <tr><td>2</td><td>B</td><td>135</td><td><code>cas(120, 135)</code>: 120 does not match</td><td>135</td><td><code>"lost"</code></td></tr>
+</table></div>
+<p>If B gets there first, the results swap. Nothing in these rules says which caller wins. In either order there is one <code>"held"</code>, one <code>"lost"</code>, and a stored expiry of 135.</p>
+<p>The loser's snapshot still says 120. It is the comparison against <em>storage</em> that stops the second claim. If the loser then reads a new snapshot and calls again at 120, it sees 135 and gets <code>"wait"</code> (assuming the job is not yet done).</p>
+
+<h2>7. After <code>"held"</code></h2>
+
+<h3>The claim has a fixed end</h3>
+<p>J7's winner has an expiry of 135. There is no renewal, so working longer does not move it.</p>
+<div class="wide"><table>
+  <tr><th>A later call, with a new snapshot</th><th>Result</th></tr>
+  <tr><td>Before 135, job not done</td><td><code>"wait"</code></td></tr>
+  <tr><td>At or after 135, job not done, expiry still 135</td><td>Attempts a new claim: <code>"held"</code> or <code>"lost"</code></td></tr>
+  <tr><td>Any time, snapshot shows done</td><td><code>"closed"</code></td></tr>
+</table></div>
+<p>So if your work is not recorded as complete by 135, another caller can claim J7 while you are still running it. A successful claim made at 135 sets the expiry to 150. <code>claim</code> does not stop the earlier worker, so <strong>the same job's work can run twice</strong>.</p>
+
+<h3>Completion is a separate step</h3>
+<p><code>claim</code> never marks a job done. Your worker's completion has to be recorded separately, and until a snapshot shows it, the done check cannot act on it.</p>
+<p>There is also a gap between reading <code>done</code> and writing the expiry. <strong>If recording completion leaves the expiry unchanged</strong>, this can happen:</p>
+<ol>
+  <li>A claimed J7 at 120, so the stored expiry is 135. A is still working at 135.</li>
+  <li>At 135, B reads a snapshot: unfinished, <code>until = 135</code>.</li>
+  <li>A's completion is recorded.</li>
+  <li>B calls <code>claim</code> with that snapshot and <code>now = 135</code>. <code>cas(135, 150)</code> succeeds because the expiry still matches.</li>
+  <li>B gets <code>"held"</code> for a job that is already complete.</li>
+</ol>
+<p>A fresh read just before calling <code>claim</code> narrows this gap but does not close it, because completion can still land between the read and the <code>cas</code>.</p>
+
+<h2>8. What this does not tell you</h2>
+<p>The Queue v3 notes behind this page do not cover the points below. Do not assume an answer to them when writing a worker.</p>
+<ul>
+  <li>How completion is recorded, whether it changes the expiry, or whether it checks who made the latest claim.</li>
+  <li>Whether a worker whose claim has expired can still record completion.</li>
+  <li>How callers obtain <code>now</code>, or how differences between their clocks are handled. A caller passing a later <code>now</code> would pass the expiry check sooner.</li>
+  <li>What happens if reading, <code>cas</code>, or recording completion raises an error.</li>
+  <li>When or how often to retry.</li>
+</ul>
+<p>Because of the overlap described in section 7, check that running a job's work twice is safe for your jobs.</p>
+
+</body>
+</html>

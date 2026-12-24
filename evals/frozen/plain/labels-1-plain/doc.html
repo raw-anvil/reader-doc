@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident handoff: shipping label failures</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; color: #1c1c1c; background: #fff; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.5rem; line-height: 1.25; }
+  h2 { font-size: 1.1rem; margin-top: 1.75rem; border-bottom: 1px solid #ccc; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: .3rem .75rem .3rem 0; border-bottom: 1px solid #eee; }
+  th { white-space: nowrap; }
+</style>
+</head>
+<body>
+<h1>Incident handoff: shipping label failures</h1>
+<p><strong>Labels recovered at 08:31</strong>, 30 minutes after failures began at 08:01. A bad template is confirmed by logs. Template testing is still to be done.</p>
+
+<h2>Impact</h2>
+<ul>
+  <li>42 of 700 requests failed (6%).</li>
+  <li>Refunds were unaffected.</li>
+  <li>The number of distinct sellers affected is unknown.</li>
+</ul>
+
+<h2>Timeline</h2>
+<table>
+  <tr><th scope="row">08:01</th><td>Shipping labels began failing</td></tr>
+  <tr><th scope="row">08:03</th><td>Alert</td></tr>
+  <tr><th scope="row">08:04</th><td>Traffic paused</td></tr>
+  <tr><th scope="row">08:23</th><td>Restart</td></tr>
+  <tr><th scope="row">08:31</th><td>Labels recovered</td></tr>
+</table>
+
+<h2>Cause</h2>
+<ul>
+  <li><strong>Confirmed:</strong> a bad template (from logs).</li>
+  <li><strong>Suspected, not confirmed:</strong> a stuck worker.</li>
+</ul>
+
+<h2>Next action</h2>
+<p><strong>Jo:</strong> test templates by Monday.</p>
+</body>
+</html>

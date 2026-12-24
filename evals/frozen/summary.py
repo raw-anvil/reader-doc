@@ -26,9 +26,13 @@ def measure(root, key, arm):
     doc = folder / ("doc." + case["format"])
     run, audit = read(folder / "run.json"), read(folder / "audit.json")
     sha = digest(doc)
-    expected = hashlib.sha256(prompt(case).encode()).hexdigest()
-    if (run["name"] != folder.name or run["revision"] != REVS[arm] or run["prompt_sha256"] != expected
-            or run["skills"] != ["reader-doc"] or run["model"] != MODEL or audit["model"] != MODEL
+    plain = arm == "plain"
+    task = prompt(case)
+    if plain:
+        task = task.replace("Use the reader-doc skill. ", "")
+    expected = hashlib.sha256(task.encode()).hexdigest()
+    if (run["name"] != folder.name or run["revision"] != ("absent" if plain else REVS[arm]) or run["prompt_sha256"] != expected
+            or run["skills"] != ([] if plain else ["reader-doc"]) or run["model"] != MODEL or audit["model"] != MODEL
             or sha != run["output_sha256"] or sha != audit["output_sha256"]
             or len(audit["checks"]) != 5 or run["usd"] != run["usage"]["costUSD"]):
         raise ValueError(folder)

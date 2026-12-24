@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RFC: Queue preview builds</title>
+<style>
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; color: #1d1d1f; background: #fff; }
+  h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+  h2 { font-size: 1.15rem; margin-top: 1.75rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #ccc; padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f3f3f5; }
+  .meta { color: #555; }
+  .ask { border-left: 4px solid #2563eb; padding: .5rem 1rem; background: #eff4ff; }
+</style>
+</head>
+<body>
+<h1>RFC: Queue preview builds</h1>
+<p class="meta">Status: Draft, awaiting lead approval · Decision deadline: not yet known</p>
+
+<div class="ask">
+  <p><strong>Request:</strong> Approve Option B (queue preview builds) and cancel superseded builds.</p>
+</div>
+
+<h2>Problem</h2>
+<p>Preview builds block each push for <strong>95 seconds</strong>, measured in a trial of 60 pushes.</p>
+
+<h2>Options</h2>
+<table>
+  <thead>
+    <tr><th>Option</th><th>Developer wait per push</th><th>Cost and trade-off</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>A. Leave as is</td><td>95 s blocked (measured)</td><td>No change; the delay remains.</td></tr>
+    <tr><td><strong>B. Queue builds (recommended)</strong></td><td>8 s to acknowledge (estimate)</td><td>Requires queue monitoring. The build result arrives after acknowledgment.</td></tr>
+    <tr><td>C. Larger workers</td><td>45 s to finish (projected)</td><td>$400 per month.</td></tr>
+  </tbody>
+</table>
+
+<h2>Recommendation</h2>
+<p>Choose B. It has the shortest estimated blocking time: about 87 seconds less per push than today. The 8 seconds measures acknowledgment, not build completion, so it is not directly comparable to C's 45 seconds to finish. C may deliver a finished preview sooner, but it costs $400 per month and is projected to take longer before the push is released than B's acknowledgment. B's cost is the work of monitoring the queue.</p>
+
+<h2>Superseded builds</h2>
+<p><strong>Should a newer push cancel superseded builds? Proposed answer: yes.</strong> Only the latest push's preview would be built to completion, so older previews may never be available.</p>
+
+<h2>Rollback</h2>
+<p>Disable <code>queue_mode</code> to revert to blocking builds.</p>
+
+<h2>Approval</h2>
+<p>Lead decision: ☐ Approve B, with cancellation of superseded builds &nbsp; ☐ Request changes</p>
+</body>
+</html>
