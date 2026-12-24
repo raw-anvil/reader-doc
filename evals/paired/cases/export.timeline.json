@@ -1,0 +1,6 @@
+{
+  "failure onset": {"time": "14:10", "label": "CSV exports began failing\\b|failures begin\\b"},
+  "alert": {"time": "14:16", "label": "alert\\b"},
+  "rollback": {"time": "14:31", "label": "worker (rolled back|rollback)\\b"},
+  "recovery": {"time": "14:40", "label": "full recovery\\b"}
+}

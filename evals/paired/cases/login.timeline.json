@@ -1,0 +1,6 @@
+{
+  "expiry": {"time": "09:20", "label": "certificate expired\\b"},
+  "alert": {"time": "09:32", "label": "alert\\b"},
+  "replacement": {"time": "09:58", "label": "certificate replaced\\b"},
+  "recovery": {"time": "10:05", "label": "login normal\\b"}
+}
