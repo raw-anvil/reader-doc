@@ -8,7 +8,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PAIRED = HERE.parent / "paired"
-VERSION = "handoff-v1"
+PROTOCOL = "handoff-v1"
 # Correct answer first, shuffled when building the participant copy.
 QUESTIONS = {
     "login": [
@@ -24,6 +24,17 @@ QUESTIONS = {
         ("Which update can support send?", ["Exports recovered and checkout was unaffected", "Checkout is still down", "Exports recovered at 14:31", "72 customers lost access"]),
     ],
 }
+
+
+def instrument_version():
+    """Prevent silently pooling trials after questions or stimulus files change."""
+    records = json.loads((PAIRED / "results/runs.json").read_text())
+    stimuli = sorted((r["output"], r["output_sha256"]) for r in records)
+    content = json.dumps([PROTOCOL, QUESTIONS, stimuli], sort_keys=True)
+    return PROTOCOL + "-" + hashlib.sha256(content.encode()).hexdigest()[:16]
+
+
+VERSION = instrument_version()
 
 
 def design(slot):

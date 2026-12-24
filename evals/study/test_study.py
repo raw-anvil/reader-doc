@@ -6,7 +6,7 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from study import QUESTIONS, VERSION, build, design, score, summarize
+from study import instrument_version, QUESTIONS, VERSION, build, design, score, summarize
 
 
 def fixture(slot):
@@ -18,6 +18,17 @@ def fixture(slot):
 
 
 class StudyTest(unittest.TestCase):
+    def test_changed_question_invalidates_previous_exports(self):
+        data = fixture(1)
+        original = QUESTIONS["login"][0]
+        try:
+            QUESTIONS["login"][0] = ("Different question", original[1])
+            data["version"] = instrument_version()
+            with self.assertRaises(ValueError):
+                score(data)
+        finally:
+            QUESTIONS["login"][0] = original
+
     def test_balance(self):
         counts = Counter()
         for slot in range(1, 13):

@@ -35,6 +35,6 @@ python3 evals/study/study.py summarize "$work/responses"
 
 Each reader gets one login report and one export report, one per condition. The order of cases and the order of conditions vary independently. Across all twelve slots each of the twelve source reports appears once first and once second. Answer positions are shuffled identically for matched variants. The build checks source hashes before embedding reports in sandboxed frames. No condition labels appear in the interface, though readers may infer the condition from styling.
 
-A complete block balances exposure. It does not guarantee statistical power. The two tasks differ in difficulty and the reports cover only fictional incidents. This pilot cannot establish general productivity gains. Publish aggregate outcomes, participant counts, missing sessions, interruptions and limitations together. Do not pool different study versions.
+A complete block balances exposure. It does not guarantee statistical power. The two tasks differ in difficulty and the reports cover only fictional incidents. This pilot cannot establish general productivity gains. Publish aggregate outcomes, participant counts, missing sessions, interruptions and limitations together. Exports carry a version derived from the protocol ID, questions, answer key and report hashes. The scorer rejects mismatched versions. Bump the protocol ID when timing or scheduling changes.
 
 [Study code and answer key](study.py) · [Offline regression tests](test_study.py)
