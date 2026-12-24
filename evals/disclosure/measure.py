@@ -64,9 +64,9 @@ def passage(doc, mode):
     return text, parser.folds
 
 
-def read(doc, mode, collect):
+def read(doc, mode, collect, archive=HERE):
     text, folds = passage(doc, mode)
-    folder = HERE / "answers" / mode
+    folder = archive / "answers" / mode
     path = folder / (doc.parent.name + ".json")
     content = "<main>" + escape(text) + "</main>"
     if collect and not path.exists():

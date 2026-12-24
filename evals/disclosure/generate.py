@@ -13,11 +13,11 @@ from run import task, PROJECTS, COMMANDS, run
 REVISIONS = {'before': 'ce9cc1e1f16d7b12a094e0f052f94d9d7a7d9d42', 'after': '2a5bf29bd8e23100926bb96c80efa17911b4b518'}
 
 
-def generate(out, only=None):
+def generate(out, only=None, revisions=REVISIONS):
     out.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
-        for arm, revision in REVISIONS.items():
+        for arm, revision in revisions.items():
             skill = base / arm
             skill.mkdir()
             tar = subprocess.check_output(["git", "archive", revision, "SKILL.md", "scripts", "types",
@@ -46,7 +46,7 @@ def generate(out, only=None):
                             dest.rmdir()  # Only an empty directory from a failed run.
                         job = key, 1, arm, base / arm, out.resolve()
                         jobs.append(pool.submit(run, job, cases={key: dict(format="html")}, commands=COMMANDS,
-                                                revision=REVISIONS[arm],
+                                                revision=revisions[arm],
                                                 task=task(key), source=base / project))
             errors = [str(f.exception()) for f in as_completed(jobs) if f.exception()]
             if errors:

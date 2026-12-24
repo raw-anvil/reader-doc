@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "9325e6e5d44a3b2c7454f1e083edabd009d516bd4f3085d67db5b9151e52f161",
+  "answers": [
+    [
+      "B",
+      "lazy(ctor) only stores your loader, ctor"
+    ],
+    [
+      "C",
+      "P.then(...) → store Pending (0), P"
+    ],
+    [
+      "B",
+      "This one line covers both the pending thenable and the rejection reason."
+    ],
+    [
+      "A",
+      "Read 2, P pending see Pending → no ctor() call → throw P"
+    ],
+    [
+      "A",
+      "If Resolved, return _result.default"
+    ],
+    [
+      "B",
+      "If P rejects with E callback stores Rejected (2), E"
+    ],
+    [
+      "A",
+      "If P rejects with E callback stores Rejected (2), E → later reads throw E"
+    ],
+    [
+      "C",
+      "retry while status stays Uninitialized"
+    ],
+    [
+      "C",
+      "runs loader again , throws E2"
+    ],
+    [
+      "B",
+      "Synchronous fulfillment: the callback stores Resolved while status is still Uninitialized."
+    ]
+  ],
+  "usd": 0.0025335,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

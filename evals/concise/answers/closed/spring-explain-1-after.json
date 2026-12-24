@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "c5c5c538d1c20c239dbb3deffefb45980463cea1b918c1fda274946bad4a3028",
+  "answers": [
+    [
+      "?",
+      ""
+    ],
+    [
+      "C",
+      "Otherwise it calls the listener directly on the publishing thread"
+    ],
+    [
+      "B",
+      "B always runs on the publishing thread."
+    ],
+    [
+      "C",
+      "Accepting executor A: submitted; runs where the executor decides"
+    ],
+    [
+      "A",
+      "Only RejectedExecutionException triggers the local fallback."
+    ],
+    [
+      "C",
+      "Handler receives it on A's thread."
+    ],
+    [
+      "C",
+      "Publisher receives it. B is skipped."
+    ],
+    [
+      "?",
+      ""
+    ],
+    [
+      "B",
+      "Any ClassCastException with a null message is hidden, whatever caused it."
+    ],
+    [
+      "C",
+      "Any other ClassCastException is rethrown and follows the table above."
+    ]
+  ],
+  "usd": 0.0023908999999999996,
+  "scores": [
+    8,
+    8,
+    2
+  ]
+}

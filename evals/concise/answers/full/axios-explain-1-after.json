@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "a2b35bac809076c834a90f08331b1a5729c9878392aa237591184e366f8b0191",
+  "answers": [
+    [
+      "C",
+      "Register A, B and C (IDs 0, 1, 2)."
+    ],
+    [
+      "B",
+      "The counter is not reset, so the next use after A–D returns 4."
+    ],
+    [
+      "A",
+      "eject(1) writes null into B's slot."
+    ],
+    [
+      "A",
+      "forEach visits A, then C live IDs 0, 2"
+    ],
+    [
+      "A",
+      "Ejecting leaves a hole, and only trailing holes are removed"
+    ],
+    [
+      "A",
+      "D later takes B's old position but gets the new ID 3."
+    ],
+    [
+      "C",
+      "The old C ID does nothing because the first eject(2) deleted its map entry (line 125)."
+    ],
+    [
+      "C",
+      "The counter is not reset, so the next use after A–D returns 4."
+    ],
+    [
+      "B",
+      "The outermost call trims on exit, even if your callback throws"
+    ],
+    [
+      "A",
+      "use defaults to synchronous false and runWhen null"
+    ]
+  ],
+  "usd": 0.0021278,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

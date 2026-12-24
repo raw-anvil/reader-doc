@@ -1,0 +1,35 @@
+{
+  "name": "fastapi-explain-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 22,
+    "outputTokens": 10330,
+    "cacheReadInputTokens": 203871,
+    "cacheCreationInputTokens": 29959,
+    "webSearchRequests": 0,
+    "costUSD": 0.24356709999999998,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 3340,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 29959,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.24356709999999998,
+  "duration_ms": 69274,
+  "output_sha256": "f26c686183c6d3af5022f2fee93828312c93a7e568007db1de6b894b4cd4c17c",
+  "denials": 6,
+  "reads": [
+    "explain.md",
+    "sync.md",
+    "page.py",
+    "encoders.py"
+  ],
+  "revision": "fdee44830635e9dfb32eace07af25d456e494786",
+  "prompt_sha256": "94d02ee973781e0fbcf3719102ff283813793abc4dd7f39a94b3a4c16d4686cb"
+}

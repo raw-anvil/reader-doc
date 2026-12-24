@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "eac886496ffbf24bd3718b82fea2b7111851eab783fc13384d4cc78af3738cd4",
+  "answers": [
+    [
+      "C",
+      "derives it with ResolvableType.forInstance(event)"
+    ],
+    [
+      "C",
+      "No executor caller runs A then caller runs B"
+    ],
+    [
+      "B",
+      "B opted out, so the publishing thread (the “caller”) always runs B itself."
+    ],
+    [
+      "C",
+      "Accepting executor caller submits A to executor"
+    ],
+    [
+      "A",
+      "Rejected submission executor rejects A; caller runs A then caller runs B"
+    ],
+    [
+      "C",
+      "invokeListener catches it and calls handleError on the thread running that listener"
+    ],
+    [
+      "C",
+      "the exception escapes (lines 161–162)"
+    ],
+    [
+      "A",
+      "Either path ends at listener.onApplicationEvent(event)"
+    ],
+    [
+      "B",
+      "doInvokeListener suppresses the ClassCastException if"
+    ],
+    [
+      "C",
+      "Any other ClassCastException is rethrown (line 188)"
+    ]
+  ],
+  "usd": 0.0023089,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

@@ -1,0 +1,76 @@
+<header class="hero">
+<h1>An interceptor ID stays retired even when its array slot is reused</h1>
+<p class="lead"><code>InterceptorManager</code> keeps handlers in an array and maps each ID to a handler and its position. Register A, B and C (IDs 0, 1, 2). D later takes B's old position but gets the new ID 3.</p>
+<p>Based on axios/axios@c044b62, source lib/core/InterceptorManager.js. Traced by reading the code; nothing was executed.</p>
+<lanes title="Handlers and live IDs after each call. D sits where B was, and ejecting ID 2 again changes nothing.">
+use A, B, C | [A, B, C] | live IDs 0, 1, 2
+eject(1), B | [A, null, C] | live IDs 0, 2
+forEach | visits A, then C | live IDs 0, 2
+eject(2), C | [A] | live ID 0
+use D | [A, D] | live IDs 0, 3
+eject(2) again | [A, D], no change | live IDs 0, 3
+forEach | visits A, then D | live IDs 0, 3
+</lanes>
+</header>
+
+<section>
+<h2>Ejecting leaves a hole, and only trailing holes are removed</h2>
+<p><code>eject(1)</code> writes <code>null</code> into B's slot. C is still last, so the hole stays. <code>eject(2)</code> nulls C's slot, which lets trimming pop both trailing nulls (lines 19–21 and 124–137). <code>forEach</code> skips <code>null</code> and passes each handler object to your callback (lines 172–175).</p>
+<p>The old C ID does nothing because the first <code>eject(2)</code> deleted its map entry (line 125). IDs come from a counter that only increases (line 97).</p>
+</section>
+
+<section>
+<h2>Old IDs are ignored after clear or replacement</h2>
+<div class="table wide"><table>
+<thead><tr><th>Situation</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td><code>clear()</code></td><td>Installs a new empty array and empties the ID map. The counter is not reset, so the next <code>use</code> after A–D returns 4. It does nothing if <code>handlers</code> is null or undefined (lines 147–151).</td></tr>
+<tr><td>Unknown or already ejected ID</td><td>No-op, with no error or return value (lines 122–139).</td></tr>
+<tr><td>Your code replaces <code>handlers</code></td><td>The next <code>use</code>, <code>eject</code> or <code>forEach</code> drops all old IDs (lines 38–40). If it was nullish, <code>use</code> creates a new array (lines 91–93).</td></tr>
+<tr><td>Your code moves entries inside the same array</td><td><strong>Caution (inferred):</strong> a moved handler stays registered, but its old ID no longer removes it. The position check fails (lines 46–48 and 128–130).</td></tr>
+<tr><td>String ID</td><td><code>"2"</code> is treated as 2. <code>"02"</code>, <code>""</code> and <code>null</code> are not converted to a number (lines 26–32).</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>Deleting during forEach delays trimming</h2>
+<p>While any <code>forEach</code> is running, including a nested one, <code>eject</code> nulls the slot but does not shorten the array. The outermost call trims on exit, even if your callback throws (lines 134–137 and 169–182).</p>
+<p>Example: start with [A, B, C]. While visiting A, eject C and register D.</p>
+<ul>
+<li>The array becomes [A, B, null, D]. D does not take C's slot, and the hole remains because D follows it.</li>
+<li><strong>Inferred:</strong> this pass visits A and B. It skips C. It does not visit D.</li>
+</ul>
+<p>The inference relies on <code>utils.forEach</code> reading each slot as it reaches it and using the starting length. The comment on line 134 mentions a length snapshot, but the helper's code is outside this file.</p>
+<p><strong>Unknown:</strong> whether <code>clear()</code> during a pass stops visits to the old handlers. <code>clear</code> swaps in a new array, while the helper was given the old one (lines 149 and 172).</p>
+</section>
+
+<section>
+<h2>use defaults to synchronous false and runWhen null</h2>
+<div class="table wide"><table>
+<thead><tr><th>Field</th><th>Stored value</th></tr></thead>
+<tbody>
+<tr><td><code>fulfilled</code>, <code>rejected</code></td><td>Exactly what you pass. An omitted one is <code>undefined</code>. This file does not validate them.</td></tr>
+<tr><td><code>synchronous</code></td><td><code>false</code> if there are no options or the property check fails. Otherwise the supplied value, even <code>undefined</code>.</td></tr>
+<tr><td><code>runWhen</code></td><td><code>null</code> under the same condition. Otherwise the supplied value.</td></tr>
+</tbody></table></div>
+<p>The source comment says class or template properties count, while values inherited only from <code>Object.prototype</code> are ignored (lines 78–87). The check itself lives in <code>utils</code>, which was not examined.</p>
+</section>
+
+<section>
+<h2>Traversal order is not necessarily HTTP request order</h2>
+<p>This class stores handlers and walks them. <strong>Inferred:</strong> the walk goes from the lowest array position to the highest, so A comes before D. The ordering itself is done by <code>utils.forEach</code>.</p>
+<p><strong>Unknown from this file:</strong> the order in which request or response interceptors run, how a caller builds the promise chain, and what <code>synchronous</code> or <code>runWhen</code> do. Check the code that calls <code>forEach</code> before relying on any of these.</p>
+<details class="fold"><summary>Source map: where to verify each behavior</summary><div>
+<p><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js">lib/core/InterceptorManager.js at c044b62</a>. Line numbers come from a local copy that was not compared with the remote commit.</p>
+<ul>
+<li>Lines 10–22: counting and trimming.</li>
+<li>Lines 26–32: ID normalization.</li>
+<li>Lines 34–54: stale map entry cleanup.</li>
+<li>Lines 56–66: initial state.</li>
+<li>Lines 77–107: <code>use</code> and defaults.</li>
+<li>Lines 116–140: <code>eject</code>.</li>
+<li>Lines 147–152: <code>clear</code>.</li>
+<li>Lines 164–184: <code>forEach</code>.</li>
+</ul>
+</div></details>
+</section>

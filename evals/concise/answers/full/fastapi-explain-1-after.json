@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "cb62e7f829ce61664427b72e5d471291fcb1c0ab02522714043b1327e7714adf",
+  "answers": [
+    [
+      "A",
+      "Strings return unchanged."
+    ],
+    [
+      "C",
+      "jsonable_encoder drops _sa keys and None values"
+    ],
+    [
+      "B",
+      "The prefix check is off."
+    ],
+    [
+      "B",
+      "memo drop ( None )"
+    ],
+    [
+      "A",
+      "The tuple becomes a list, item by item."
+    ],
+    [
+      "B",
+      "Include narrows to two keys, then exclude removes tags"
+    ],
+    [
+      "C",
+      "An entry for the exact type wins."
+    ],
+    [
+      "B",
+      "Otherwise, the first isinstance match in insertion order wins."
+    ],
+    [
+      "B",
+      "If it raises an Exception , try vars(obj)"
+    ],
+    [
+      "B",
+      "Raises ValueError holding both errors, chained from the vars error."
+    ]
+  ],
+  "usd": 0.00220653,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

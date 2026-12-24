@@ -1,0 +1,35 @@
+{
+  "name": "spring-explain-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 18,
+    "outputTokens": 7091,
+    "cacheReadInputTokens": 166889,
+    "cacheCreationInputTokens": 25583,
+    "webSearchRequests": 0,
+    "costUSD": 0.1899669,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 2495,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 25583,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.1899669,
+  "duration_ms": 51161,
+  "output_sha256": "f07ba788db14d803c3a69cc6f45a4c53d44706de578d6b00cbbdb39a582b58d0",
+  "denials": 2,
+  "reads": [
+    "explain.md",
+    "page.py",
+    "diagrams.md",
+    "SimpleApplicationEventMulticaster.java"
+  ],
+  "revision": "c8b8e87636f89b7dc8fd3140f0cde3b09226e6b1",
+  "prompt_sha256": "aeb73c45d1c2a0898884d0adacc2b1eff6a2606534fe1a6ec69925172b34d517"
+}

@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "41c8309da0e76af01977e15a023b8b14948643399504b059dae9cf4a5df5a266",
+  "answers": [
+    [
+      "A",
+      "Attempt 0 exponent 0 100 × 1 returns 100"
+    ],
+    [
+      "C",
+      "Attempt 2 exponent 2 100 × 4 returns 400"
+    ],
+    [
+      "B",
+      "Attempt 3 exponent 3 100 × 8 returns 800"
+    ],
+    [
+      "B",
+      "Attempt 5 capped at 3 100 × 8 returns 800"
+    ],
+    [
+      "B",
+      "expMax = log(800 / 100) / log(2) = 3"
+    ],
+    [
+      "C",
+      "Constructor throws IllegalArgumentException : jitter must be between 0 and 1, but got 1.2"
+    ],
+    [
+      "C",
+      "stored initial = min(800, 900) = 800"
+    ],
+    [
+      "B",
+      "The early return (lines 60–62) skips the exponent, the random factor and the final cap."
+    ],
+    [
+      "C",
+      "factor from 0.75 up to 1.25"
+    ],
+    [
+      "B",
+      "Anything above 800 becomes 800."
+    ]
+  ],
+  "usd": 0.0019049,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}
