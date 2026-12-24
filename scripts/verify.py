@@ -13,7 +13,7 @@ os.chdir(ROOT)
 assert len(list(Path("types").glob("*.md"))) == 9
 assert len(json.loads(Path("evals/evals.json").read_text())["evals"]) == 9
 assert len(json.loads(Path("evals/triggers.json").read_text())) == 18
-for doc in [*Path(".").glob("*.md"), *Path("types").glob("*.md"), *Path("evals").glob("*.md"), *Path("examples").glob("*.md")]:
+for doc in [*Path(".").glob("*.md"), *Path("types").glob("*.md"), *Path("evals").glob("*.md"), *Path("examples").rglob("*.md")]:
     for link in re.findall(r'\]\(([^)]+)\)', doc.read_text()):
         if "://" not in link:
             assert (doc.parent / link.split("#")[0]).exists(), link
@@ -60,3 +60,22 @@ with tempfile.TemporaryDirectory() as tmp:
             assert invoked == (r["reader_doc_available"] and task != "slack-auto")
     for example in (Path("examples/without.html"), Path("examples/report.html")):
         subprocess.run(["node", "scripts/check.mjs", str(example), "--out", str(home / "report")], check=True)
+
+    # Retain the exact model outputs, even if future renderers change their layout.
+    guide = Path("examples/p-limit")
+    experiment = json.loads((guide / "runs.json").read_text())
+    samples = experiment["runs"]
+    assert len(samples) == 4 and len({item["model"] for item in samples}) == 1
+    for task in ("explain", "deep"):
+        pair = [item for item in samples if item["prompt"] == task + ".txt"]
+        assert len(pair) == 2 and {r["reader_doc_available"] for r in pair} == {True, False}
+        for item in pair:
+            for field in ("prompt", "output"):
+                payload = (guide / item[field]).read_bytes()
+                assert hashlib.sha256(payload).hexdigest() == item[field + "_sha256"]
+            assert (guide / item["output"]).with_suffix(".png").is_file()
+            calls = item["tool_calls"]
+            assert ["Read", "index.js"] in calls and ["Read", "test.js"] in calls
+            assert (["Skill", "reader-doc"] in calls) == item["reader_doc_available"]
+            if item["reader_doc_available"]:
+                assert ["Read", task + ".md"] in calls

@@ -4,6 +4,8 @@ A skill for **Claude Code and Codex** that turns engineering notes into visual e
 
 [Why use it?](#why-use-reader-doc) · [Compare outputs](examples/README.md) · [Install](#install) · [Try the example](#try-the-example) · [Document types](#document-types) · [Checks](https://github.com/raw-anvil/reader-doc/actions/workflows/check.yml)
 
+**See it on real code.** [Compare four p-limit walkthroughs](examples/p-limit/README.md) covering a rejected task, a waiting queue and the difference between a newcomer’s explanation and a maintainer’s deep dive.
+
 ## Why use reader-doc?
 
 **How long did login take to recover after the fix?** One report gives you two timestamps, 09:58 and 10:05. The other says **7 minutes**. Now imagine every engineer, support lead and incident reviewer asking that same question.

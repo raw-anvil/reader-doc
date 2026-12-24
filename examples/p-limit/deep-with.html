@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>p-limit internals: scheduling, clearQueue and limit changes</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb;--sans:system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 var(--sans);overflow-wrap:anywhere}
+a{color:var(--a);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px;border-radius:4px}
+h1,h2,h3,h4,p,figure,ul,ol,dl,dd,pre{margin:0}
+h1{font-size:clamp(28px,3.6vw,38px);line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.3;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:20px;line-height:1.4;text-wrap:balance}
+code{font:.87em var(--mono);background:var(--panel);border-radius:4px;padding:1px 5px}
+pre{font:13px/1.65 var(--mono);background:var(--panel);border-radius:8px;padding:14px 16px;overflow-x:auto;overflow-wrap:normal}
+pre code{font:inherit;background:none;padding:0}
+.layout{display:grid;grid-template-columns:268px minmax(0,1fr);align-items:start}
+.side{position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:28px 14px 40px 20px;border-right:1px solid var(--line)}
+.side summary{display:none}
+.list,.list ol{list-style:none;padding:0}
+.list{display:grid;gap:12px}
+.list a{display:block;padding:4px 8px;border-radius:6px;color:var(--fg2);font-size:13.5px;line-height:1.45;text-decoration:none}
+.list>li>a{color:var(--fg);font-weight:700;font-size:14.5px}
+.list ol{margin-left:12px}
+.list a:hover{background:var(--panel)}
+.list a[aria-current]{background:var(--a-soft);color:var(--a);font-weight:700}
+main{padding:0 clamp(20px,4vw,56px) 96px}
+.hero,.chapter{max-width:1040px}
+.hero{padding-top:44px;display:grid;gap:22px}
+.chapter{margin-top:64px;padding-top:36px;border-top:3px solid var(--fg);display:grid;gap:44px}
+.sec{display:grid;gap:16px}
+.sec>*,.chapter>*,.hero>*{max-width:44em}
+:is(.sec,.chapter,.hero)>:is(.wide,.sec,figure){max-width:none}
+.lead{font-size:18px;color:var(--fg2)}
+.meta,.ref,figcaption{font-size:14px;color:var(--fg2);line-height:1.6}
+.ref{font-family:var(--mono);font-size:12.5px;color:var(--mute)}
+:is(.sec,.chapter) :is(ul,ol):not([class]){padding-left:1.25em;display:grid;gap:6px}
+.gist{list-style:none;padding:0;display:grid;gap:14px}
+.gist li{border-top:1px solid var(--line);padding-top:12px;color:var(--fg2);font-size:15px}
+.gist b{display:block;color:var(--fg);font-size:16.5px}
+.code{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.code>p{padding:9px 16px;font:12.5px/1.5 var(--mono);color:var(--mute);border-bottom:1px solid var(--line)}
+.code>pre{border-radius:0}
+.code i{font-style:normal;font-family:var(--sans);font-weight:800;color:var(--b)}
+.lines{list-style:none;padding:12px 16px;display:grid;gap:7px;border-top:1px solid var(--line);font-size:15px;color:var(--fg2)}
+.lines li{display:grid;grid-template-columns:22px minmax(0,1fr)}
+.lines li>b{color:var(--b)}
+.facets{display:grid;border-top:1px solid var(--line)}
+.facets>div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.facets dt{font-weight:700;font-size:14.5px}
+.facets dd{font-size:15px;color:var(--fg2)}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:15px;line-height:1.55}
+th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;color:var(--mute);border-bottom:2px solid var(--fg)}
+td{color:var(--fg2)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.pair>div{display:grid;gap:10px;align-content:start;border-top:3px solid var(--a);padding-top:12px}
+.pair>.other{border-color:var(--b)}
+.pair p,.pair li{font-size:15px;color:var(--fg2)}
+figure{display:grid;gap:10px}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;height:auto;min-width:720px}
+.swipe{display:none}
+svg text{font:14px var(--sans);fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.b{fill:var(--b-soft);stroke:var(--b)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .box.off2{stroke:var(--mute);stroke-dasharray:5 4}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg .ln.w{stroke:var(--warn);stroke-width:2.6}
+svg .dash{stroke-dasharray:4 4}
+svg .head{fill:var(--fg2)}
+@media(max-width:960px){
+ html{scroll-padding-top:68px}
+ .layout{display:block}
+ .side{z-index:5;max-height:none;overflow:visible;padding:0;border-right:0;border-bottom:1px solid var(--line);background:var(--bg)}
+ .side summary{display:flex;gap:10px;padding:13px 20px;font-size:14.5px;font-weight:700;cursor:pointer}
+ .side .now{font-weight:400;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .list{max-height:70vh;overflow-y:auto;padding:4px 12px 20px}
+ .hero{padding-top:28px}
+}
+@media(max-width:760px){
+ .pair,.facets>div{grid-template-columns:minmax(0,1fr)}
+ .swipe{display:block;font-size:13px;color:var(--mute)}
+ table{min-width:560px}
+}
+@media print{.side,.swipe{display:none}.layout{display:block}}
+</style>
+</head>
+<body class="toc">
+<div class="layout">
+<aside class="side"><details open><summary>Contents <span class="now"></span></summary><nav aria-label="Contents"><ol class="list"></ol></nav></details></aside>
+<main>
+
+<header class="hero">
+  <h1>When A rejects, C takes its slot and starts before A’s caller sees the error</h1>
+  <p class="lead">This case is <code>pLimit(2)</code> with A, B and C submitted in that order. A’s caller receives A’s original rejection reason. B keeps running, and C’s result is independent of A’s.</p>
+
+  <figure>
+    <div class="fig" tabindex="0"><svg viewBox="-1 -1 842 250" role="img" aria-label="After A rejects, the limiter starts C while B is still running, and only then does A's caller receive A's error.">
+      <text class="t m" x="140" y="16">① submit</text><text class="t m" x="410" y="16">② A rejects</text><text class="t m" x="515" y="16">③ fnC called</text><text class="t m" x="670" y="16">④ caller sees errA</text>
+      <path class="ln dash" d="M430 26V236M500 26V236M600 26V236"/>
+      <text class="t" x="0" y="59">A</text><rect class="box a" x="110" y="36" width="320" height="36" rx="6"/><text class="m" x="270" y="59">fnA running</text><path class="ln w" d="M422 46L438 62M438 46L422 62"/>
+      <text class="t" x="0" y="109">B</text><rect class="box a" x="110" y="86" width="725" height="36" rx="6"/><text class="m" x="270" y="109">fnB running the whole time</text>
+      <text class="t" x="0" y="159">C</text><rect class="box off2" x="110" y="136" width="320" height="36" rx="6"/><text class="m" x="270" y="159">queued, pendingCount 1</text><rect class="box b" x="500" y="136" width="335" height="36" rx="6"/><text class="m" x="715" y="159">fnC runs in A’s slot</text>
+      <text class="t" x="0" y="219">A’s caller</text><rect class="box off2" x="110" y="196" width="320" height="36" rx="6"/><text class="m" x="270" y="219">promise pending</text><rect class="box w" x="600" y="196" width="235" height="36" rx="6"/><text class="m" x="718" y="219">catch receives errA</text>
+    </svg></div>
+    <figcaption>Order of events, not to scale. The ③ before ④ ordering is derived from the source and ECMAScript job ordering. It was not executed, and the test suite does not assert it.</figcaption>
+  </figure>
+
+  <ul class="gist">
+    <li><b>A slot is reserved before the function is called.</b><code>activeCount</code> goes up when an item leaves the queue. The function runs one microtask later.</li>
+    <li><b><code>clearQueue()</code> only reaches items still in the queue.</b>By default their promises never settle. With <code>rejectOnClear</code> they reject with an <code>AbortError</code>.</li>
+    <li><b>A new limit never stops running work.</b>A higher limit starts queued work in a microtask. A lower limit waits for running work to drain.</li>
+  </ul>
+  <p class="meta">Based on sindresorhus/p-limit@a8a6fbe (version 7.3.3, document dated 2026-12-24), sources <code>index.js</code>, <code>test.js</code>, <code>index.d.ts</code>, <code>package.json</code>, <code>readme.md</code>. Nothing was executed.</p>
+</header>
+
+<section class="chapter" id="state">
+  <header><h2>What does one limiter keep track of?</h2></header>
+  <section class="sec" id="state-four">
+    <h3>Four values in a closure, shared by every method</h3>
+    <div class="table wide" tabindex="0"><table>
+      <thead><tr><th>Name</th><th>Meaning</th><th>Written by</th><th>Read by</th></tr></thead>
+      <tbody>
+        <tr><th><code>queue</code></th><td>FIFO of <code>{run, reject}</code> items not yet given a slot</td><td><code>enqueue</code>, <code>resumeNext</code>, <code>clearQueue</code></td><td><code>resumeNext</code>, <code>pendingCount</code>, setter</td></tr>
+        <tr><th><code>activeCount</code></th><td>Slots in use, starting at 0</td><td><code>resumeNext</code> (+1), <code>next</code> (−1)</td><td><code>resumeNext</code>, <code>enqueue</code>, setter, getter</td></tr>
+        <tr><th><code>concurrency</code></th><td>Current limit</td><td>constructor, setter</td><td><code>resumeNext</code>, <code>enqueue</code>, setter, getter</td></tr>
+        <tr><th><code>rejectOnClear</code></th><td>Clear mode, fixed at construction</td><td>constructor only</td><td><code>clearQueue</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>Each <code>pLimit()</code> call gets its own set, so two limiters never share slots. The queue comes from the <code>yocto-queue</code> dependency (<code>^1.2.1</code>). Its code is not among the files read. FIFO order is assumed from its use as a queue, and one test observes two tasks running in submission order.</p>
+    <p class="ref"><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L3-L17">index.js:3-17</a> · <a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L94-L116">test.js:94-116</a></p>
+  </section>
+  <section class="sec" id="state-options">
+    <h3>Construction rejects bad limits immediately</h3>
+    <div class="code wide"><p><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L144-L148">index.js:144-148</a></p>
+<pre tabindex="0"><code>function validateConcurrency(concurrency) {
+  if (!((Number.isInteger(concurrency) || concurrency === Number.POSITIVE_INFINITY) &amp;&amp; concurrency &gt; 0)) {
+    throw new TypeError('Expected `concurrency` to be a number from 1 and up');
+  }
+}</code></pre></div>
+    <div class="table wide" tabindex="0"><table>
+      <thead><tr><th>Input</th><th>Outcome</th></tr></thead>
+      <tbody>
+        <tr><th><code>1</code>, <code>2</code>, <code>Infinity</code></th><td>Accepted</td></tr>
+        <tr><th><code>0</code>, <code>-1</code>, <code>1.2</code>, <code>NaN</code>, <code>'2'</code>, <code>undefined</code>, <code>true</code>, <code>{}</code></th><td><code>TypeError</code> about <code>concurrency</code></td></tr>
+        <tr><th><code>{concurrency: 2, rejectOnClear: 1}</code> or <code>null</code> for the flag</th><td><code>TypeError</code> about <code>rejectOnClear</code></td></tr>
+        <tr><th><code>{concurrency: 2, rejectOnClear: undefined}</code></th><td>Flag defaults to <code>false</code></td></tr>
+        <tr><th><code>null</code> as the whole argument</th><td>Passes the <code>typeof 'object'</code> check, then destructuring throws the engine’s own <code>TypeError</code></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</section>
+
+<section class="chapter" id="schedule">
+  <header><h2>How does a call become a running function?</h2></header>
+  <section class="sec" id="schedule-map">
+    <h3>Submit, queue, reserve a slot, run, release</h3>
+    <figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 112" role="img" aria-label="A call is queued, resumeNext reserves a slot and releases it to run, and run calls next when the function settles.">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+      <rect class="box b" x="0" y="0" width="190" height="56" rx="8"/><text class="t m" x="95" y="23">limit(fn, ...args)</text><text class="s m" x="95" y="43">returns caller promise</text>
+      <path class="ln" d="M190 28H323" marker-end="url(#ah)"/><text class="s m" x="257" y="19">enqueues</text>
+      <rect class="box" x="325" y="0" width="190" height="56" rx="8"/><text class="t m" x="420" y="23">queue</text><text class="s m" x="420" y="43">{run, reject}</text>
+      <path class="ln" d="M515 28H648" marker-end="url(#ah)"/><text class="s m" x="582" y="19">resumeNext</text>
+      <rect class="box a" x="650" y="0" width="190" height="56" rx="8"/><text class="t m" x="745" y="23">run()</text><text class="s m" x="745" y="43">calls fn, awaits it</text>
+      <path class="ln" d="M745 56V88H420V58" marker-end="url(#ah)"/><text class="s m" x="582" y="105">next() after settle frees the slot</text>
+    </svg></div></figure>
+  </section>
+
+  <section class="sec" id="schedule-enqueue">
+    <h3>Every submission goes through the queue, even with a free slot</h3>
+    <div class="code wide"><p><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L50-L68">index.js:50-68</a></p>
+<pre tabindex="0"><code>const enqueue = (function_, resolve, reject, arguments_) =&gt; {
+  const queueItem = {reject};                                  <i>①</i>
+
+  new Promise(internalResolve =&gt; {
+    queueItem.run = internalResolve;                           <i>②</i>
+    queue.enqueue(queueItem);
+  }).then(run.bind(undefined, function_, resolve, arguments_)); <i>③</i>
+
+  if (activeCount &lt; concurrency) {                             <i>④</i>
+    resumeNext();
+  }
+};
+
+const generator = (function_, ...arguments_) =&gt; new Promise((resolve, reject) =&gt; {
+  enqueue(function_, resolve, reject, arguments_);             <i>⑤</i>
+});</code></pre>
+      <ol class="lines">
+        <li><b>①</b><span>The caller’s <code>reject</code> is kept only so <code>clearQueue</code> can reject a queued item.</span></li>
+        <li><b>②</b><span>“Running” an item means resolving a private internal promise. The queue never holds the user function directly.</span></li>
+        <li><b>③</b><span><code>.then</code> is attached while the submitter is still on the stack. <code>run</code> therefore inherits the submitter’s async context.</span></li>
+        <li><b>④</b><span>At most one item starts per submission, and it is the head of the queue. <code>resumeNext</code> repeats this check.</span></li>
+        <li><b>⑤</b><span>A promise executor runs synchronously, so all of the above finishes before <code>limit()</code> returns.</span></li>
+      </ol></div>
+    <dl class="facets wide">
+      <div><dt>Why</dt><dd>The source comment says the internal resolver is queued “to preserve the asynchronous execution context”. The <code>AsyncLocalStorage</code> test checks 100 submissions at concurrency 2.</dd></div>
+      <div><dt>Break risk</dt><dd>Calling <code>run</code> directly from <code>next()</code> would give queued tasks the finishing task’s context (inference from how async context propagates).</dd></div>
+    </dl>
+    <p class="ref"><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L45-L58">test.js:45-58</a></p>
+  </section>
+
+  <section class="sec" id="schedule-reserve">
+    <h3>The slot is taken synchronously and the function starts asynchronously</h3>
+    <div class="code wide"><p><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L19-L30">index.js:19-30</a></p>
+<pre tabindex="0"><code>const resumeNext = () =&gt; {
+  if (activeCount &lt; concurrency &amp;&amp; queue.size &gt; 0) {
+    activeCount++;             <i>①</i>
+    queue.dequeue().run();     <i>②</i>
+  }
+};
+
+const next = () =&gt; {
+  activeCount--;
+  resumeNext();                <i>③</i>
+};</code></pre>
+      <ol class="lines">
+        <li><b>①</b><span>The count rises before the user function exists on the stack. This stops a burst of submissions from over-admitting.</span></li>
+        <li><b>②</b><span>This only resolves the internal promise. <code>run</code> executes in a later microtask.</span></li>
+        <li><b>③</b><span>Release and refill happen in one synchronous step. Outside code cannot observe the gap.</span></li>
+      </ol></div>
+    <p>So right after <code>limit(a); limit(b)</code> on a limiter of 3, <code>activeCount</code> is 2 while neither function has been called. The test “runs all tasks asynchronously” relies on this: it changes a variable after submitting, and the second task sees the new value.</p>
+    <p class="ref"><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L138-L153">test.js:138-153</a> · <a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L155-L182">test.js:155-182</a></p>
+  </section>
+
+  <section class="sec" id="schedule-run">
+    <h3>The caller promise adopts the task promise, and the limiter watches it separately</h3>
+    <div class="code wide"><p><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L32-L48">index.js:32-48</a> (comments omitted)</p>
+<pre tabindex="0"><code>const run = async (function_, resolve, arguments_) =&gt; {
+  const result = (async () =&gt; function_(...arguments_))();  <i>①</i>
+  resolve(result);                                          <i>②</i>
+  try {
+    await result;                                           <i>③</i>
+  } catch {}
+  next();                                                   <i>④</i>
+};</code></pre>
+      <ol class="lines">
+        <li><b>①</b><span>The async wrapper turns a synchronous throw, or a plain return value, into a promise.</span></li>
+        <li><b>②</b><span>The caller promise now follows <code>result</code>, including its rejection reason. It does not wait for <code>next()</code>.</span></li>
+        <li><b>③</b><span>The empty <code>catch</code> keeps <code>run</code> from failing, so ④ always runs after settlement.</span></li>
+        <li><b>④</b><span>The only place a slot is released.</span></li>
+      </ol></div>
+    <dl class="facets wide">
+      <div><dt>Failure</dt><dd>The <code>catch</code> does not handle the caller’s promise. If nobody attaches a handler to it, the runtime reports an unhandled rejection.</dd></div>
+      <div><dt>Hang</dt><dd>A task that never settles holds its slot for the life of the limiter. There is no timeout and no cancellation.</dd></div>
+      <div><dt>Deadlock</dt><dd>With limit 2, two tasks that each <code>await limit(child)</code> fill both slots and wait for children that cannot start. The readme warns to use a separate limiter.</dd></div>
+    </dl>
+    <p class="ref"><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L67-L85">test.js:67-85</a> · <a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/readme.md?plain=1#L76">readme.md:76</a></p>
+  </section>
+</section>
+
+<section class="chapter" id="trace">
+  <header><h2>What exactly happens to A, B and C?</h2></header>
+  <section class="sec" id="trace-state">
+    <h3>C waits, then inherits A’s slot</h3>
+    <div class="table wide" tabindex="0"><table>
+      <thead><tr><th>Step</th><th><code>activeCount</code></th><th><code>pendingCount</code></th><th>What has happened</th></tr></thead>
+      <tbody>
+        <tr><th><code>limit(fnA)</code></th><td>1</td><td>0</td><td>A queued and immediately dequeued. fnA not called yet.</td></tr>
+        <tr><th><code>limit(fnB)</code></th><td>2</td><td>0</td><td>Same for B.</td></tr>
+        <tr><th><code>limit(fnC)</code></th><td>2</td><td>1</td><td><code>2 &lt; 2</code> is false, so C stays queued.</td></tr>
+        <tr><th>Microtasks run</th><td>2</td><td>1</td><td>fnA is called, then fnB.</td></tr>
+        <tr><th>A rejects: <code>next()</code></th><td>2 → 1 → 2</td><td>0</td><td>A’s slot is freed and given to C.</td></tr>
+        <tr><th>Next jobs</th><td>2</td><td>0</td><td>A’s caller promise rejects, fnC is called, then A’s caller handler runs.</td></tr>
+        <tr><th>C settles</th><td>1</td><td>0</td><td>If B is still running. C’s caller gets C’s own value or error.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="sec" id="trace-order">
+    <h3>C is called first because the limiter subscribed to A first</h3>
+    <p><code>run</code> reaches <code>await result</code> in the same synchronous pass as <code>resolve(result)</code>. Resolving with a promise only schedules the subscription for later. So the limiter’s continuation is first in line on <code>result</code>. When A rejects, the jobs run in this order:</p>
+    <ol>
+      <li>The limiter’s continuation calls <code>next()</code>. It dequeues C and queues <code>run(C)</code>.</li>
+      <li>The adoption reaction rejects A’s caller promise. This queues the caller’s handler.</li>
+      <li><code>run(C)</code> calls fnC, including all of its synchronous code.</li>
+      <li>The caller’s <code>catch</code>, or the code after <code>await</code>, receives the reason A rejected with.</li>
+    </ol>
+    <dl class="facets wide">
+      <div><dt>Sync throw</dt><dd>If fnA throws immediately, the job sequence differs because <code>result</code> is already rejected. Tracing it still puts fnC before the caller’s handler. fnB is called before either.</dd></div>
+      <div><dt>Consequence</dt><dd>Calling <code>limit.clearQueue()</code> inside A’s <code>catch</code> is too late to stop C. It would drop items queued behind C.</dd></div>
+      <div><dt>Scope</dt><dd>This relies on native promises and native <code>await</code>. Treat the order as current behaviour, not a documented API promise.</dd></div>
+    </dl>
+  </section>
+
+  <section class="sec" id="trace-repro">
+    <h3>A short script would confirm the order</h3>
+    <p>This script was written for this document and has not been run.</p>
+    <div class="code wide"><p>Example · run as an ES module next to index.js</p>
+<pre tabindex="0"><code>import {setTimeout as delay} from 'node:timers/promises';
+import pLimit from './index.js';
+
+const limit = pLimit(2);
+const errA = new Error('A');
+let rejectA;
+
+const a = limit(() =&gt; new Promise((_, reject) =&gt; { rejectA = reject; }));
+const b = limit(() =&gt; delay(100, 'b'));
+const c = limit(() =&gt; { console.log('fnC called'); return 'c'; });
+a.catch(error =&gt; console.log('caught A', error === errA, limit.activeCount, limit.pendingCount));
+
+await delay(0);
+rejectA(errA);
+console.log(await b, await c);
+
+// Predicted output:
+// fnC called
+// caught A true 2 0
+// b c</code></pre></div>
+  </section>
+
+  <section class="sec" id="trace-variants">
+    <h3>Changing one thing before A rejects changes C’s fate</h3>
+    <div class="table wide" tabindex="0"><table>
+      <thead><tr><th>Before A rejects</th><th>C</th><th>Caller of A</th></tr></thead>
+      <tbody>
+        <tr><th>Nothing changes</th><td>Starts in A’s slot</td><td>Gets errA after fnC is called</td></tr>
+        <tr><th><code>clearQueue()</code>, default</th><td>Never runs, promise never settles</td><td>Gets errA</td></tr>
+        <tr><th><code>clearQueue()</code>, <code>rejectOnClear</code></th><td>Never runs, rejects with <code>AbortError</code></td><td>Gets errA</td></tr>
+        <tr><th>Limit lowered to 1</th><td>Waits for B to settle as well</td><td>Gets errA</td></tr>
+        <tr><th>Limit raised to 3</th><td>Starts right away, before A rejects</td><td>Gets errA</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>Promise.all([a, b, c])</code> rejects with errA without waiting for B or C. It does not stop them. A caller that needs every outcome can use <code>Promise.allSettled</code>.</p>
+    <p class="ref">Related test, limit 1: <a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L118-L136">test.js:118-136</a></p>
+  </section>
+</section>
+
+<section class="chapter" id="clear">
+  <header><h2>What does clearQueue do in each mode?</h2></header>
+  <section class="sec" id="clear-modes">
+    <h3>Both modes empty the queue, and only one settles the dropped promises</h3>
+    <div class="code wide"><p><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L78-L89">index.js:78-89</a></p>
+<pre tabindex="0"><code>value() {
+  if (!rejectOnClear) {
+    queue.clear();                             <i>①</i>
+    return;
+  }
+  const abortError = AbortSignal.abort().reason; <i>②</i>
+  while (queue.size &gt; 0) {
+    queue.dequeue().reject(abortError);          <i>③</i>
+  }
+},</code></pre>
+      <ol class="lines">
+        <li><b>①</b><span>Items are forgotten. Nothing ever calls their <code>run</code> or <code>reject</code>.</span></li>
+        <li><b>②</b><span>One error object named <code>AbortError</code> is made per call.</span></li>
+        <li><b>③</b><span>Every dropped promise rejects with that same object. Handlers run later, after the queue is already empty.</span></li>
+      </ol></div>
+    <div class="pair wide">
+      <div><h3>Default: <code>false</code></h3><p>An <code>await</code> on a dropped promise never resumes. <code>Promise.all</code> over it never fulfils. It can still reject if another member rejects.</p><p>Suits fire-and-forget work and teardown.</p></div>
+      <div class="other"><h3><code>rejectOnClear: true</code></h3><p>Waiting callers get <code>AbortError</code> and can clean up.</p><p>A dropped promise with no handler becomes an unhandled rejection. Fire-and-forget callers need a <code>.catch</code>.</p></div>
+    </div>
+  </section>
+  <section class="sec" id="clear-boundary">
+    <h3>A dequeued task survives clearing, even if its function has not been called</h3>
+    <p>Submit A, B and C at limit 2 and call <code>clearQueue()</code> on the next line. Only C is dropped. A and B already hold slots, so their functions still run.</p>
+    <p>The docs say <code>pendingCount</code> counts promises whose function “was not called yet”. The code counts only queued items. For one microtask, A and B are uncalled but counted as active.</p>
+    <dl class="facets wide">
+      <div><dt>Counts</dt><dd><code>activeCount</code> is untouched by clearing. Queued items never incremented it, so no slot leaks.</dd></div>
+      <div><dt>Reuse</dt><dd>The limiter stays usable. Later submissions queue and run normally.</dd></div>
+      <div><dt>Nested work</dt><dd>In the deadlock case, rejecting mode fails the queued children, which can let parents finish. Default mode leaves the parents holding their slots forever.</dd></div>
+      <div><dt>Tests</dt><dd>The default test checks only <code>pendingCount</code>, not that promises stay unsettled. Both rejecting tests are skipped on Node 20 because of an AVA <code>DOMException</code> issue noted in the file. <code>package.json</code> still allows Node 20.</dd></div>
+    </dl>
+    <p class="ref"><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L184-L227">test.js:184-227</a> · <a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.d.ts#L7-L27">index.d.ts:7-27</a></p>
+  </section>
+</section>
+
+<section class="chapter" id="limit">
+  <header><h2>What happens when the concurrency limit changes?</h2></header>
+  <section class="sec" id="limit-setter">
+    <h3>The value changes now, and extra work is admitted in a microtask</h3>
+    <div class="code wide"><p><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L94-L104">index.js:94-104</a></p>
+<pre tabindex="0"><code>set(newConcurrency) {
+  validateConcurrency(newConcurrency);       <i>①</i>
+  concurrency = newConcurrency;              <i>②</i>
+
+  queueMicrotask(() =&gt; {
+    while (activeCount &lt; concurrency &amp;&amp; queue.size &gt; 0) { <i>③</i>
+      resumeNext();
+    }
+  });
+},</code></pre>
+      <ol class="lines">
+        <li><b>①</b><span>An invalid value throws and the old limit stays.</span></li>
+        <li><b>②</b><span>The getter and every later check see the new value immediately.</span></li>
+        <li><b>③</b><span>The loop reads the live value. It starts nothing when there is no spare room.</span></li>
+      </ol></div>
+  </section>
+  <section class="sec" id="limit-raise">
+    <h3>Raising the limit fills the new slots from the head of the queue</h3>
+    <p>With 10 tasks and a limit raised from 2 to 4, two more start at once. The test records running counts <code>1, 2, 3, 4, 4, 4, 4, 4, 4, 4</code>. Right after the assignment, before the microtask, <code>activeCount</code> and <code>pendingCount</code> are unchanged.</p>
+    <p class="ref"><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L462-L479">test.js:462-479</a></p>
+  </section>
+  <section class="sec" id="limit-lower">
+    <h3>Lowering the limit lets running tasks finish and delays refills</h3>
+    <p>Lower 4 to 2 while four tasks run. Nothing is cancelled. Each completion decrements first and then tests the new limit.</p>
+    <div class="table wide" tabindex="0"><table>
+      <thead><tr><th>Completion</th><th><code>activeCount</code> after decrement</th><th>Test</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><th>First</th><td>3</td><td><code>3 &lt; 2</code></td><td>No refill</td></tr>
+        <tr><th>Second</th><td>2</td><td><code>2 &lt; 2</code></td><td>No refill</td></tr>
+        <tr><th>Third</th><td>1</td><td><code>1 &lt; 2</code></td><td>One queued task starts</td></tr>
+      </tbody>
+    </table></div>
+    <p>The test records <code>1, 2, 3, 4, 2, 2, 2, 2, 2, 2</code>. During the drain, <code>activeCount</code> is legitimately above <code>concurrency</code>.</p>
+    <p class="ref"><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L443-L460">test.js:443-460</a></p>
+  </section>
+  <section class="sec" id="limit-interleave">
+    <h3>Changes within one synchronous block follow the latest value</h3>
+    <p>These cases follow from the code. No test covers them.</p>
+    <ul>
+      <li>Raise, then lower again before the microtask: the loop sees the lower value.</li>
+      <li>Raise, then submit D before the microtask: D joins the tail. <code>enqueue</code> starts the older head item immediately.</li>
+      <li>Set several times: several microtasks run. Those with no spare room do nothing.</li>
+      <li>Set to <code>Infinity</code>: the loop dequeues everything that is pending.</li>
+      <li>Lower after an item was dequeued: it keeps its slot and still runs.</li>
+    </ul>
+  </section>
+</section>
+
+<section class="chapter" id="helpers">
+  <header><h2>How do map and limitFunction build on the core?</h2></header>
+  <section class="sec" id="helpers-map">
+    <h3>map schedules the whole iterable up front</h3>
+    <p><code>map</code> calls the limiter for every item as <code>(value, index)</code> and returns <code>Promise.all</code>. The limit bounds running functions, not queued memory. It does not read the iterable lazily, so an infinite iterable never finishes.</p>
+    <dl class="facets wide">
+      <div><dt>Mapper fails</dt><dd>The returned promise rejects with the first rejection. Other mappers continue and queued ones still start.</dd></div>
+      <div><dt>Iterable throws</dt><dd><code>map</code> rejects with the iterable’s error without waiting. Already scheduled mappers still run. A <code>catch</code> is attached to each to avoid unhandled rejections.</dd></div>
+      <div><dt>Cleared</dt><dd>Default mode can leave the <code>map</code> promise pending forever. Rejecting mode rejects it, unless something else rejected first.</dd></div>
+      <div><dt>Detached</dt><dd><code>const {map} = limit</code> works because it uses the closure, not <code>this</code>. Array-likes and sets are accepted.</dd></div>
+    </dl>
+    <p class="ref"><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L106-L127">index.js:106-127</a> · <a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L229-L393">test.js:229-393</a></p>
+  </section>
+  <section class="sec" id="helpers-fn">
+    <h3>limitFunction wraps one function in a private limiter</h3>
+    <p>Each wrapped call becomes <code>limit(() =&gt; function_(...arguments_))</code>. Only <code>clearQueue</code> is exposed. The counts and the limit setter are not reachable.</p>
+    <p>The type declaration asks for a function returning <code>PromiseLike</code>. The runtime also handles plain return values, and <code>limit()</code>’s type allows them.</p>
+    <p class="ref"><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L133-L142">index.js:133-142</a> · <a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.d.ts#L135-L138">index.d.ts:135-138</a></p>
+  </section>
+</section>
+
+<section class="chapter" id="maintain">
+  <header><h2>What should a maintainer protect?</h2></header>
+  <section class="sec" id="maintain-rules">
+    <h3>Six behaviours that an innocent refactor could break</h3>
+    <ol>
+      <li>Increment <code>activeCount</code> when dequeuing, not when the function starts.</li>
+      <li>Call <code>next()</code> exactly once per started item, whether it fulfils or rejects.</li>
+      <li>Attach <code>.then(run)</code> at submission time to keep async context.</li>
+      <li>Keep user functions asynchronous relative to <code>limit()</code>.</li>
+      <li>Recheck the limit inside <code>resumeNext</code>, because it can change at any time.</li>
+      <li>Keep <code>await result</code> ahead of the caller’s adoption if the C-before-catch order matters. Moving <code>resolve</code> after the <code>await</code> would change timing and rejection handling.</li>
+    </ol>
+  </section>
+  <section class="sec" id="maintain-gaps">
+    <h3>The 30 tests leave these behaviours unasserted</h3>
+    <ul>
+      <li>Order of the next task’s start relative to the rejecting caller’s handler.</li>
+      <li>Default-cleared promises staying unsettled.</li>
+      <li>Clearing right after submission, before dequeued functions are called.</li>
+      <li>The setter with invalid values, or followed by a synchronous submission.</li>
+      <li><code>Infinity</code> and a non-boolean <code>rejectOnClear</code>.</li>
+    </ul>
+  </section>
+  <section class="sec" id="maintain-api">
+    <h3>The full surface and error list</h3>
+    <div class="table wide" tabindex="0"><table>
+      <thead><tr><th>API</th><th>Behaviour</th></tr></thead>
+      <tbody>
+        <tr><th><code>pLimit(number | options)</code></th><td>Creates a limiter</td></tr>
+        <tr><th><code>limit(fn, ...args)</code></th><td>Promise for <code>fn(...args)</code></td></tr>
+        <tr><th><code>limit.activeCount</code></th><td>Reserved slots, read only</td></tr>
+        <tr><th><code>limit.pendingCount</code></th><td>Queue size, read only</td></tr>
+        <tr><th><code>limit.concurrency</code></th><td>Get or set the limit</td></tr>
+        <tr><th><code>limit.clearQueue()</code></th><td>Drop queued items, returns nothing</td></tr>
+        <tr><th><code>limit.map(iterable, fn)</code></th><td>Bounded <code>Promise.all</code></td></tr>
+        <tr><th><code>limitFunction(fn, options)</code></th><td>Wrapped function with its own <code>clearQueue()</code></td></tr>
+      </tbody>
+    </table></div>
+    <div class="table wide" tabindex="0"><table>
+      <thead><tr><th>Error</th><th>When</th><th>Delivered as</th></tr></thead>
+      <tbody>
+        <tr><th><code>TypeError</code>: <code>Expected `concurrency` to be a number from 1 and up</code></th><td>Bad limit at construction or in the setter</td><td>Synchronous throw</td></tr>
+        <tr><th><code>TypeError</code>: <code>Expected `rejectOnClear` to be a boolean</code></th><td>Bad flag</td><td>Synchronous throw</td></tr>
+        <tr><th><code>AbortError</code></th><td>Queued item cleared in rejecting mode</td><td>Rejection</td></tr>
+        <tr><th>Your task’s error</th><td>Task throws or rejects</td><td>Rejection, same reason</td></tr>
+        <tr><th>Your iterable’s error</th><td><code>map</code> iteration throws</td><td>Rejection</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section class="sec" id="maintain-read">
+    <h3>Read the code in execution order</h3>
+    <ol>
+      <li><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L66-L68">index.js:66-68</a>: the caller promise.</li>
+      <li><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L50-L64">index.js:50-64</a>: queuing and first admission.</li>
+      <li><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L19-L30">index.js:19-30</a>: slot accounting.</li>
+      <li><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L32-L48">index.js:32-48</a>: execution and release.</li>
+      <li><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L77-L105">index.js:77-105</a>: clearing and limit changes.</li>
+    </ol>
+  </section>
+  <section class="sec" id="maintain-limits">
+    <h3>What this document could not verify</h3>
+    <ul>
+      <li>Neither the tests nor the example script were run.</li>
+      <li>The local files were not compared against the commit with git. Links assume they match.</li>
+      <li>The <code>yocto-queue</code> implementation was not read.</li>
+      <li>The readme mentions <code>recipes.md</code>, and <code>package.json</code> mentions <code>benchmark.js</code>. Neither file was in the source set.</li>
+    </ul>
+  </section>
+</section>
+
+</main>
+</div>
+<script>
+(function () {
+  var $$ = function (q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); };
+  var box = document.querySelector('.side details'), toc = document.querySelector('.list'), now = document.querySelector('.now');
+  var small = matchMedia('(max-width:960px)'), items = [];
+  function link(el, title, parent) {
+    var li = document.createElement('li'), a = document.createElement('a');
+    a.href = '#' + el.id; a.textContent = title.textContent; li.appendChild(a); parent.appendChild(li);
+    a.addEventListener('click', function () { if (small.matches) box.open = false; });
+    items.push({ a: a, el: el }); return li;
+  }
+  $$('.chapter[id]').forEach(function (c) {
+    var li = link(c, c.querySelector('h2'), toc), ol = document.createElement('ol'); li.appendChild(ol);
+    $$('.sec[id]', c).forEach(function (s) { link(s, s.querySelector('h3'), ol); });
+  });
+  function fit() { box.open = !small.matches; }
+  fit(); small.addEventListener('change', fit);
+  var cur, wait;
+  function mark() {
+    wait = false; var hit = null;
+    items.forEach(function (x) { if (x.el.getBoundingClientRect().top <= 130) hit = x; });
+    if (hit === cur) return;
+    if (cur) cur.a.removeAttribute('aria-current');
+    cur = hit; now.textContent = hit ? hit.a.textContent : '';
+    if (hit) hit.a.setAttribute('aria-current', 'true');
+  }
+  addEventListener('scroll', function () { if (!wait) { wait = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
+  $$('.fig').forEach(function (f) { var p = document.createElement('p'); p.className = 'swipe'; p.textContent = 'Swipe horizontally to view the diagram.'; f.before(p); });
+})();
+</script>
+</body>
+</html>

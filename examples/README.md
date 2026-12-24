@@ -1,5 +1,7 @@
 # With and without reader-doc
 
+[Real code · p-limit explanation and deep dive](p-limit/README.md) · [Incident report](#engineering-report) · [Support message](#support-message)
+
 We ran **Claude Sonnet 5.6** in fresh Claude Code sessions using the [same fictional incident](notes.md). Each pair received byte-identical user prompts. The published files are the original outputs. This is one incident and one run per condition for each prompt. Results can vary.
 
 ## Engineering report

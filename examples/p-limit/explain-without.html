@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How p-limit works</title>
+<style>
+:root{--bg:#fff;--fg:#1d2125;--mut:#5b646e;--line:#d8dde3;--code:#f4f6f8;--acc:#0b5cad;--hi:#fff4d6}
+@media (prefers-color-scheme:dark){:root{--bg:#15181c;--fg:#e4e7eb;--mut:#9aa4af;--line:#323941;--code:#1e2329;--acc:#6cb2ff;--hi:#3d3315}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:52rem;margin:0 auto;padding:2rem 1.25rem 4rem}
+h1{line-height:1.2;margin-bottom:.25rem}h2{margin-top:2.5rem;border-bottom:1px solid var(--line);padding-bottom:.25rem}
+a{color:var(--acc)}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--code);border-radius:4px}
+code{padding:.1em .3em}pre{padding:.9rem;overflow-x:auto;line-height:1.45}pre code{padding:0;font-size:1em}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}
+tr.hi td{background:var(--hi)}
+.box{border-left:4px solid var(--acc);background:var(--code);padding:.1rem 1rem}
+.mut{color:var(--mut);font-size:.92em}
+</style>
+</head>
+<body>
+<main>
+<h1>How p-limit works</h1>
+<p class="mut">p-limit 7.3.3, commit <a href="https://github.com/sindresorhus/p-limit/tree/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb">a8a6fbe</a>. For developers new to the codebase. Citations name a file and line range and link to that commit.</p>
+
+<div class="box">
+<p><strong>Short answer to the traced case</strong> (concurrency 2; submit A, B, C; A rejects while B runs):</p>
+<ul>
+<li><strong>C starts.</strong> A's failure frees its slot exactly as a success would. C does not receive A's error.</li>
+<li><strong>A's caller gets a rejected promise with A's original error</strong>, not wrapped or replaced.</li>
+<li><strong>C's function is called before A's caller's <code>catch</code> runs.</strong> So calling <code>clearQueue()</code> in that <code>catch</code> is too late to stop C.</li>
+</ul>
+</div>
+
+<h2>1. What it does</h2>
+<p><code>pLimit(n)</code> returns a function, usually called <code>limit</code>. <code>limit(fn, ...args)</code> returns a promise for <code>fn(...args)</code>, and at most <code>n</code> submitted functions hold a slot at once. The rest wait in a queue.</p>
+<pre><code>const limit = pLimit(2);
+const a = limit(fetchUser, 1);   // gets a slot
+const b = limit(fetchUser, 2);   // gets a slot
+const c = limit(fetchUser, 3);   // waits</code></pre>
+
+<h2>2. Where things are</h2>
+<p>All runtime logic is in <code>index.js</code> (about 150 lines). The only runtime dependency is <code>yocto-queue</code>. Its source was not part of this review; it is used here as a first-in, first-out queue.</p>
+<div class="wrap"><table>
+<tr><th>Piece</th><th>Job</th><th>Source</th></tr>
+<tr><td><code>queue</code>, <code>activeCount</code></td><td>The state: waiting items and occupied slots. <code>concurrency</code> is the cap.</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L16-L17">index.js 16–17</a></td></tr>
+<tr><td><code>generator</code></td><td>The <code>limit</code> function you call. Creates the promise you get back.</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L66-L68">index.js 66–68</a></td></tr>
+<tr><td><code>enqueue</code></td><td>Queues the task, then starts the head of the queue if a slot is free.</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L50-L64">index.js 50–64</a></td></tr>
+<tr><td><code>resumeNext</code></td><td>If there is room and work: <code>activeCount++</code>, dequeue, release.</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L19-L25">index.js 19–25</a></td></tr>
+<tr><td><code>run</code></td><td>Calls your function, hands its promise to you, waits for it to settle.</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L32-L48">index.js 32–48</a></td></tr>
+<tr><td><code>next</code></td><td><code>activeCount--</code>, then <code>resumeNext()</code>.</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L27-L30">index.js 27–30</a></td></tr>
+</table></div>
+
+<h2>3. The life of one task</h2>
+<pre><code>limit(fn) ── queue ── resumeNext takes a slot ── (microtask) ── run calls fn
+                                                                 │
+                               caller's promise follows fn's ◄───┤
+                               slot freed when fn settles ───► next ── resumeNext</code></pre>
+
+<h3>The parked promise</h3>
+<pre><code>new Promise(internalResolve => {
+  queueItem.run = internalResolve;
+  queue.enqueue(queueItem);
+}).then(run.bind(undefined, function_, resolve, arguments_));</code></pre>
+<p>Each task is a promise that stays pending until someone calls <code>queueItem.run()</code>. Releasing it only schedules <code>run</code> as a microtask, so your function is never called synchronously inside <code>limit()</code>. Because <code>.then</code> is attached during submission, the task keeps the <em>submitter's</em> async context (for example <code>AsyncLocalStorage</code>), even when another task's completion releases it (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L53-L58">index.js 53–58</a>; test at <a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L45-L58">test.js 45–58</a>).</p>
+
+<h3>Running and settling</h3>
+<pre><code>const result = (async () => function_(...arguments_))();
+resolve(result);               // your promise now follows result
+try { await result; } catch {}
+next();                        // success or failure, free the slot</code></pre>
+<ul>
+<li>The <code>async</code> wrapper turns a synchronous <code>throw</code> into a rejection.</li>
+<li><code>resolve(result)</code> does not wait. It makes your promise settle the same way <code>result</code> does.</li>
+<li>The empty <code>catch</code> does not hide the error from you. You hold a separate promise that follows <code>result</code>. Without the <code>catch</code>, a failure would skip <code>next()</code>, leaking the slot, and would leave an unhandled rejection on the internal chain.</li>
+<li>You still have to handle your own promise. If nothing does, the rejection is unhandled.</li>
+</ul>
+
+<h2 id="trace">4. Trace: A rejects while B is still running</h2>
+<p>Assumptions: A and B return promises that settle later, and the caller attached <code>a.catch(...)</code> right after submitting.</p>
+
+<h3>Submission (all synchronous)</h3>
+<div class="wrap"><table>
+<tr><th>Step</th><th>What happens</th><th>active</th><th>queue</th></tr>
+<tr><td><code>limit(A)</code></td><td>A is queued, then immediately dequeued and released.</td><td>1</td><td>[]</td></tr>
+<tr><td><code>limit(B)</code></td><td>Same for B.</td><td>2</td><td>[]</td></tr>
+<tr><td><code>limit(C)</code></td><td>C is queued. <code>2 &lt; 2</code> is false, so it stays.</td><td>2</td><td>[C]</td></tr>
+</table></div>
+<p>No user function has been called yet. In the following microtasks, <code>run</code> calls A, then B.</p>
+
+<h3>A rejects</h3>
+<p>Two things are listening to <code>result</code> for A: first <code>run</code>'s <code>await</code> (registered in the same synchronous block as <code>resolve(result)</code>), then the hook that forwards the outcome to your promise (registered one microtask later, because adopting a promise is deferred). They fire in that order.</p>
+<div class="wrap"><table>
+<tr><th>#</th><th>Microtask</th><th>active</th><th>queue</th></tr>
+<tr><td>1</td><td><code>run(A)</code> resumes from <code>await</code>, catches, calls <code>next()</code>. The count drops to 1, then <code>resumeNext()</code> takes C and raises it to 2. C's <code>run</code> is now scheduled.</td><td>2</td><td>[]</td></tr>
+<tr><td>2</td><td>The promise returned to A's caller becomes rejected. The caller's <code>catch</code> is now scheduled, behind C's <code>run</code>.</td><td>2</td><td>[]</td></tr>
+<tr class="hi"><td>3</td><td><code>run(C)</code> calls C's function.</td><td>2</td><td>[]</td></tr>
+<tr class="hi"><td>4</td><td>A's caller's <code>catch</code> runs and receives A's error.</td><td>2</td><td>[]</td></tr>
+</table></div>
+<p>B is untouched throughout. C's promise later fulfills or rejects according to C alone.</p>
+
+<h3>What A's caller observes</h3>
+<ul>
+<li>The rejection reason is the same value A threw.</li>
+<li>Inside the <code>catch</code>, <code>limit.activeCount</code> is 2 (B and C) and <code>limit.pendingCount</code> is 0, provided neither B nor C has settled.</li>
+<li>C's function has already been called.</li>
+</ul>
+<p class="mut">The relative order of steps 3 and 4 follows from the current code and JavaScript microtask ordering. It is not a documented guarantee, and no test asserts it. Do not build behavior that depends on it.</p>
+
+<h3>Run it yourself</h3>
+<p>Save as an <code>.mjs</code> file in a project that has <code>p-limit</code> installed.</p>
+<pre><code>import pLimit from 'p-limit';
+
+const limit = pLimit(2);
+const log = message => console.log(message,
+  `active=${limit.activeCount} pending=${limit.pendingCount}`);
+let failA, finishB, finishC;
+
+const a = limit(() => { log('A starts'); return new Promise((_, reject) => { failA = reject; }); });
+const b = limit(() => { log('B starts'); return new Promise(resolve => { finishB = resolve; }); });
+const c = limit(() => { log('C starts'); return new Promise(resolve => { finishC = resolve; }); });
+log('submitted');
+a.catch(error => log(`A caller catches ${error.message}`));
+
+setTimeout(() => failA(new Error('boom')), 10);
+setTimeout(() => { finishB('B ok'); finishC('C ok'); }, 20);
+console.log(await b, await c);</code></pre>
+<p>Expected output (derived by reading the code; <strong>not executed</strong> while writing this page):</p>
+<pre><code>submitted active=2 pending=1
+A starts active=2 pending=1
+B starts active=2 pending=1
+C starts active=2 pending=0
+A caller catches boom active=2 pending=0
+B ok C ok</code></pre>
+
+<h2>5. If you want A's failure to stop C</h2>
+<p>p-limit has no fail-fast option. Clear the queue <em>inside the task</em>, before the rejection leaves it:</p>
+<pre><code>const limit = pLimit({concurrency: 2, rejectOnClear: true});
+
+const a = limit(async () => {
+  try {
+    await doA();
+  } catch (error) {
+    limit.clearQueue();   // C is still queued here
+    throw error;
+  }
+});</code></pre>
+<ul>
+<li>This drops <em>every</em> queued task on this limiter, including unrelated ones. It does not cancel B.</li>
+<li>With <code>rejectOnClear: true</code>, C's promise rejects with an <code>AbortError</code>, so handle it.</li>
+<li>With the default <code>false</code>, C's promise <strong>never settles</strong>. An <code>await</code> on it hangs.</li>
+</ul>
+<p class="mut">Source: <a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L77-L90">index.js 77–90</a>, <a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L199-L215">test.js 199–215</a>. This pattern was not executed either.</p>
+
+<h2>6. Other things that surprise newcomers</h2>
+<ul>
+<li><strong><code>Promise.all</code> fails fast, the limiter does not.</strong> <code>Promise.all([a, b, c])</code> rejects as soon as A does, while B and C keep running.</li>
+<li><strong><code>activeCount</code> means "slots taken".</strong> It rises before the function is actually called (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L138-L153">test.js 138–153</a>).</li>
+<li><strong>Changing <code>limit.concurrency</code></strong> never interrupts running tasks. A lower cap takes effect as they finish; a higher cap starts queued work in a microtask (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L91-L105">index.js 91–105</a>).</li>
+<li><strong>Nesting can deadlock.</strong> A limited task that awaits another task on the same limiter can wait for a slot that never frees (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/readme.md?plain=1#L76">readme.md 76</a>).</li>
+<li><strong><code>limit.map</code></strong> submits every item up front and returns <code>Promise.all</code> of them (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L106-L126">index.js 106–126</a>).</li>
+<li><strong><code>limitFunction(fn, options)</code></strong> wraps one function with its own private limiter and exposes <code>clearQueue</code> (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L133-L142">index.js 133–142</a>).</li>
+</ul>
+
+<h2>7. What the tests cover</h2>
+<p>Related tests show that a synchronous throw does not stall the queue (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L67-L85">test.js 67–85</a>) and that errors reach the caller unchanged through <code>Promise.all</code> (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L118-L136">test.js 118–136</a>). Both use concurrency 1. Neither covers this exact concurrency 2 case or the order between C starting and A's <code>catch</code>.</p>
+<p><strong>Suggested reading order:</strong> <code>generator</code> → <code>enqueue</code> → <code>resumeNext</code> → <code>run</code> → <code>next</code>.</p>
+</main>
+</body>
+</html>

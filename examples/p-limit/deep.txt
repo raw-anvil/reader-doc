@@ -1,0 +1,4 @@
+If the reader-doc skill is available, invoke it before writing. Otherwise proceed normally.
+Write an in-depth, end-to-end code deep dive into how p-limit works for a maintainer. Include promise scheduling, both clearQueue modes and what happens when the concurrency limit changes.
+Trace this case: set concurrency to 2, submit A, B and C in order. A rejects while B is still running. What happens to C, and what does the caller of A observe?
+Read the actual implementation and tests in source/ from https://github.com/sindresorhus/p-limit at commit a8a6fbec4e0e866d6d779b10889bb4f5567e70eb. Base your answer on these files. Save an English, self-contained offline HTML document as output.html. Use relative file names or commit links for citations. Do not include local machine paths.

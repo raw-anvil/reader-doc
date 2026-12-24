@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>p-limit: a maintainer's deep dive (commit a8a6fbe)</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1c2128;--mut:#5b6470;--line:#d5dae1;--code:#f4f6f8;--acc:#0b62c4;--note:#fff6dc}
+@media (prefers-color-scheme:dark){:root{--bg:#14171b;--fg:#e4e7eb;--mut:#9aa4b0;--line:#343b45;--code:#1d2228;--acc:#6cb0ff;--note:#332b14}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:32px 20px 80px}
+h1{line-height:1.25;margin-bottom:4px}h2{margin-top:48px;border-bottom:1px solid var(--line);padding-bottom:6px}h3{margin-top:28px}
+a{color:var(--acc)}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--code);border-radius:4px}
+code{padding:1px 4px}pre{padding:14px;overflow-x:auto;line-height:1.5}pre code{padding:0;font-size:1em}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.92em}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+.box{background:var(--note);border-radius:6px;padding:12px 16px;margin:18px 0}
+.src{color:var(--mut);font-size:.86em}
+</style>
+</head>
+<body>
+<main>
+<h1>How p-limit works</h1>
+<p class="src">For maintainers. Version 7.3.3, commit <a href="https://github.com/sindresorhus/p-limit/tree/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb">a8a6fbe</a>. Citations such as <code>index.js L19–25</code> link to that commit.</p>
+<div class="box"><strong>Basis of this document.</strong> It comes from reading the supplied copy of <code>index.js</code>, <code>test.js</code>, <code>index.d.ts</code>, <code>package.json</code> and <code>readme.md</code>. No code or tests were run. The copy was not compared byte for byte with the commit on GitHub. Execution orders are derived from the code and standard JavaScript promise semantics. The source of the <code>yocto-queue</code> dependency was not read; it is treated as a FIFO queue with <code>enqueue</code>, <code>dequeue</code>, <code>clear</code> and <code>size</code>.</div>
+
+<nav><a href="#model">Model</a> · <a href="#schedule">Scheduling</a> · <a href="#trace">A/B/C trace</a> · <a href="#clear">clearQueue</a> · <a href="#conc">Changing concurrency</a> · <a href="#api">map and limitFunction</a> · <a href="#tests">Tests</a> · <a href="#maint">Maintenance checklist</a></nav>
+
+<h2 id="answer">Short answer to the A/B/C case</h2>
+<p>With a limit of 2, A and B take both slots and C waits. When A rejects, its slot is released and <strong>C starts while B is still running</strong>. A's caller sees its promise reject with <strong>the same reason A rejected with</strong>. The limiter does not wrap it, retry it, or cancel B or C. In this code, C's function is also invoked <em>before</em> A's caller's <code>catch</code> handler runs (<a href="#trace">details</a>).</p>
+
+<h2 id="model">1. The model</h2>
+<p>Each <code>pLimit()</code> call creates one closure holding four pieces of state (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L3-L17">index.js L3–17</a>):</p>
+<div class="wrap"><table>
+<tr><th>State</th><th>Meaning</th></tr>
+<tr><td><code>concurrency</code></td><td>Current limit. Mutable through a setter.</td></tr>
+<tr><td><code>rejectOnClear</code></td><td>What <code>clearQueue()</code> does. Fixed at construction.</td></tr>
+<tr><td><code>queue</code></td><td>FIFO of <code>{run, reject}</code> items not yet admitted.</td></tr>
+<tr><td><code>activeCount</code></td><td>Slots taken: admitted tasks that have not finished.</td></tr>
+</table></div>
+<p>A task moves through these states:</p>
+<pre><code>queued ──resumeNext()──► admitted ──one microtask──► running ──settles──► done
+  │                      (activeCount already counts it)                 (next())
+  └──clearQueue()──► dropped (stays pending) or rejected (AbortError)</code></pre>
+<p>"Admitted" and "running" differ. A slot is reserved synchronously, but the user function is called later.</p>
+
+<h3>Construction and validation</h3>
+<p>The argument is a number or an options object (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L6-L14">L6–14</a>). <code>concurrency</code> must be a positive integer or <code>Infinity</code> (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L144-L148">L144–148</a>). <code>rejectOnClear</code> must be a boolean. <code>pLimit(null)</code> also throws a <code>TypeError</code>, but from destructuring <code>null</code> at line 7, not with the library's message.</p>
+
+<h2 id="schedule">2. Promise scheduling</h2>
+<h3>Submission</h3>
+<p><code>limit(fn, ...args)</code> creates the caller's promise and hands its <code>resolve</code> and <code>reject</code> to <code>enqueue</code> (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L50-L68">L50–68</a>):</p>
+<pre><code>const queueItem = {reject};
+
+new Promise(internalResolve => {
+	queueItem.run = internalResolve;
+	queue.enqueue(queueItem);
+}).then(run.bind(undefined, function_, resolve, arguments_));
+
+if (activeCount &lt; concurrency) {
+	resumeNext();
+}</code></pre>
+<p><code>queueItem.run</code> is not the <code>run</code> function. It resolves a private "gate" promise whose <code>.then</code> is <code>run</code>. This has two effects:</p>
+<ul>
+<li>The user function is never called synchronously inside <code>limit()</code>, even when a slot is free.</li>
+<li><code>.then</code> is registered during submission, so <code>run</code> keeps the submitter's async context (for example <code>AsyncLocalStorage</code>), even when another task's completion opens the gate. The source comment at L53–54 states this aim, and <a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L45-L58">test.js L45–58</a> covers it.</li>
+</ul>
+
+<h3>Admission and release</h3>
+<p><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L19-L30">L19–30</a>:</p>
+<pre><code>const resumeNext = () => {
+	if (activeCount &lt; concurrency &amp;&amp; queue.size > 0) {
+		activeCount++;
+		queue.dequeue().run();
+	}
+};
+
+const next = () => {
+	activeCount--;
+	resumeNext();
+};</code></pre>
+<p><code>resumeNext</code> admits at most <strong>one</strong> item, always the oldest. Even a submission with a free slot goes through the queue first.</p>
+
+<h3>Execution and completion</h3>
+<p><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L32-L48">L32–48</a>:</p>
+<pre><code>const run = async (function_, resolve, arguments_) => {
+	const result = (async () => function_(...arguments_))();
+	resolve(result);
+	try {
+		await result;
+	} catch {}
+	next();
+};</code></pre>
+<ul>
+<li>The async wrapper turns a synchronous throw or a plain return value into a promise.</li>
+<li><code>resolve(result)</code> runs before completion. The caller's promise <em>adopts</em> <code>result</code> and later fulfills or rejects with it.</li>
+<li>The empty <code>catch</code> only stops the error from rejecting <code>run</code>, so that <code>next()</code> is reached. It does not swallow the error for the caller.</li>
+<li>It also does not handle the <em>caller's</em> promise. If nobody observes a rejected <code>limit()</code> promise, it is an unhandled rejection.</li>
+</ul>
+<p>The caller's promise is a new object, not the one <code>fn</code> returned. The readme's "returns the promise returned by calling <code>fn</code>" describes the outcome, not object identity.</p>
+
+<h2 id="trace">3. Trace: limit 2; A, B, C; A rejects while B runs</h2>
+<pre><code>const limit = pLimit(2);
+const a = limit(A);
+const b = limit(B);
+const c = limit(C);</code></pre>
+
+<h3>Synchronous submission</h3>
+<div class="wrap"><table>
+<tr><th>Step</th><th>What happens</th><th>activeCount</th><th>pendingCount</th></tr>
+<tr><td><code>limit(A)</code></td><td>A queued, dequeued at once, gate opened. <code>run(A)</code> is now a microtask.</td><td>1</td><td>0</td></tr>
+<tr><td><code>limit(B)</code></td><td>Same for B.</td><td>2</td><td>0</td></tr>
+<tr><td><code>limit(C)</code></td><td><code>2 &lt; 2</code> is false. C stays queued.</td><td>2</td><td>1</td></tr>
+</table></div>
+<p>The microtasks then call <code>A()</code> and <code>B()</code>, in that order. Each <code>run</code> suspends at <code>await result</code>.</p>
+
+<h3>A rejects</h3>
+<p>Two reactions are attached to A's <code>result</code>, in this order: first the <code>await</code> inside <code>run</code>, registered synchronously; then the caller-promise adoption from <code>resolve(result)</code>, which registers one microtask later. They therefore fire in that order.</p>
+<div class="wrap"><table>
+<tr><th>#</th><th>Microtask</th><th>Effect</th><th>activeCount</th><th>pendingCount</th></tr>
+<tr><td>1</td><td><code>run(A)</code> resumes</td><td><code>catch</code>, then <code>next()</code>: release A's slot, admit C, queue <code>run(C)</code>.</td><td>2 → 1 → 2</td><td>0</td></tr>
+<tr><td>2</td><td>Adoption reaction</td><td>Caller promise <code>a</code> rejects with A's reason; the caller's handler is queued.</td><td>2</td><td>0</td></tr>
+<tr><td>3</td><td><code>run(C)</code></td><td><code>C()</code> is invoked. B is still running.</td><td>2</td><td>0</td></tr>
+<tr><td>4</td><td>Caller's <code>catch</code> / <code>await a</code></td><td>Observes A's rejection.</td><td>2</td><td>0</td></tr>
+</table></div>
+<p>The final state is B and C running. <code>b</code> and <code>c</code> are unaffected and settle according to their own functions.</p>
+
+<div class="box"><strong>Consequences for callers</strong>
+<ul>
+<li><strong><code>clearQueue()</code> in A's <code>catch</code> is too late to stop C.</strong> C has already left the queue, and in this trace has already been invoked. This holds in both clear modes.</li>
+<li><strong><code>Promise.all([a, b, c])</code></strong> rejects with A's reason without waiting for B or C. They still run.</li>
+<li>To stop C after A fails, A's own function must act before it rejects, for example <code>catch (e) { limit.clearQueue(); throw e; }</code>. In the default mode <code>c</code> then stays pending forever; with <code>rejectOnClear</code> it rejects with <code>AbortError</code>. Such a clear drops the limiter's whole queue, not just C.</li>
+</ul></div>
+<p>The order "C invoked before A's caller is notified" follows from the current structure of <code>run</code>. Neither the readme nor the type declarations promise it.</p>
+<p><em>If "set concurrency to 2" means using the setter</em> (<code>limit.concurrency = 2</code>, then submitting at once), the result is the same. The new value applies immediately, and the setter's deferred drain finds both slots full.</p>
+
+<h2 id="clear">4. clearQueue: two modes</h2>
+<p><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L77-L90">index.js L77–90</a>:</p>
+<pre><code>if (!rejectOnClear) {
+	queue.clear();
+	return;
+}
+
+const abortError = AbortSignal.abort().reason;
+
+while (queue.size > 0) {
+	queue.dequeue().reject(abortError);
+}</code></pre>
+<div class="wrap"><table>
+<tr><th></th><th>Default (<code>false</code>)</th><th><code>rejectOnClear: true</code></th></tr>
+<tr><td>Queued tasks</td><td>Removed</td><td>Removed, oldest first</td></tr>
+<tr><td>Their promises</td><td><strong>Never settle</strong>. <code>await</code> and <code>finally</code> do not resume.</td><td>Reject with an <code>AbortError</code></td></tr>
+<tr><td>Admitted or running tasks</td><td>Unaffected</td><td>Unaffected</td></tr>
+<tr><td><code>activeCount</code></td><td>Unchanged</td><td>Unchanged</td></tr>
+<tr><td>Main hazard</td><td>A <code>Promise.all</code> or <code>limit.map</code> containing a dropped task never fulfills (it can still reject if another member rejects).</td><td>Promises with no handler become unhandled rejections.</td></tr>
+</table></div>
+<ul>
+<li>One call creates one error object; every task rejected by that call shares it. Do not attach per-task data to it.</li>
+<li>The private gate promise of a removed item is never resolved, so its <code>run</code> never happens.</li>
+<li>Rejection handlers run asynchronously, so they cannot add to the queue in the middle of the <code>while</code> loop.</li>
+<li><code>limit(A); limit.clearQueue();</code> on an idle limiter does <em>not</em> stop A. It was admitted during <code>limit(A)</code>, although <code>A</code> has not been called yet.</li>
+<li>The limiter stays usable afterwards.</li>
+</ul>
+
+<h2 id="conc">5. Changing the concurrency limit</h2>
+<p><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L91-L105">index.js L91–105</a>:</p>
+<pre><code>set(newConcurrency) {
+	validateConcurrency(newConcurrency);
+	concurrency = newConcurrency;
+
+	queueMicrotask(() => {
+		while (activeCount &lt; concurrency &amp;&amp; queue.size > 0) {
+			resumeNext();
+		}
+	});
+}</code></pre>
+<p>Validation and assignment are synchronous; an invalid value throws and leaves the old limit. Draining the queue is deferred by one microtask.</p>
+<h3>Raising</h3>
+<p>The microtask fills the new slots from the head of the queue. Admitted functions are called in later microtasks. So right after <code>limit.concurrency = 4</code>, the getter reports 4 while <code>activeCount</code> and <code>pendingCount</code> are still unchanged.</p>
+<h3>Lowering</h3>
+<p>Nothing is interrupted, so <code>activeCount</code> can exceed <code>concurrency</code> for a while. Each completion calls <code>next()</code>, which admits nothing until the count drops <em>below</em> the new limit. Going from 4 running to a limit of 2:</p>
+<div class="wrap"><table>
+<tr><th>Completion</th><th>activeCount after decrement</th><th>Admits a queued task?</th></tr>
+<tr><td>1st</td><td>3</td><td>No</td></tr>
+<tr><td>2nd</td><td>2</td><td>No</td></tr>
+<tr><td>3rd</td><td>1</td><td>Yes, back to 2</td></tr>
+</table></div>
+<h3>Races within one synchronous block</h3>
+<ul>
+<li><strong>Raise, then submit:</strong> <code>enqueue</code> sees the free capacity and calls <code>resumeNext</code> once. That admits the <em>oldest</em> queued task, not the new one. FIFO order holds.</li>
+<li><strong>Raise, then lower:</strong> the drain reads the current value, so the higher limit does not cause over-admission (unless something was submitted in between).</li>
+<li><strong>Raise, then <code>clearQueue()</code>:</strong> the queue is emptied before the drain runs, so no extra pending task starts.</li>
+</ul>
+
+<h2 id="api">6. map, limitFunction and properties</h2>
+<h3><code>limit.map</code> (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L106-L126">L106–126</a>)</h3>
+<ul>
+<li><code>Array.from</code> consumes the whole input immediately, iterable or array-like, submitting <code>fn(value, index)</code> for each item. Backpressure applies to execution, not to reading the input, so an infinite iterable never finishes submitting.</li>
+<li>Results keep input order through <code>Promise.all</code>. The first rejection rejects the map but does not clear or cancel the other tasks.</li>
+<li>If iteration throws, handlers are attached to the already-created promises to avoid unhandled rejections, then the iteration error is rethrown. Those tasks still run.</li>
+<li>It uses the closure, not <code>this</code>, so <code>const {map} = limit</code> works.</li>
+</ul>
+<h3><code>limitFunction</code> (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L133-L142">L133–142</a>)</h3>
+<p>It creates a private limiter and returns a wrapper that exposes only <code>clearQueue</code>. The other limiter properties are not reachable. The wrapper's arguments are captured in a closure; <code>this</code> is not forwarded. Its TypeScript signature requires a <code>PromiseLike</code> return value, whereas <code>limit()</code> also accepts a synchronous one (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.d.ts#L135-L138">index.d.ts L135–138</a>).</p>
+<h3>Introspection</h3>
+<p><code>activeCount</code> includes admitted tasks whose function has not been called yet. <code>pendingCount</code> is the queue size. The properties are defined with <code>Object.defineProperties</code> (<a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.js#L70-L76">L70–76</a>).</p>
+<h3>Deadlock and stuck slots</h3>
+<p>A limited task that awaits another call on the <em>same</em> limiter can deadlock once every slot is held by such a parent (see the warning in <a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/index.d.ts#L51">index.d.ts L51</a>). A function that never settles keeps its slot forever; there is no timeout.</p>
+
+<h2 id="tests">7. What the tests cover</h2>
+<p>Links go to <code>test.js</code> at the same commit. These are readings of the assertions, not test results.</p>
+<div class="wrap"><table>
+<tr><th>Behavior</th><th>Tests</th></tr>
+<tr><td>Limit is respected</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L10-L43">L10–43</a></td></tr>
+<tr><td>Async context; sync return; sync throw</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L45-L85">L45–85</a></td></tr>
+<tr><td>Errors reach the caller</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L118-L136">L118–136</a></td></tr>
+<tr><td>Deferred invocation; counts</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L138-L182">L138–182</a></td></tr>
+<tr><td>Both clear modes; wrapper clear</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L184-L227">L184–227</a>. The rejecting-mode tests are skipped on Node 20.</td></tr>
+<tr><td><code>map</code></td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L229-L393">L229–393</a></td></tr>
+<tr><td>Constructor validation</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L413-L441">L413–441</a></td></tr>
+<tr><td>Lowering and raising the limit</td><td><a href="https://github.com/sindresorhus/p-limit/blob/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb/test.js#L443-L479">L443–479</a></td></tr>
+</table></div>
+<h3>Gaps seen in <code>test.js</code></h3>
+<ul>
+<li>No test pins the A/B/C case: with B still running, a rejection admits C.</li>
+<li>The default-mode clear test checks only <code>pendingCount</code>, not that dropped promises stay pending.</li>
+<li>No test for clearing an admitted but not yet invoked task.</li>
+<li>No test for an invalid value given to the setter, or a non-boolean <code>rejectOnClear</code>.</li>
+<li>No test for raising the limit followed, in the same tick, by a submission or a clear.</li>
+</ul>
+<h3>Suggested regression test (not run)</h3>
+<p>Uses the existing imports of <code>test.js</code>. The final ordering assertion pins current behavior; drop it if that order should stay free to change.</p>
+<pre><code>test('a rejection frees its slot for the next pending task', async t => {
+	const limit = pLimit(2);
+	const error = new Error('A failed');
+	const events = [];
+	let rejectA;
+	let resolveB;
+
+	const a = limit(() => new Promise((_resolve, reject) => {
+		rejectA = reject;
+	}));
+	const b = limit(() => new Promise(resolve => {
+		resolveB = resolve;
+	}));
+	const c = limit(() => {
+		events.push('C invoked');
+		return 'C';
+	});
+
+	await delay(0);
+	t.is(limit.activeCount, 2);
+	t.is(limit.pendingCount, 1);
+
+	const observed = a.catch(error_ => {
+		events.push('A caller');
+		return error_;
+	});
+	rejectA(error);
+
+	t.is(await observed, error);
+	t.deepEqual(events, ['C invoked', 'A caller']);
+	t.is(await c, 'C');
+
+	resolveB('B');
+	t.is(await b, 'B');
+	t.is(limit.activeCount, 0);
+});</code></pre>
+
+<h2 id="maint">8. Maintenance checklist</h2>
+<div class="wrap"><table>
+<tr><th>Keep this</th><th>What a change could break</th></tr>
+<tr><td>Increment <code>activeCount</code> at admission, not inside <code>run</code></td><td>Several synchronous submissions would all see a free slot.</td></tr>
+<tr><td>Register the gate's <code>.then</code> at submission</td><td>Async context could follow the task that freed the slot.</td></tr>
+<tr><td><code>resolve(result)</code> before awaiting, and catch inside <code>run</code></td><td>Changes settlement timing relative to slot release; removing the catch would skip <code>next()</code> on failure.</td></tr>
+<tr><td>Every admitted task reaches <code>next()</code> once it settles</td><td>Leaked slots eventually stall the queue.</td></tr>
+<tr><td>Always dequeue from the head</td><td>FIFO start order, including after a limit increase.</td></tr>
+<tr><td>The drain loop and <code>resumeNext</code> read the same current <code>concurrency</code></td><td>If only the loop used a captured, higher value, it could spin: <code>resumeNext</code> would refuse to admit while the loop condition stayed true.</td></tr>
+<tr><td>Default clear leaves promises pending</td><td>Rejecting by default would be a breaking change for callers that do not handle it.</td></tr>
+</table></div>
+</main>
+</body>
+</html>

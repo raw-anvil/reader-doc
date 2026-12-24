@@ -1,0 +1,324 @@
+{
+  "upstream": "sindresorhus/p-limit",
+  "commit": "a8a6fbec4e0e866d6d779b10889bb4f5567e70eb",
+  "skill_commit": "8f4a4f1b31c9c83d36810a28c8ed83a1702ba7fc",
+  "claude_code": "2.1.358",
+  "source_sha256": {
+    "index.d.ts": "d367543c32631ba661e044b1d1f44deed2bbf54654dd0eb251061337162514ee",
+    "index.js": "edde12a4a4dbdbe8d27161cdd0853db0bab435d5dc6c15f9f4dedc27ee9bca60",
+    "license": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+    "package.json": "daa6b0d168d7197eccbfef1c678e8f00b79d063129bf48f4ee2db38dc605ca7f",
+    "readme.md": "dbe29b10fca55743e35fe2b3d768024cd135d1bac4bd60aee566a5e1f3af294f",
+    "test.js": "a803c332d9af3a9e14d657d63280c2e059e3fe5c343ab7ab869da8a85276204c"
+  },
+  "runs": [
+    {
+      "model": "claude-sonnet-5-6",
+      "prompt": "explain.txt",
+      "prompt_sha256": "63531383bc5d84169091b77357313017e899ebbfd6e2bc2dfe249d7451cafa25",
+      "reader_doc_available": false,
+      "tool_calls": [
+        [
+          "Glob",
+          ""
+        ],
+        [
+          "Read",
+          "index.js"
+        ],
+        [
+          "Read",
+          "test.js"
+        ],
+        [
+          "Read",
+          "index.d.ts"
+        ],
+        [
+          "Read",
+          "package.json"
+        ],
+        [
+          "Read",
+          "readme.md"
+        ],
+        [
+          "Write",
+          "output.html"
+        ]
+      ],
+      "output": "explain-without.html",
+      "output_sha256": "70625d94fd1bb9addd79652ac5ff61bc28403ac5bda815121dd90c6b3bf10be1",
+      "duration_ms": 68966,
+      "views": [
+        {
+          "view": "light",
+          "figures": 0,
+          "first_figure": false,
+          "errors": [],
+          "warnings": []
+        },
+        {
+          "view": "dark",
+          "figures": 0,
+          "first_figure": false,
+          "errors": [],
+          "warnings": []
+        },
+        {
+          "view": "phone",
+          "figures": 0,
+          "first_figure": false,
+          "errors": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "prompt": "explain.txt",
+      "prompt_sha256": "63531383bc5d84169091b77357313017e899ebbfd6e2bc2dfe249d7451cafa25",
+      "reader_doc_available": true,
+      "tool_calls": [
+        [
+          "Skill",
+          "reader-doc"
+        ],
+        [
+          "Glob",
+          ""
+        ],
+        [
+          "Read",
+          "index.js"
+        ],
+        [
+          "Read",
+          "test.js"
+        ],
+        [
+          "Read",
+          "index.d.ts"
+        ],
+        [
+          "Read",
+          "readme.md"
+        ],
+        [
+          "Read",
+          "package.json"
+        ],
+        [
+          "Read",
+          "explain.md"
+        ],
+        [
+          "Read",
+          "diagrams.md"
+        ],
+        [
+          "Read",
+          "media.md"
+        ],
+        [
+          "Read",
+          "sync.md"
+        ],
+        [
+          "Read",
+          "page.html"
+        ],
+        [
+          "Read",
+          "sequence.svg"
+        ],
+        [
+          "Read",
+          "check.mjs"
+        ],
+        [
+          "Write",
+          "output.html"
+        ]
+      ],
+      "output": "explain-with.html",
+      "output_sha256": "f07723ef2a5aac1332a1f17b0ea9aff05e58313dd4ed00add0de89d9bea2dddc",
+      "duration_ms": 81480,
+      "views": [
+        {
+          "view": "light",
+          "figures": 1,
+          "first_figure": true,
+          "errors": [],
+          "warnings": []
+        },
+        {
+          "view": "dark",
+          "figures": 1,
+          "first_figure": true,
+          "errors": [],
+          "warnings": []
+        },
+        {
+          "view": "phone",
+          "figures": 1,
+          "first_figure": true,
+          "errors": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "prompt": "deep.txt",
+      "prompt_sha256": "418f0d65cbc675efce0d9751728d0642a0a0b473930d8ac847b5524245ba3055",
+      "reader_doc_available": false,
+      "tool_calls": [
+        [
+          "Glob",
+          ""
+        ],
+        [
+          "Read",
+          "index.js"
+        ],
+        [
+          "Read",
+          "test.js"
+        ],
+        [
+          "Read",
+          "index.d.ts"
+        ],
+        [
+          "Read",
+          "package.json"
+        ],
+        [
+          "Read",
+          "readme.md"
+        ],
+        [
+          "Write",
+          "output.html"
+        ],
+        [
+          "Edit",
+          "output.html"
+        ]
+      ],
+      "output": "deep-without.html",
+      "output_sha256": "5298f0745dc7e9afa203e259836fc5a5b04a0c78eaa69b04d53930706f16e5ad",
+      "duration_ms": 102846,
+      "views": [
+        {
+          "view": "light",
+          "figures": 0,
+          "first_figure": false,
+          "errors": [],
+          "warnings": []
+        },
+        {
+          "view": "dark",
+          "figures": 0,
+          "first_figure": false,
+          "errors": [],
+          "warnings": []
+        },
+        {
+          "view": "phone",
+          "figures": 0,
+          "first_figure": false,
+          "errors": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "prompt": "deep.txt",
+      "prompt_sha256": "418f0d65cbc675efce0d9751728d0642a0a0b473930d8ac847b5524245ba3055",
+      "reader_doc_available": true,
+      "tool_calls": [
+        [
+          "Skill",
+          "reader-doc"
+        ],
+        [
+          "Glob",
+          ""
+        ],
+        [
+          "Read",
+          "deep.md"
+        ],
+        [
+          "Read",
+          "diagrams.md"
+        ],
+        [
+          "Read",
+          "media.md"
+        ],
+        [
+          "Read",
+          "sync.md"
+        ],
+        [
+          "Read",
+          "page.html"
+        ],
+        [
+          "Read",
+          "index.js"
+        ],
+        [
+          "Read",
+          "test.js"
+        ],
+        [
+          "Read",
+          "index.d.ts"
+        ],
+        [
+          "Read",
+          "package.json"
+        ],
+        [
+          "Read",
+          "readme.md"
+        ],
+        [
+          "Write",
+          "output.html"
+        ]
+      ],
+      "output": "deep-with.html",
+      "output_sha256": "093c8a94a983aa1582924d80f6089ff60d5283c63013bf519e1b09807ed00768",
+      "duration_ms": 169069,
+      "views": [
+        {
+          "view": "light",
+          "figures": 2,
+          "first_figure": true,
+          "errors": [],
+          "warnings": []
+        },
+        {
+          "view": "dark",
+          "figures": 2,
+          "first_figure": true,
+          "errors": [],
+          "warnings": []
+        },
+        {
+          "view": "phone",
+          "figures": 2,
+          "first_figure": true,
+          "errors": [],
+          "warnings": []
+        }
+      ]
+    }
+  ]
+}
