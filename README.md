@@ -156,13 +156,21 @@ If you already installed reader-doc with `install.sh`, keep using that installat
 
 ### Manual installation
 
-On macOS or Linux, run these commands, then open a new session.
+On macOS or Linux, these commands install personal links for both tools. Open a new session afterward.
 
 ```sh
 git clone https://github.com/raw-anvil/reader-doc.git
 cd reader-doc
 sh install.sh both
 ```
+
+For a single project, use the following command in place of the last line. Replace the example path with the existing project directory. Keep the reader-doc checkout separate.
+
+```sh
+sh install.sh both --project "/path/to/my project"
+```
+
+This creates links under the selected project's `.claude/skills`, `.codex/skills` and `.agents/skills`. Use `claude` or `codex` in place of `both` to select one tool. Project mode rejects symbolic links in the tool and skills directories to avoid writing outside the project. The new links point to your local checkout by absolute path. Keep them out of shared commits.
 
 <details>
 <summary>Install for one tool, check paths or update</summary>
