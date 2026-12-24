@@ -41,6 +41,28 @@ def fixture(tmp):
             assert any('Clipped text: Clipping' in issue for issue in view['bad'])
         else:
             assert view['bad'] == ['Missing from default text: privateCall()'], view
+    # Simulate repeated preview and cancellation without a system print dialog.
+    grouped = render('''<h1>Print preview</h1>
+    <details name="group" open><summary>First</summary><p>One</p></details>
+    <details name="group"><summary>Second</summary><p>Two</p></details>''')
+    probe = '''<script>
+    const folds = [...document.querySelectorAll('main details')];
+    let restored = true;
+    for (let i = 0; i < 2; i++) {
+      window.dispatchEvent(new Event('beforeprint'));
+      window.dispatchEvent(new Event('beforeprint'));
+      const expanded = folds.every(d => d.open);
+      window.dispatchEvent(new Event('afterprint'));
+      if (!expanded || !folds[0].open || folds[1].open ||
+          !folds.every(d => d.getAttribute('name') === 'group')) {
+        restored = false;
+      }
+    }
+    if (restored) document.querySelector('h1').textContent = 'State restored';
+    </script>'''
+    page.write_text(grouped.replace('</body>', probe + '</body>'))
+    views = inspect(page, tmp, '--require-visible', 'State restored')
+    assert all(not view['bad'] for view in views.values()), views
     page.write_text(render('<h1>No hidden evidence</h1>'))
     assert len(inspect(page, tmp, '--expanded')) == 3
 

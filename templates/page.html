@@ -177,7 +177,8 @@ svg .band{fill:var(--warn-soft)}svg .bar{fill:var(--mute)}svg .bar.a{fill:var(--
  td{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;padding:3px 0}
  td::before{content:attr(data-th);font-size:13px;color:var(--mute);line-height:1.8}
 }
-@media print{.side,.pick,.swipe{display:none!important}.layout{display:block!important}.off{opacity:1}}
+@media print{.side,.pick,.swipe{display:none!important}.layout{display:block!important}.off{opacity:1}
+ pre,pre.code,pre.shot{white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible}}
 </style>
 </head>
 <body>
@@ -264,16 +265,24 @@ svg .band{fill:var(--warn-soft)}svg .bar{fill:var(--mute)}svg .bar.a{fill:var(--
 <script>
 (function () {
   var $$ = function (q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); };
-  var forPrint = [];
+  var forPrint;
   window.addEventListener('beforeprint', function () {
-    document.querySelectorAll('main details:not([open])').forEach(function (d) {
-      forPrint.push(d);
-      d.open = true;
+    if (forPrint) return;
+    // Named groups allow only one open member. Ungroup before opening any.
+    forPrint = $$('main details').map(function (d) {
+      var state = { fold: d, open: d.open, name: d.getAttribute('name') };
+      d.removeAttribute('name');
+      return state;
     });
+    forPrint.forEach(function (s) { s.fold.open = true; });
   });
   window.addEventListener('afterprint', function () {
-    forPrint.forEach(function (d) { d.open = false; });
-    forPrint = [];
+    if (!forPrint) return;
+    forPrint.forEach(function (s) { s.fold.open = s.open; });
+    forPrint.forEach(function (s) {
+      if (s.name !== null) s.fold.setAttribute('name', s.name);
+    });
+    forPrint = null;
   });
   var box = document.querySelector('.side details'), toc = document.querySelector('.list'), now = document.querySelector('.now');
   var small = matchMedia('(max-width:960px)'), bands = document.body.classList.contains('bands'), nav = bands || document.body.classList.contains('toc'), items = [];
