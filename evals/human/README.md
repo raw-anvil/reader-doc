@@ -38,3 +38,18 @@ Report sample sizes and incomplete assignments. A block of 20 balances assignmen
 Run `python3 -m http.server 8563 --bind 127.0.0.1 -d docs` from the repository root and open [the local test](http://127.0.0.1:8563/study.html).
 
 Run `python3 evals/human/build.py` after changing the [questions](../reader/quiz.txt) or preview bundle. Both inputs determine the test version. Increment the protocol in the builder when assignment, scoring or timing rules change. Check with `python3 evals/human/build.py --check` and `node evals/human/test.mjs`.
+
+## Keyboard navigation
+
+On small screens, the reading material stays above the questions. The page reserves its height when scrolling to a focused control. The original layout applied a margin to the question group, but focus moves to individual answers.
+
+With the same 20 saved documents, a fixed choice order and Chrome, we checked each focused control's center while tabbing forward through four answer groups to Submit and back again. Each size has 180 focus checks. No answers were submitted.
+
+| Viewport | Covered by the document at 7ed52dd | Covered after the fix |
+|---|---:|---:|
+| 390 × 844 | 40 | 0 |
+| 740 × 340 | 160 | 0 |
+| 320 × 480 | 32 | 0 |
+| 1280 × 800 | 0 | 0 |
+
+To reproduce, start the local server above. With playwright-core available and CHROME_PATH set to your Chrome executable, run `node evals/human/keyboard.cjs`. Pass a different local base URL as the first argument to compare another checkout. The test uses viewport emulation and native keyboard events. It does not assess physical devices, screen readers or human performance.
