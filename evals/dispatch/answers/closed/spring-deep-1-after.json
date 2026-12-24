@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "07daddde59bdd22451edb9ca9fc806273988f091a56976fce331f3d9623277f6",
+  "answers": [
+    [
+      "C",
+      "ResolvableType.forInstance(event) → a ResolvableType for this event"
+    ],
+    [
+      "C",
+      "No executor A runs on publisher thread then B on publisher thread"
+    ],
+    [
+      "B",
+      "An accepted submission hands A to the executor and B runs on the publisher thread"
+    ],
+    [
+      "C",
+      "It is submitted only if the executor is non-null and supportsAsyncExecution() returns true"
+    ],
+    [
+      "A",
+      "Only a thrown RejectedExecutionException triggers the inline fallback"
+    ],
+    [
+      "C",
+      "The handler receives every Throwable that escapes doInvokeListener"
+    ],
+    [
+      "C",
+      "Without an ErrorHandler , a failure in an inline listener stops the loop."
+    ],
+    [
+      "A",
+      "listener.onApplicationEvent(event)"
+    ],
+    [
+      "B",
+      "A null message is always suppressed."
+    ],
+    [
+      "C",
+      "Any other message Rethrown, then follows the ordinary failure table above"
+    ]
+  ],
+  "usd": 0.0024729,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

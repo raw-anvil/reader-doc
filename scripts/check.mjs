@@ -11,9 +11,18 @@ import { pathToFileURL } from 'node:url';
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i < 0 ? null : args.splice(i, 2)[1]; };
 const outArg = opt('--out');
+const required = [];
+while (args.includes('--require-visible')) {
+  const term = opt('--require-visible')?.trim();
+  if (!term || term.startsWith('--')) {
+    console.error('Each --require-visible needs a nonempty literal.');
+    process.exit(2);
+  }
+  required.push(term);
+}
 const asJson = args.includes('--json');
 const file = args.find((a) => !a.startsWith('--'));
-if (!file || !existsSync(file)) { console.error('Usage: node check.mjs <page.html> [--out <dir>] [--json]'); process.exit(2); }
+if (!file || !existsSync(file)) { console.error('Usage: node check.mjs <page.html> [--out <dir>] [--json] [--require-visible <text>]…'); process.exit(2); }
 const page = resolve(file);
 const out = resolve(outArg ?? join(dirname(page), 'shots'));
 mkdirSync(out, { recursive: true });
@@ -27,11 +36,18 @@ const VIEWS = [
   { name: 'phone', width: 390, height: 844, scheme: 'light', mobile: true },
 ];
 
-function inspect(isPhone) {
+function inspect(isPhone, required) {
   const bad = [], warn = [];
   const seen = (el) => { const s = getComputedStyle(el), r = el.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05 && r.width > 0 && r.height > 0; };
   const cut = (t) => { t = t.replace(/\s+/g, ' ').trim(); return t.length > 28 ? t.slice(0, 28) + '…' : t; };
   const W = document.documentElement.clientWidth;
+  if (required.length) {
+    const normalize = text => text.replace(/\s+/g, ' ').trim();
+    const visible = normalize(document.body.innerText);
+    for (const term of required) {
+      if (!visible.includes(normalize(term))) bad.push('Missing from default text: ' + term);
+    }
+  }
 
   if (document.documentElement.scrollWidth > W + 1) {
     const who = [...document.body.querySelectorAll('*')].find((e) => seen(e) && e.getBoundingClientRect().right > W + 1);
@@ -140,7 +156,7 @@ try {
     await send('Page.navigate', { url: pathToFileURL(page).href });
     await Promise.race([load, new Promise((r) => setTimeout(r, 10000))]);
     await new Promise((r) => setTimeout(r, 400));
-    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: `(${inspect})(${!!v.mobile})`, returnByValue: true });
+    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: `(${inspect})(${!!v.mobile}, ${JSON.stringify(required)})`, returnByValue: true });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? 'Page inspection failed');
     const r = result.value, stem = basename(page).replace(/\.html?$/, '');
     const grab = async (clip) => (await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, scale: 1, ...clip } })).data;

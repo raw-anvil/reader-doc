@@ -25,6 +25,8 @@ jobs:
       - run: node --check docs/site.js
       - run: python3 evals/disclosure/measure.py
       - run: python3 evals/concise/compare.py
+      - run: python3 evals/dispatch/replay.py
+      - run: python3 evals/dispatch/visible.py
       - run: python3 evals/human/build.py --check
       - run: node --check docs/study.mjs
       - run: node evals/human/test.mjs
