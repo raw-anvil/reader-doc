@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {plan, projects, invitationSlots, validate, summarize, balanced} from '../../docs/metrics.mjs';
+import {plan, projects, invitationSlots, validate, summarize, timingStatus, balanced} from '../../docs/metrics.mjs';
 
 const block = Array.from({length:20}, (_,slot) => ({slot}));
 const counts = new Map();
@@ -35,12 +35,12 @@ for (const change of [{answers:[0,1,2,3]}, {answers:[]}, {arm:'skill'}, {ms:0}, 
   assert.throws(() => validate(record,'v'));
 }
 assert.throws(() => validate(a,'old'));
-assert.deepEqual(summarize([a,b,c]), {
+assert.deepEqual(summarize([a,b,c],true), {
   count:3,timed:2,plain:{correct:3,percent:25,ms:1500},
   skill:{correct:9,percent:75,ms:850},points:50,delta:-650
 });
 assert.equal(summarize([c]).delta,null);
-assert.equal(summarize([a,b,sample(3,100,2000)]).delta,-300);
+assert.equal(summarize([a,b,sample(3,100,2000)],true).delta,-300);
 
 // All possible invitation lists, including teams smaller than a full block.
 for (let seed = 0; seed < 20; seed++) {
@@ -70,3 +70,26 @@ for (let seed = 0; seed < 20; seed++) {
     }
   }
 }
+
+// Both arms must qualify before either duration enters team statistics.
+for (const slot of [0,5]) {
+  for (const ms of [4999,3600001]) {
+    for (const pair of [sample(slot,ms,7000),sample(slot,6000,ms)]) {
+      assert.equal(timingStatus(pair),'duration');
+      assert.equal(summarize([pair]).delta,null);
+      assert.equal(summarize([pair],true).timed,1);
+    }
+  }
+  assert.equal(timingStatus(sample(slot,5000,3600000)),'eligible');
+  assert.equal(timingStatus(sample(slot,4999,8000,true)),'interrupted');
+}
+const mixed = [
+  sample(0,8000,6000), sample(1,4999,6000),
+  sample(2,11000,3600001), sample(3,9000,10000,true)
+];
+assert.deepEqual(summarize(mixed), {
+  count:4,timed:1,plain:{correct:4,percent:25,ms:8000},
+  skill:{correct:12,percent:75,ms:6000},points:50,delta:-2000
+});
+assert.equal(summarize(mixed,true).timed,3);
+assert.equal(summarize(mixed,true).delta,1001);

@@ -53,8 +53,18 @@ function median(values) {
   return (sorted[mid] + sorted[sorted.length - 1 - mid]) / 2;
 }
 
-export function summarize(records) {
-  const clean = records.filter(s => !s.rounds.some(r => r.interrupted));
+// Test both raw durations before rounding for the public API.
+export function timingStatus(session) {
+  if (session.rounds.some(r => r.interrupted)) return 'interrupted';
+  if (session.rounds.some(r => r.ms < 5000 || r.ms > 3600000)) return 'duration';
+  return 'eligible';
+}
+
+export function summarize(records, includeOutliers = false) {
+  const clean = records.filter(session => {
+    const status = timingStatus(session);
+    return status === 'eligible' || (includeOutliers && status === 'duration');
+  });
   const stats = {count:records.length, timed:clean.length};
   for (const arm of arms) {
     const get = s => s.rounds.find(r => r.arm === arm);
