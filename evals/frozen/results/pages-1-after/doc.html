@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offset vs cursor pagination: what happens when a row arrives between pages</title>
+
+<!-- Fill the title and main content. Remove unused blocks. Use body class="toc" for long guides or "bands" for up to seven chapters without subsections. Embed SVGs inside .fig and keep all assets local. -->
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;
+--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb;
+--sans:system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:24px}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 var(--sans);word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--a);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px;border-radius:4px}
+h1,h2,h3,h4,p,figure,ul,ol,dl,dd,pre{margin:0}
+h1{font-size:clamp(28px,3.6vw,38px);line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.3;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:20px;line-height:1.4;letter-spacing:-.01em;text-wrap:balance}
+h4,h2.small{font-size:16px;line-height:1.5;letter-spacing:0}
+code{font:.87em var(--mono);background:var(--panel);border-radius:4px;padding:1px 5px}
+pre{font:13px/1.65 var(--mono);background:var(--panel);border-radius:8px;padding:14px 16px;overflow-x:auto;word-break:normal;overflow-wrap:normal}
+pre code{font:inherit;background:none;padding:0}
+pre b{color:var(--a)}
+
+
+.side{display:none}
+main{padding:0 20px 96px}
+.hero,.chapter{max-width:880px;margin-inline:auto}
+
+
+.toc .layout{display:grid;grid-template-columns:268px minmax(0,1fr);align-items:start}
+.toc .side{display:block;position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:28px 14px 40px 20px;border-right:1px solid var(--line)}
+.side summary{display:none}
+.list,.list ol{list-style:none;padding:0}
+.list{display:grid;gap:12px}
+.list a{display:block;padding:4px 8px;border-radius:6px;color:var(--fg2);font-size:13.5px;line-height:1.45;text-decoration:none}
+.list>li>a{color:var(--fg);font-weight:700;font-size:14.5px}
+.list ol{margin-left:12px}
+.list a:hover{background:var(--panel)}
+.list a[aria-current]{background:var(--a-soft);color:var(--a);font-weight:700}
+.toc main{padding:0 clamp(20px,4vw,56px) 96px}
+.toc :is(.hero,.chapter){max-width:1040px;margin-inline:0}
+.hero{padding-top:44px;display:grid;gap:22px}
+.chapter{margin-top:52px;display:grid;gap:28px}
+.toc .chapter{margin-top:64px;padding-top:36px;border-top:3px solid var(--fg);gap:44px}
+.chapter>header{display:grid;gap:8px}
+.sec{display:grid;gap:16px}
+.sec>*,.chapter>*,.chapter>header>*,.hero>*{max-width:44em}
+:is(.sec,.chapter,.hero)>:is(.wide,.sec,figure){max-width:none}
+.lead{font-size:18px;color:var(--fg2)}
+.meta,.note,.ref,figcaption{font-size:14px;color:var(--fg2);line-height:1.6}
+.ref{font-family:var(--mono);font-size:12.5px;color:var(--mute)}
+:is(.sec,.chapter) :is(ul,ol):not([class]){padding-left:1.25em;display:grid;gap:6px}
+
+
+.gist{list-style:none;padding:0;display:grid;gap:14px}
+.gist li{border-top:1px solid var(--line);padding-top:12px;color:var(--fg2);font-size:15px}
+.gist b{display:block;color:var(--fg);font-size:16.5px}
+.shot{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.shot>p{padding:10px 16px;font-size:13.5px;color:var(--fg2);border-bottom:1px solid var(--line)}
+.shot>pre{border-radius:0}
+
+
+.ask{border:2px solid var(--a);border-radius:10px;padding:16px 20px;display:grid;gap:8px}
+.ask ol,.ask ul{margin:0;padding-left:1.3em;display:grid;gap:6px}
+
+.nums{display:flex;flex-wrap:wrap;gap:14px 36px}
+.nums b{display:block;font-size:28px;line-height:1.25;letter-spacing:-.02em}
+.nums span{font-size:14px;color:var(--fg2)}
+
+
+.tag{display:inline-block;font:700 12px/1.6 var(--sans);padding:0 7px;border-radius:4px;background:var(--b-soft);color:var(--b);white-space:nowrap;vertical-align:2px}
+
+
+.trace{list-style:none;padding:0;counter-reset:s}
+.trace>li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,1fr);gap:6px 18px;padding:18px 0;border-top:1px solid var(--line)}
+.trace>li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--a-soft);color:var(--a);font-weight:800;font-size:14px;display:grid;place-items:center}
+.trace p{color:var(--fg2);font-size:15px}
+
+
+.code{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.code>p{padding:9px 16px;font:12.5px/1.5 var(--mono);color:var(--mute);border-bottom:1px solid var(--line)}
+.code>pre{border-radius:0}
+.code i{font-style:normal;font-family:var(--sans);font-weight:800;color:var(--b)}
+.code>.lines{list-style:none;padding:12px 16px;display:grid;gap:7px;border-top:1px solid var(--line);font-size:15px;color:var(--fg2)}
+.lines li{display:grid;grid-template-columns:22px minmax(0,1fr)}
+.lines li>b{color:var(--b)}
+
+
+.facets{display:grid;border-top:1px solid var(--line)}
+.facets>div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.facets dt{font-weight:700;font-size:14.5px}
+.facets dd{font-size:15px;color:var(--fg2)}
+
+
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:15px;line-height:1.55}
+th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;color:var(--mute);border-bottom:2px solid var(--fg);white-space:nowrap}
+tbody th{font-weight:700}
+td{color:var(--fg2)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.pair>div{display:grid;gap:10px;align-content:start;border-top:3px solid var(--a);padding-top:12px}
+.pair>.other{border-color:var(--b)}
+.pair p,.pair li{font-size:15px;color:var(--fg2)}
+
+
+figure{display:grid;gap:10px}
+.swipe{display:none}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;height:auto;min-width:720px}
+svg text{font:14px var(--sans);fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.b{fill:var(--b-soft);stroke:var(--b)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg .ln.a{stroke:var(--a);stroke-width:2.2}svg .dash{stroke-dasharray:5 4}
+svg .head{fill:var(--fg2)}
+svg .lane{fill:var(--panel)}svg .rule,svg .mark{fill:none;stroke:var(--line);stroke-width:1.4}svg .mark{stroke:var(--fg2)}
+svg .box.off2{stroke:var(--line);stroke-dasharray:5 4}svg .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg .band{fill:var(--warn-soft)}svg .bar{fill:var(--mute)}svg .bar.a{fill:var(--a)}svg .bar.w{fill:var(--warn)}svg .hatch{fill:var(--mute)}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{font:600 14px var(--sans);min-height:38px;padding:6px 14px;border-radius:19px;border:1px solid var(--line);background:var(--bg);color:var(--fg2);cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.off{opacity:.18}
+.panel{border-left:3px solid var(--a);padding:2px 0 2px 16px;display:grid;gap:8px}
+
+
+.fold{border:1px solid var(--line);border-radius:8px}
+.fold>summary{cursor:pointer;padding:12px 16px;font-weight:700}
+.fold>summary span{font-weight:400;color:var(--fg2);font-size:14px;margin-left:6px}
+.fold>div{padding:4px 16px 16px;display:grid;gap:14px}
+
+
+.bands .layout{display:block}
+.bands .side{display:block;position:sticky;top:0;z-index:5;max-height:none;padding:0;border:0;border-bottom:1px solid var(--line);background:var(--bg)}
+.bands .list{display:flex;overflow-x:auto;gap:4px;padding:8px max(20px,calc(50vw - 540px))}
+.bands .list>li{flex:none}
+.bands .list a{white-space:nowrap;font-size:15px;padding:8px 12px}
+.bands .list ol{display:none}
+.bands main{padding-inline:0}
+.bands .hero,.bands .chapter{max-width:none;margin:0;padding:clamp(44px,6vw,80px) max(20px,calc(50vw - 540px))}
+.bands .chapter:nth-of-type(odd){background:var(--panel)}
+.bands .chapter:nth-of-type(odd) :is(pre,code){background:var(--bg)}
+.bands h2{font-size:clamp(28px,4vw,40px)}
+.bands :is(.chapter,.sec){scroll-margin-top:48px}
+
+@media(max-width:960px){
+ html{scroll-padding-top:68px}
+ .toc .layout{display:block}
+ .toc .side{z-index:5;max-height:none;overflow:visible;padding:0;border-right:0;border-bottom:1px solid var(--line);background:var(--bg)}
+ .toc .side summary{display:flex;gap:10px;padding:13px 20px;font-size:14.5px;font-weight:700;cursor:pointer}
+ .side .now{font-weight:400;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .toc .list{max-height:70vh;overflow-y:auto;padding:4px 12px 20px}
+ .hero{padding-top:28px}
+}
+@media(max-width:760px){
+ .pair{grid-template-columns:minmax(0,1fr)}
+ .facets>div{grid-template-columns:minmax(0,1fr);gap:2px}
+ .trace>li{grid-template-columns:32px minmax(0,1fr)}
+ .trace>li>:nth-child(n+2){grid-column:2}
+ .swipe{display:block;font-size:13px;color:var(--mute)}
+
+ table{min-width:0}table,tbody,tr,th,td{display:block}thead{display:none}
+ tr{padding:14px 0;border-bottom:1px solid var(--line)}
+ tbody th,td{border:0;padding:0}tbody th{font-size:16px;margin-bottom:6px}
+ td{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;padding:3px 0}
+ td::before{content:attr(data-th);font-size:13px;color:var(--mute);line-height:1.8}
+}
+@media print{.side,.pick,.swipe{display:none!important}.layout{display:block!important}.off{opacity:1}}
+</style>
+</head>
+<body class="toc">
+<div class="layout">
+<aside class="side"><details open><summary>Contents <span class="now"></span></summary><nav aria-label="Contents"><ol class="list"></ol></nav></details></aside>
+<main>
+<header class="hero">
+<h1>Offset vs cursor pagination: what happens when a row arrives between pages</h1>
+<p class="lead">Offset says “skip this many rows”. Cursor says “give me IDs below the last one I saw”. In our toy service, inserting 95 after page one makes offset page two repeat 80, while cursor page two returns 70 and 60.</p>
+<figure><div class="fig" tabindex="0"><svg viewBox="0 0 832 212" role="img" aria-label="Page size 2, IDs sorted high to low, 95 inserted between requests"><rect class="box a" x="4" y="4" width="166" height="42" rx="7"/><text class="t" x="14" y="30">List at page 1</text><rect class="box" x="184" y="4" width="308" height="42" rx="7"/><text class="m" x="338" y="30">90, 80, 70, 60</text><rect class="box" x="506" y="4" width="308" height="42" rx="7"/><text class="m" x="660" y="30">returns → 90, 80</text><rect class="box a" x="4" y="56" width="166" height="42" rx="7"/><text class="t" x="14" y="82">List at page 2</text><rect class="box" x="184" y="56" width="308" height="42" rx="7"/><text class="m" x="338" y="82">95, 90, 80, 70, 60</text><rect class="box" x="506" y="56" width="308" height="42" rx="7"/><text class="m" x="660" y="82">95 is new</text><rect class="box a" x="4" y="108" width="166" height="42" rx="7"/><text class="t" x="14" y="134">Offset page 2</text><rect class="box" x="184" y="108" width="308" height="42" rx="7"/><text class="m" x="338" y="134">skip 2 rows: 95, 90</text><rect class="box" x="506" y="108" width="308" height="42" rx="7"/><text class="m" x="660" y="134">returns → 80, 70 (80 repeats)</text><rect class="box a" x="4" y="160" width="166" height="42" rx="7"/><text class="t" x="14" y="186">Cursor page 2</text><rect class="box" x="184" y="160" width="308" height="42" rx="7"/><text class="m" x="338" y="186">keep IDs &lt; 80</text><rect class="box" x="506" y="160" width="308" height="42" rx="7"/><text class="m" x="660" y="186">returns → 70, 60</text></svg></div><figcaption>Page size 2, IDs sorted high to low, 95 inserted between requests</figcaption></figure>
+</header>
+
+<section class="chapter" id="setup"><header><h2>Start with one list and two requests</h2></header>
+<p><strong>Question: what does the client hold after page one?</strong></p>
+<p><em>Pagination</em> means returning a long list in small pieces called pages. The toy service holds unique IDs in descending order: <code>[90, 80, 70, 60]</code>. Every page has at most 2 IDs.</p>
+<p>Page one is <code>[90, 80]</code> with either method. The difference is what the client sends next:</p>
+<div class="table wide"><table>
+<thead><tr><th>Method</th><th>Client remembers</th><th>Page two request</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Offset</td><td>2 rows already taken</td><td><code>offset=2, size=2</code></td><td>Count from the top, skip 2, take 2</td></tr>
+<tr><td>Cursor</td><td>Last seen ID, 80</td><td><code>below=80, size=2</code></td><td>Keep IDs strictly below 80, take 2</td></tr>
+</tbody></table></div>
+<p>A <em>cursor</em> is the bookmark the client sends back. Here it is just the number 80. “Strictly below” means 80 itself is excluded. The request spelling is illustrative, not a real API.</p>
+<p><strong>Prerequisites:</strong> you can read a list and compare numbers. If you already know both request rules, skip to the insertion.</p>
+<pre><code>def offset_page(ids, offset, size=2):
+    ordered = sorted(ids, reverse=True)
+    return ordered[offset:offset + size]
+
+def cursor_page(ids, below=None, size=2):
+    ordered = sorted(ids, reverse=True)
+    return [i for i in ordered if below is None or i &lt; below][:size]</code></pre>
+<p>This Python is a model of the two rules. It says nothing about how a database runs them or how fast they are.</p>
+<p><strong>Try it:</strong> with no change to the list, what is page two each way?</p>
+<details><summary>Show answer</summary><p>Both return <code>[70, 60]</code>. Offset skips 90 and 80. Cursor keeps the IDs below 80. With an unchanged list, the two agree.</p></details>
+</section>
+
+<section class="chapter" id="offset"><header><h2>Offset repeats 80 because positions moved</h2></header>
+<p><strong>Question: which rows does “skip 2” skip now?</strong></p>
+<ol>
+<li>The service inserts 95. Descending order gives <code>[95, 90, 80, 70, 60]</code>.</li>
+<li>The client still asks for <code>offset=2</code>.</li>
+<li>The service skips the current first two rows, 95 and 90.</li>
+<li>It takes the next two: <code>[80, 70]</code>.</li>
+</ol>
+<div class="table wide"><table>
+<thead><tr><th>Position (0-based)</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead>
+<tbody>
+<tr><td>Before insert</td><td>90</td><td>80</td><td>70</td><td>60</td><td>none</td></tr>
+<tr><td>After insert</td><td>95</td><td>90</td><td>80</td><td>70</td><td>60</td></tr>
+<tr><td>Offset page two</td><td>skip</td><td>skip</td><td>take</td><td>take</td><td>later</td></tr>
+</tbody></table></div>
+<p>The client sees <code>90, 80, 80, 70</code>. The offset counts rows, not the particular rows you already saw. It has not seen 95 either.</p>
+<p><strong>Try it:</strong> instead of inserting 95, delete 90 after page one. What is offset page two?</p>
+<details><summary>Show answer</summary><p>The list is <code>[80, 70, 60]</code>. Skipping 2 removes 80 and 70, so page two is <code>[60]</code>. The client never receives 70. A deletion can cause a skip.</p></details>
+</section>
+
+<section class="chapter" id="cursor"><header><h2>Cursor continues below 80</h2></header>
+<p><strong>Question: why does 95 not disturb page two?</strong></p>
+<ol>
+<li>The current list is <code>[95, 90, 80, 70, 60]</code>.</li>
+<li>The condition is <code>ID &lt; 80</code>.</li>
+<li>95, 90 and 80 fail it. 70 and 60 pass.</li>
+<li>Page two is <code>[70, 60]</code>. The new cursor is 60.</li>
+</ol>
+<p>The boundary is a value, so adding rows above it does not move it. Unique IDs matter: if two rows shared ID 80 and page one ended between them, <code>&lt; 80</code> would skip the second one.</p>
+<p><strong>Try it:</strong> delete 80, the cursor's own row, after page one. Does <code>below=80</code> still work?</p>
+<details><summary>Show answer</summary><p>Yes. The list is <code>[90, 70, 60]</code> and page two is <code>[70, 60]</code>. The comparison needs the number 80, not a row with that ID.</p></details>
+</section>
+
+<section class="chapter" id="fresh"><header><h2>A fresh read starts over and can see 95</h2></header>
+<p><strong>Question: did cursor pagination lose 95?</strong></p>
+<p>Continuing with <code>below=80</code> will never return 95, because 95 is not below 80. A <em>fresh read</em> drops the old offset or cursor and asks for page one again. The list is now <code>[95, 90, 80, 70, 60]</code>.</p>
+<figure><div class="fig" tabindex="0"><svg viewBox="0 0 832 212" role="img" aria-label="Fresh read after the insert, assuming no further changes"><rect class="box a" x="4" y="4" width="166" height="42" rx="7"/><text class="t" x="14" y="30">Request</text><rect class="box" x="184" y="4" width="308" height="42" rx="7"/><text class="m" x="338" y="30">Offset returns</text><rect class="box" x="506" y="4" width="308" height="42" rx="7"/><text class="m" x="660" y="30">Cursor returns</text><rect class="box a" x="4" y="56" width="166" height="42" rx="7"/><text class="t" x="14" y="82">Page 1</text><rect class="box" x="184" y="56" width="308" height="42" rx="7"/><text class="m" x="338" y="82">offset=0 → 95, 90</text><rect class="box" x="506" y="56" width="308" height="42" rx="7"/><text class="m" x="660" y="82">no cursor → 95, 90</text><rect class="box a" x="4" y="108" width="166" height="42" rx="7"/><text class="t" x="14" y="134">Page 2</text><rect class="box" x="184" y="108" width="308" height="42" rx="7"/><text class="m" x="338" y="134">offset=2 → 80, 70</text><rect class="box" x="506" y="108" width="308" height="42" rx="7"/><text class="m" x="660" y="134">below=90 → 80, 70</text><rect class="box a" x="4" y="160" width="166" height="42" rx="7"/><text class="t" x="14" y="186">Page 3</text><rect class="box" x="184" y="160" width="308" height="42" rx="7"/><text class="m" x="338" y="186">offset=4 → 60</text><rect class="box" x="506" y="160" width="308" height="42" rx="7"/><text class="m" x="660" y="186">below=70 → 60</text></svg></div><figcaption>Fresh read after the insert, assuming no further changes</figcaption></figure>
+<p>Both walks now include 95. They match only because nothing else changes during them. The old cursor, 80, and the new first-page cursor, 90, belong to different walks.</p>
+<p><strong>Try it:</strong> the client refreshes page one but then reuses its old <code>below=80</code> for page two. What has it seen?</p>
+<details><summary>Show answer</summary><p>Page one is <code>[95, 90]</code> and the next response is <code>[70, 60]</code>. It did not receive 80 in this new walk. After a fresh page one, use the cursor from that response, 90.</p></details>
+</section>
+
+<section class="chapter" id="limits"><header><h2>A cursor is a boundary, not a frozen copy</h2></header>
+<p><strong>Question: does a cursor show the list as it was at page one?</strong></p>
+<p>No. In this service each request reads the list as it is at that moment. The cursor only filters by ID. <em>Snapshot isolation</em> is a database guarantee about reading a consistent version of data. Nothing in this toy service provides it.</p>
+<p>For example, start again from the original list, take page one, then insert 65 and delete 70. The list is <code>[90, 80, 65, 60]</code>. Cursor page two is <code>[65, 60]</code>: the new 65 appears and 70 is gone.</p>
+<div class="table wide"><table>
+<thead><tr><th>Claim</th><th>Verdict</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>A cursor keeps changes above the boundary from shifting the next page</td><td>True here</td><td>Those IDs fail <code>ID &lt; 80</code></td></tr>
+<tr><td>A cursor hides all later inserts</td><td><strong>False</strong></td><td>65 is below 80, so it appears</td></tr>
+<tr><td>A cursor preserves deleted rows</td><td><strong>False</strong></td><td>Each request reads the current list</td></tr>
+<tr><td>A cursor walk sees every current row</td><td><strong>False</strong></td><td>95 arrived above the boundary</td></tr>
+<tr><td>Offset is always wrong</td><td><strong>False</strong></td><td>It matches cursor on an unchanged list, and can request a position directly</td></tr>
+</tbody></table></div>
+<p><strong>Choosing:</strong> a cursor suits “show me older items after these” when the list changes. Offset suits “skip to row N” when shifting rows are acceptable.</p>
+<p><strong>Try it:</strong> from the original list, only 75 is inserted after page one. Compare page two.</p>
+<details><summary>Show answer</summary><p>The list is <code>[90, 80, 75, 70, 60]</code>. Both return <code>[75, 70]</code>. An insert below the page-one rows does not shift the two rows that offset skips.</p></details>
+</section>
+
+<section class="chapter" id="exercises"><header><h2>Exercises: work them before opening the answers</h2></header>
+<p>Each question starts from <code>[90, 80, 70, 60]</code> after page one, <code>[90, 80]</code>, unless it says otherwise.</p>
+<details><summary>1. Insert 95 and 93. What is page two each way?</summary><p>The list is <code>[95, 93, 90, 80, 70, 60]</code>. Offset 2 returns <code>[90, 80]</code>, the whole of page one again. Cursor below 80 returns <code>[70, 60]</code>.</p></details>
+<details><summary>2. Delete 80. What is page two each way?</summary><p>The list is <code>[90, 70, 60]</code>. Offset 2 returns <code>[60]</code> and skips 70. Cursor below 80 returns <code>[70, 60]</code>.</p></details>
+<details><summary>3. A developer writes <code>ID &lt;= 80</code> for the cursor. With 95 inserted, what returns?</summary><p><code>[80, 70]</code>. The boundary row repeats. The rule must be strictly below.</p></details>
+<details><summary>4. With 95 inserted, you finish cursor page two, <code>[70, 60]</code>. What does <code>below=60</code> return?</summary><p><code>[]</code>. No ID is below 60. The walk ends without returning 95.</p></details>
+<details><summary>5. A user wants to see the newest item after the insert. What should the client do?</summary><p>Start a fresh read with no cursor. It returns <code>[95, 90]</code>. Continue that walk with <code>below=90</code>.</p></details>
+<h3>Come back in a few days</h3>
+<details><summary>6. Explain in one sentence each what offset and cursor remember.</summary><p>Offset remembers how many rows to skip. This cursor remembers the last seen ID, the boundary for the next page.</p></details>
+<details><summary>7. Give a change that makes a cursor walk differ from the page-one list, without using 95.</summary><p>One answer: insert 65, which appears on page two. Another: delete 70, which then never appears.</p></details>
+</section>
+
+<section class="chapter" id="scope"><header><h2>What this guide does and does not show</h2></header>
+<p><strong>Source:</strong> the toy service described above, an example with no software version or production code. The results follow from its two rules.</p>
+<p><strong>Not covered:</strong> speed, database indexes, transactions, cursor encoding, backward paging and sorting by non-unique fields. Do not infer any of these from the example.</p>
+<p><strong>Reading order:</strong> read <code>offset_page</code> first, then <code>cursor_page</code>, both in the first chapter.</p>
+</section>
+</main>
+</div>
+<script>
+(function () {
+  var $$ = function (q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); };
+  var box = document.querySelector('.side details'), toc = document.querySelector('.list'), now = document.querySelector('.now');
+  var small = matchMedia('(max-width:960px)'), bands = document.body.classList.contains('bands'), nav = bands || document.body.classList.contains('toc'), items = [];
+  function link(el, title, parent) {
+    var li = document.createElement('li'), a = document.createElement('a');
+    a.href = '#' + el.id; a.textContent = title.textContent; li.appendChild(a); parent.appendChild(li);
+    a.addEventListener('click', function () { if (small.matches && !bands) box.open = false; });
+    items.push({ a: a, el: el }); return li;
+  }
+  $$('.chapter[id]').forEach(function (c) {
+    if (!nav) return;
+    var li = link(c, c.querySelector('h2'), toc), secs = $$('.sec[id]', c);
+    if (!secs.length || bands) return;
+    var ol = document.createElement('ol'); li.appendChild(ol);
+    secs.forEach(function (s) { link(s, s.querySelector('h3'), ol); });
+  });
+  function fit() { box.open = bands || !small.matches; }
+  fit(); small.addEventListener('change', fit);
+  var cur, wait;
+  function mark() {
+    wait = false; var hit = null;
+    items.forEach(function (x) { if (x.el.getBoundingClientRect().top <= 130) hit = x; });
+    if (hit === cur) return;
+    if (cur) cur.a.removeAttribute('aria-current');
+    cur = hit; now.textContent = hit ? hit.a.textContent : '';
+    if (hit) { hit.a.setAttribute('aria-current', 'true'); if (bands) toc.scrollLeft = hit.a.offsetLeft - 40; else if (!small.matches) { var s = document.querySelector('.side'), y = hit.a.offsetTop; if (y < s.scrollTop + 40 || y > s.scrollTop + s.clientHeight - 80) s.scrollTop = y - s.clientHeight / 3; } }
+  }
+  addEventListener('scroll', function () { if (!wait) { wait = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
+
+  $$('.table table').forEach(function (t) {
+    var hs = $$('thead th', t).map(function (h) { return h.textContent; });
+    $$('tbody tr', t).forEach(function (r) { $$('th,td', r).forEach(function (c, i) {
+      if (c.tagName !== 'TD') return;
+      var s = document.createElement('span'); while (c.firstChild) s.appendChild(c.firstChild); c.appendChild(s);
+      c.dataset.th = hs[i] || '';
+    }); });
+  });
+  $$('.fig').forEach(function (f) { var p = document.createElement('p'); p.className = 'swipe'; p.textContent = 'Swipe horizontally to view the diagram.'; f.before(p); });
+
+  $$('[data-picker]').forEach(function (p) {
+    var bs = $$('[data-pick]', p);
+    function show(k) {
+      bs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.pick === k)); });
+      $$('[data-on]', p).forEach(function (e) { e.classList.toggle('off', !!k && e.dataset.on.split(' ').indexOf(k) < 0); });
+      $$('[data-panel]', p).forEach(function (e) { e.hidden = e.dataset.panel !== k; });
+    }
+    bs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.pick); }); });
+    show(bs[0].dataset.pick);
+  });
+
+  function open() { var t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); while (t) { if (t.tagName === 'DETAILS' && t !== box) t.open = true; t = t.parentElement; } }
+  addEventListener('hashchange', open); open();
+})();
+</script>
+</body>
+</html>

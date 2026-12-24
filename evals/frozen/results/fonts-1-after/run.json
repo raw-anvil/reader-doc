@@ -1,0 +1,30 @@
+{
+  "name": "fonts-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 8,
+    "outputTokens": 1055,
+    "cacheReadInputTokens": 35696,
+    "cacheCreationInputTokens": 10938,
+    "webSearchRequests": 0,
+    "costUSD": 0.0578876,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 251,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 10938,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.0578876,
+  "duration_ms": 15731,
+  "output_sha256": "e9e69735ae4b7a94a3735d9f9658e411b8b94db84ef3f0b8b203e73538a56cc2",
+  "denials": 0,
+  "reads": [],
+  "revision": "d04e7689b8e8b9522888110facbe9226bc32d4fe",
+  "prompt_sha256": "2ea6edc9d53a90660f81dc526b6fb8fccdaaa9f0d6f88a379d0d5dc469725262"
+}

@@ -1,0 +1,30 @@
+{
+  "name": "drain-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 8,
+    "outputTokens": 1853,
+    "cacheReadInputTokens": 35595,
+    "cacheCreationInputTokens": 11520,
+    "webSearchRequests": 0,
+    "costUSD": 0.06818550000000001,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 607,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 11520,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.06818550000000001,
+  "duration_ms": 17026,
+  "output_sha256": "999ca752d3dfbaf461f597100dbe6cfbf75415a22d25d983b5d179b8e1d2f705",
+  "denials": 0,
+  "reads": [],
+  "revision": "d04e7689b8e8b9522888110facbe9226bc32d4fe",
+  "prompt_sha256": "74b972dba051afcf8aba819201b0129719056d1edefd1051e8d325f43d85cb36"
+}

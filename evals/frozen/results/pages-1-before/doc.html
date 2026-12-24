@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offset versus cursor pagination: a study guide</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--line:#dfe4ea;--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb}
+@media(prefers-color-scheme:dark){:root{--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--line:#303944;--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:920px;margin:0 auto;padding:36px 20px 96px}
+h1{font-size:clamp(27px,4vw,36px);line-height:1.25;margin:0 0 14px}
+h2{font-size:25px;line-height:1.3;margin:56px 0 6px;padding-top:28px;border-top:3px solid var(--fg)}
+h3{font-size:19px;margin:6px 0 12px}
+a{color:var(--a)}
+code{font:.9em ui-monospace,Menlo,Consolas,monospace;background:var(--panel);border-radius:4px;padding:1px 5px}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:18px 0}
+figure{margin:20px 0}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;height:auto;min-width:680px}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.b{fill:var(--b-soft);stroke:var(--b)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg .ln.a{stroke:var(--a);stroke-width:2.2}svg .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg .head{fill:var(--fg2)}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}
+thead th{border-bottom:2px solid var(--fg);font-size:13px}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0 18px}
+summary{cursor:pointer;padding:10px 16px;font-weight:700}
+details>div{padding:0 16px}
+.meta{font-size:14px;color:var(--fg2)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+<h1>After 95 is inserted, offset repeats 80 while cursor continues at 70</h1>
+<p>Offset pagination remembers <b>how many rows to skip</b>. Cursor pagination remembers <b>the last ID seen</b> and asks for IDs strictly below it. In this toy service, each request reads the list as it is at that moment.</p>
+
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 212" role="img" aria-label="A client asks the list service for pages, the service reads the current ID list, and a writer inserts 95 between the two page requests.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="box b" x="0" y="20" width="170" height="58" rx="8"/><text class="t m" x="85" y="45">Client</text><text class="s m" x="85" y="65">keeps offset or cursor</text>
+<rect class="box a" x="335" y="20" width="170" height="58" rx="8"/><text class="t m" x="420" y="45">List service</text><text class="s m" x="420" y="65">page size 2</text>
+<rect class="box" x="650" y="20" width="190" height="58" rx="8"/><text class="t m" x="745" y="45">ID list</text><text class="s m" x="745" y="65">starts 90, 80, 70, 60</text>
+<path class="ln a" d="M170 40H333" marker-end="url(#ah)"/><text class="s m" x="252" y="31">requests a page</text>
+<path class="ln" d="M335 62H172" marker-end="url(#ah)"/><text class="s m" x="252" y="80">returns up to 2 IDs</text>
+<path class="ln a" d="M505 49H648" marker-end="url(#ah)"/><text class="s m" x="577" y="40">reads</text>
+<rect class="box w" x="650" y="148" width="190" height="58" rx="8"/><text class="t m" x="745" y="173">Writer</text><text class="s m" x="745" y="193">between pages 1 and 2</text>
+<path class="ln w" d="M745 148V80" marker-end="url(#ah)"/><text class="s" x="756" y="119">inserts 95</text>
+</svg></div></figure>
+
+<div class="table" tabindex="0"><table>
+<thead><tr><th>Method</th><th>Page 1</th><th>Page 2 request</th><th>Page 2 after inserting 95</th></tr></thead>
+<tbody>
+<tr><th>Offset</th><td>90, 80</td><td>skip 2, take 2</td><td><b>80, 70</b> (80 repeats)</td></tr>
+<tr><th>Cursor</th><td>90, 80</td><td>ID &lt; 80, take 2</td><td><b>70, 60</b></td></tr>
+</tbody></table></div>
+
+<p class="meta">Source: the toy service as specified for this guide. IDs are unique and listed in descending order. <b>Prerequisites:</b> comparing numbers and reading a list. <b>If you already know both methods,</b> skip to the fresh read and the self-test.</p>
+<nav aria-label="Contents"><a href="#start">Page one</a><a href="#offset">Offset page two</a><a href="#cursor">Cursor page two</a><a href="#fresh">Fresh read</a><a href="#test">Self-test</a><a href="#limits">Limits</a></nav>
+</header>
+
+<section id="start">
+<h2>What does the client remember after page one?</h2>
+<h3>Offset keeps a count, and cursor keeps a value</h3>
+<p>The list is <code>[90, 80, 70, 60]</code> and the page size is 2. The first request has nothing to skip and no last seen ID. Both methods return <code>[90, 80]</code>.</p>
+<p><b>Offset:</b> the next offset is <code>0 + 2 = 2</code>. It means "skip the first two rows". It does not record which IDs those rows held.</p>
+<p><b>Cursor:</b> the next cursor is <code>80</code>, the last ID on the page. It means "give me IDs below 80". It does not record a row position.</p>
+<p><b>Practice.</b> The page size is 3 instead. What are page one, the next offset and the next cursor?</p>
+<details><summary>Show answer</summary><div><p>Page one is <code>[90, 80, 70]</code>. The next offset is 3 because three rows were returned. The next cursor is 70, the last of them.</p></div></details>
+</section>
+
+<section id="offset">
+<h2>What is offset page two after 95 arrives?</h2>
+<h3>It is [80, 70], because 80 moved into the third position</h3>
+<p>The list is descending, so 95 goes at the top. Every older ID moves down one position. The request still says <code>offset=2</code>.</p>
+
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 160" role="img" aria-label="After 95 is inserted, offset 2 skips 95 and 90, so page two is 80 and 70.">
+<text class="t" x="0" y="25">At page 1</text>
+<rect class="box a" x="190" y="0" width="118" height="40" rx="8"/><text class="t m" x="249" y="25">90</text><text class="s m" x="249" y="58">returned</text>
+<rect class="box a" x="320" y="0" width="118" height="40" rx="8"/><text class="t m" x="379" y="25">80</text><text class="s m" x="379" y="58">returned</text>
+<rect class="box" x="450" y="0" width="118" height="40" rx="8"/><text class="t m" x="509" y="25">70</text>
+<rect class="box" x="580" y="0" width="118" height="40" rx="8"/><text class="t m" x="639" y="25">60</text>
+<text class="t" x="0" y="117">At page 2</text>
+<rect class="box w" x="190" y="92" width="118" height="40" rx="8"/><text class="t m" x="249" y="117">95</text><text class="s m" x="249" y="150">skipped</text>
+<rect class="box w" x="320" y="92" width="118" height="40" rx="8"/><text class="t m" x="379" y="117">90</text><text class="s m" x="379" y="150">skipped</text>
+<rect class="box a" x="450" y="92" width="118" height="40" rx="8"/><text class="t m" x="509" y="117">80</text><text class="s m" x="509" y="150">returned again</text>
+<rect class="box a" x="580" y="92" width="118" height="40" rx="8"/><text class="t m" x="639" y="117">70</text><text class="s m" x="639" y="150">returned</text>
+<rect class="box" x="710" y="92" width="118" height="40" rx="8"/><text class="t m" x="769" y="117">60</text>
+</svg></div></figure>
+
+<ol><li>Read the current list: <code>[95, 90, 80, 70, 60]</code>.</li><li>Skip 2 rows, which passes over 95 and 90.</li><li>Take 2 rows: <code>[80, 70]</code>.</li></ol>
+<p>The client receives 80 twice. It has not received 95 on either page.</p>
+<p><b>False:</b> "Offset 2 skips the two IDs I already saw." It skips whichever two rows are first at the time of the request.</p>
+<p><b>Practice.</b> Instead of inserting 95, delete 90 after page one. What is offset page two?</p>
+<details><summary>Show answer</summary><div><p>The current list is <code>[80, 70, 60]</code>. Skipping 2 passes over 80 and 70, so page two is <code>[60]</code>. The client never receives 70. A delete above the position left a gap, where the insert caused a repeat.</p></div></details>
+</section>
+
+<section id="cursor">
+<h2>What is cursor page two after 95 arrives?</h2>
+<h3>It is [70, 60], because 95 is not below 80</h3>
+<p>The request asks for IDs strictly below 80. The service applies that test to the current list, keeps the descending order and takes 2.</p>
+
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 68" role="img" aria-label="With cursor 80, the IDs 95, 90 and 80 fail the below-80 test, so page two is 70 and 60.">
+<text class="t" x="0" y="25">Below 80?</text>
+<rect class="box w" x="190" y="0" width="118" height="40" rx="8"/><text class="t m" x="249" y="25">95</text><text class="s m" x="249" y="58">no</text>
+<rect class="box w" x="320" y="0" width="118" height="40" rx="8"/><text class="t m" x="379" y="25">90</text><text class="s m" x="379" y="58">no</text>
+<rect class="box w" x="450" y="0" width="118" height="40" rx="8"/><text class="t m" x="509" y="25">80</text><text class="s m" x="509" y="58">no, equal</text>
+<rect class="box a" x="580" y="0" width="118" height="40" rx="8"/><text class="t m" x="639" y="25">70</text><text class="s m" x="639" y="58">returned</text>
+<rect class="box a" x="710" y="0" width="118" height="40" rx="8"/><text class="t m" x="769" y="25">60</text><text class="s m" x="769" y="58">returned</text>
+</svg></div></figure>
+
+<ol><li>Read the current list: <code>[95, 90, 80, 70, 60]</code>.</li><li>Keep IDs below 80: <code>[70, 60]</code>.</li><li>Take up to 2: <code>[70, 60]</code>.</li></ol>
+<p>"Strictly" matters. With <code>ID &lt;= 80</code> the page would be <code>[80, 70]</code> and 80 would repeat. Unique IDs matter too, because the value 80 then marks one unambiguous boundary.</p>
+<p><b>False:</b> "The cursor hides everything inserted after page one." It filters by ID value, not by insert time.</p>
+<p><b>Practice.</b> Instead of 95, insert 75 after page one. What is cursor page two?</p>
+<details><summary>Show answer</summary><div><p>The current list is <code>[90, 80, 75, 70, 60]</code>. IDs below 80 are 75, 70 and 60, so page two is <code>[75, 70]</code>. The new ID appears because it is below the cursor. Offset 2 returns the same page in this case.</p></div></details>
+</section>
+
+<section id="fresh">
+<h2>What changes on a fresh read?</h2>
+<h3>A fresh read starts from the top and now includes 95</h3>
+<p>A fresh read drops the saved offset or cursor and asks for page one again. If there are no further changes, both methods walk <code>[95, 90, 80, 70, 60]</code> like this.</p>
+<div class="table" tabindex="0"><table>
+<thead><tr><th>Fresh read</th><th>Offset request and result</th><th>Cursor request and result</th></tr></thead>
+<tbody>
+<tr><th>Page 1</th><td>skip 0: 95, 90</td><td>no cursor: 95, 90</td></tr>
+<tr><th>Page 2</th><td>skip 2: 80, 70</td><td>ID &lt; 90: 80, 70</td></tr>
+<tr><th>Page 3</th><td>skip 4: 60</td><td>ID &lt; 70: 60</td></tr>
+</tbody></table></div>
+<p>The new cursor after fresh page one is 90, not the old 80. Continuing downward from the old cursor never reaches 95.</p>
+<p><b>This is not snapshot isolation.</b> Neither method freezes the list. A cursor fixes only a boundary value. IDs below it can still be inserted or deleted before the next request. A fresh read is a new start, not a frozen view, and later changes can affect its pages too.</p>
+<p><b>Practice.</b> After cursor page one returns <code>[90, 80]</code>, ID 70 is deleted. No other change happens. What is cursor page two?</p>
+<details><summary>Show answer</summary><div><p>The current list is <code>[90, 80, 60]</code>, so page two is <code>[60]</code>. The list at the time of page one contained 70, but the cursor did not preserve it.</p></div></details>
+</section>
+
+<section id="test">
+<h2>Can you work it out without looking?</h2>
+<h3>Start each question from [90, 80, 70, 60] with page size 2</h3>
+<p><b>1. With no insert or delete, what is page two with each method?</b></p>
+<details><summary>Show answer</summary><div><p>Both return <code>[70, 60]</code>. Skipping two rows and filtering below 80 select the same IDs while the list is unchanged.</p></div></details>
+<p><b>2. With 95 inserted after page one, what is offset page three?</b></p>
+<details><summary>Show answer</summary><div><p>Skip 4 rows of <code>[95, 90, 80, 70, 60]</code>: <code>[60]</code>.</p></div></details>
+<p><b>3. With 95 inserted, you have read cursor page two. What is page three?</b></p>
+<details><summary>Show answer</summary><div><p>The cursor is now 60. No ID is below 60, so the result is empty.</p></div></details>
+<p><b>4. Delete 80 after page one. What is page two with each method?</b></p>
+<details><summary>Show answer</summary><div><p>The list is <code>[90, 70, 60]</code>. Cursor 80 still works as a comparison value and returns <code>[70, 60]</code>. Offset 2 returns only <code>[60]</code>.</p></div></details>
+<p><b>5. Insert 65 after page one. What is page two with each method?</b></p>
+<details><summary>Show answer</summary><div><p>The list is <code>[90, 80, 70, 65, 60]</code>. Both return <code>[70, 65]</code> because the insert is below the rows already read.</p></div></details>
+<p><b>Come back in a few days</b> and answer these two from memory.</p>
+<p><b>6. A teammate says, "Cursor pagination gives a consistent snapshot." What counterexample do you give?</b></p>
+<details><summary>Show answer</summary><div><p>Insert 75 after page one. Cursor page two becomes <code>[75, 70]</code>, so it reflects a change made between requests.</p></div></details>
+<p><b>7. A user read page one before 95 was inserted and now wants to see 95. What should the client do?</b></p>
+<details><summary>Show answer</summary><div><p>Start a fresh read with no cursor. The old cursor 80 asks only for lower IDs.</p></div></details>
+</section>
+
+<section id="limits">
+<h2>What does this guide not establish?</h2>
+<h3>It covers only the behavior of this toy list</h3>
+<p>Every result above is worked out by hand from the stated rules, not measured on a running service.</p>
+<p>The guide does not cover speed, database queries or indexes, transaction settings, cursor encoding, backward paging or non-unique sort keys. There is no code to read for this toy service.</p>
+</section>
+
+</main>
+</body>
+</html>

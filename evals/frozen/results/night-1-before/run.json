@@ -1,0 +1,32 @@
+{
+  "name": "night-1-before",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 20,
+    "outputTokens": 6659,
+    "cacheReadInputTokens": 192232,
+    "cacheCreationInputTokens": 25769,
+    "webSearchRequests": 0,
+    "costUSD": 0.1889292,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 692,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 25769,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.1889292,
+  "duration_ms": 71395,
+  "output_sha256": "958a97d5fa2df986e4cf6e2d1d39350d9f966b8c34fbb359368aca252c7ea202",
+  "denials": 5,
+  "reads": [
+    "doc.html"
+  ],
+  "revision": "6917b525eca89cda0ae9ad3fffb8bfbc7fb0d532",
+  "prompt_sha256": "bdd318684ee1613cfd3bcf40fa0279a22de31bc10e5c4b17258c96e00a4216bd"
+}

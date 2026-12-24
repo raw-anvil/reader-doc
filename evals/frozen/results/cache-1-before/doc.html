@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LRU vs FIFO: a capacity-3 cache study guide</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--line:#dfe4ea;--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--line:#303944;--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:920px;margin:0 auto;padding:32px 20px 96px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.25}
+h2{margin-top:56px;padding-top:28px;border-top:3px solid var(--fg);line-height:1.3}
+h3{font-size:19px}
+a{color:var(--a)}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.note{font-size:14px;color:var(--fg2)}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace}
+pre{font-size:13px;background:var(--panel);border-radius:8px;padding:14px;overflow-x:auto}
+.fig,.table{overflow-x:auto}
+.fig{border:1px solid var(--line);border-radius:10px;padding:14px;margin:20px 0}
+.fig svg{display:block;width:100%;height:auto;min-width:720px}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg)}
+svg .t{font-weight:700}svg .s{font-size:12.5px;fill:var(--fg2)}svg .m{text-anchor:middle}
+svg .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg .box.a{fill:var(--a-soft);stroke:var(--a)}svg .box.b{fill:var(--b-soft);stroke:var(--b)}svg .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg .head{fill:var(--fg2)}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+details{border:1px solid var(--line);border-radius:8px;margin:12px 0;padding:0 16px}
+summary{cursor:pointer;padding:12px 0;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Reading A B C A D A: LRU hits twice, FIFO hits once</h1>
+<p>LRU (least recently used) evicts the key that has gone longest without being read or inserted. FIFO (first in, first out) evicts the key inserted longest ago, even if it was just read. With capacity 3, LRU gets <b>2 hits out of 6</b> and FIFO gets <b>1 out of 6</b>.</p>
+
+<div class="fig" tabindex="0"><svg viewBox="-1 -1 842 232" role="img" aria-label="A program reads a key from a three-key cache; a hit moves the key to newest only in LRU, and a miss evicts the oldest key if full and inserts the new one.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="box b" x="0" y="80" width="130" height="66" rx="8"/><text class="t m" x="65" y="104">Program</text><text class="s m" x="65" y="125">reads keys</text>
+<path class="ln" d="M130 113H258" marker-end="url(#ah)"/><text class="s m" x="195" y="103">reads a key</text>
+<rect class="box" x="260" y="70" width="180" height="86" rx="8"/><text class="t m" x="350" y="94">Cache in memory</text><text class="s m" x="350" y="115">max 3 keys</text><text class="s m" x="350" y="134">oldest → newest</text>
+<path class="ln" d="M440 91H470V45H538" marker-end="url(#ah)"/><text class="s m" x="490" y="36">found</text>
+<path class="ln" d="M440 135H470V181H538" marker-end="url(#ah)"/><text class="s m" x="491" y="202">not found</text>
+<rect class="box a" x="540" y="4" width="300" height="86" rx="8"/><text class="t m" x="690" y="28">Hit: return the value</text><text class="s m" x="690" y="49">LRU: move key to newest</text><text class="s m" x="690" y="68">FIFO: leave order alone</text>
+<rect class="box w" x="540" y="138" width="300" height="86" rx="8"/><text class="t m" x="690" y="162">Miss: insert as newest</text><text class="s m" x="690" y="183">If full, evict oldest first</text><text class="s m" x="690" y="202">Same rule for LRU and FIFO</text>
+</svg></div>
+
+<nav aria-label="Contents"><a href="#rules">1. The rules</a><a href="#lru">2. LRU trace</a><a href="#fifo">3. FIFO trace</a><a href="#why">4. Why they differ</a><a href="#test">5. Self-test</a></nav>
+<p class="note">Based on the exercise rules: capacity 3, start empty, read A B C A D A. Traces are worked by hand from those rules. You only need to know what a list and a key are.</p>
+
+<h2 id="rules">What happens on each read?</h2>
+<p>A <b>cache</b> keeps a few values close at hand. A <b>hit</b> means the key is already there. A <b>miss</b> means it is not, so we insert it. <b>Capacity</b> 3 means at most three keys. To <b>evict</b> is to remove a key to make room.</p>
+<p>Keep the keys in a line, oldest on the left. The leftmost key is the next one evicted. "Oldest" means least recently used in LRU and earliest inserted in FIFO.</p>
+<pre tabindex="0"><code>read(key):
+  if key in cache:                 # hit
+      if policy == LRU:
+          move key to newest       # the only difference
+  else:                            # miss
+      if cache has 3 keys:
+          remove oldest
+      add key as newest
+  return value for key</code></pre>
+<p>This exercise is entirely in memory, with no operating system or disk activity. Assume the value for a missed key is immediately available.</p>
+<details><summary>Practice: start empty and read A B C D. What does each policy hold?</summary><p><b>Both hold B C D, with 0 hits.</b> There were no hits, so LRU never reordered anything. D found the cache full and evicted A.</p></details>
+
+<h2 id="lru">How does LRU handle the six reads?</h2>
+<h3>The hit on A protects it, so B is evicted</h3>
+<div class="table" tabindex="0"><table>
+<thead><tr><th>Step and read</th><th>Result</th><th>Evicted</th><th>Cache after (oldest → newest)</th></tr></thead>
+<tbody>
+<tr><th>1: A</th><td>Miss</td><td>none</td><td>A</td></tr>
+<tr><th>2: B</th><td>Miss</td><td>none</td><td>A B</td></tr>
+<tr><th>3: C</th><td>Miss</td><td>none</td><td>A B C</td></tr>
+<tr><th>4: A</th><td><b>Hit</b></td><td>none</td><td>B C A (A moved)</td></tr>
+<tr><th>5: D</th><td>Miss</td><td>B</td><td>C A D</td></tr>
+<tr><th>6: A</th><td><b>Hit</b></td><td>none</td><td>C D A (A moved)</td></tr>
+</tbody></table></div>
+<p>Step 4 moves A to the newest end, leaving B as least recently used. Step 5 therefore removes B. A is still cached at step 6. Total: <b>2 hits, 4 misses</b>.</p>
+<details><summary>Practice: change step 4 to B (A B C B D A). How many LRU hits?</summary><p><b>1 hit</b>, at step 4. The order becomes A C B. D evicts A, giving C B D. The last A misses and evicts C, giving B D A.</p></details>
+
+<h2 id="fifo">How does FIFO handle the same reads?</h2>
+<h3>The hit does not protect A, so D evicts it</h3>
+<div class="table" tabindex="0"><table>
+<thead><tr><th>Step and read</th><th>Result</th><th>Evicted</th><th>Cache after (oldest → newest)</th></tr></thead>
+<tbody>
+<tr><th>1: A</th><td>Miss</td><td>none</td><td>A</td></tr>
+<tr><th>2: B</th><td>Miss</td><td>none</td><td>A B</td></tr>
+<tr><th>3: C</th><td>Miss</td><td>none</td><td>A B C</td></tr>
+<tr><th>4: A</th><td><b>Hit</b></td><td>none</td><td>A B C (unchanged)</td></tr>
+<tr><th>5: D</th><td>Miss</td><td>A</td><td>B C D</td></tr>
+<tr><th>6: A</th><td>Miss</td><td>B</td><td>C D A</td></tr>
+</tbody></table></div>
+<p>Step 4 returns A but leaves it first in line. Step 5 removes it. Step 6 must insert A again, which pushes out B. Total: <b>1 hit, 5 misses</b>.</p>
+<details><summary>Practice: change step 6 to B (A B C A D B). Which policy gets more hits?</summary><p><b>FIFO, with 2 hits against 1.</b> After D, FIFO holds B C D, so B hits. LRU holds C A D, so B misses and evicts C.</p></details>
+
+<h2 id="why">Why are the hit counts different?</h2>
+<h3>The policies pick different victims at step 5</h3>
+<div class="fig" tabindex="0"><svg viewBox="-1 -1 842 182" role="img" aria-label="At the read of D, LRU evicts B and keeps A, while FIFO evicts A.">
+<text class="t m" x="216" y="16">After the hit on A</text><text class="t m" x="596" y="16">After reading D</text>
+<text class="t" x="0" y="57">LRU</text>
+<rect class="box w" x="133" y="32" width="50" height="40" rx="6"/><text class="t m" x="158" y="57">B</text>
+<rect class="box" x="191" y="32" width="50" height="40" rx="6"/><text class="t m" x="216" y="57">C</text>
+<rect class="box a" x="249" y="32" width="50" height="40" rx="6"/><text class="t m" x="274" y="57">A</text>
+<path class="ln" d="M307 52H508" marker-end="url(#ah)"/><text class="s m" x="407" y="42">D evicts B</text>
+<rect class="box" x="513" y="32" width="50" height="40" rx="6"/><text class="t m" x="538" y="57">C</text>
+<rect class="box a" x="571" y="32" width="50" height="40" rx="6"/><text class="t m" x="596" y="57">A</text>
+<rect class="box" x="629" y="32" width="50" height="40" rx="6"/><text class="t m" x="654" y="57">D</text>
+<text class="s" x="696" y="57">next A hits</text>
+<text class="t" x="0" y="127">FIFO</text>
+<rect class="box w" x="133" y="102" width="50" height="40" rx="6"/><text class="t m" x="158" y="127">A</text>
+<rect class="box" x="191" y="102" width="50" height="40" rx="6"/><text class="t m" x="216" y="127">B</text>
+<rect class="box" x="249" y="102" width="50" height="40" rx="6"/><text class="t m" x="274" y="127">C</text>
+<path class="ln" d="M307 122H508" marker-end="url(#ah)"/><text class="s m" x="407" y="112">D evicts A</text>
+<rect class="box" x="513" y="102" width="50" height="40" rx="6"/><text class="t m" x="538" y="127">B</text>
+<rect class="box" x="571" y="102" width="50" height="40" rx="6"/><text class="t m" x="596" y="127">C</text>
+<rect class="box" x="629" y="102" width="50" height="40" rx="6"/><text class="t m" x="654" y="127">D</text>
+<text class="s" x="696" y="127">next A misses</text>
+<text class="s m" x="216" y="172">oldest → newest; red is evicted next</text>
+</svg></div>
+<p>Both policies held the same keys after step 4, but in a different eviction order. That order decided whether A survived the read of D.</p>
+<p>Both end with C D A. Matching final contents do not mean matching hit counts: FIFO got A back only by missing and reinserting it.</p>
+<p><b>False:</b> "LRU always gets more hits than FIFO." The sequence A B C A D B gives FIFO more. LRU does well when a recently read key is read again soon. The result depends on what is actually read next.</p>
+<p><b>False:</b> "A FIFO hit does nothing." It still returns the value and counts as a hit. It just does not change the eviction order.</p>
+<details><summary>Practice: add a seventh read, B, to the original sequence. What happens?</summary><p><b>Both miss.</b> Each holds C D A, evicts C and ends with D A B. LRU finishes with 2 hits out of 7, FIFO with 1 out of 7.</p></details>
+
+<h2 id="test">Can you do it without looking?</h2>
+<h3>Answer four questions now</h3>
+<details><summary>1. After A B C A, which key is evicted next under each policy?</summary><p>LRU: <b>B</b>, the least recently used. FIFO: <b>A</b>, the first inserted.</p></details>
+<details><summary>2. Does a hit ever change which keys are in the cache?</summary><p><b>No.</b> Under LRU it changes only their order. Under FIFO it changes neither.</p></details>
+<details><summary>3. Start empty and read A A A A. How many hits?</summary><p><b>3 under both.</b> Only the first read misses. With one key, there is nothing to reorder.</p></details>
+<details><summary>4. Run A B C A D A with capacity 4. What are the hit counts?</summary><p><b>2 under both.</b> Four different keys fit, so nothing is evicted and both rereads of A hit.</p></details>
+<h3>Return to two in a few days</h3>
+<details><summary>5. Read A B C D A with capacity 3. How many hits?</summary><p><b>0 under both.</b> D evicts A. The final A misses and evicts B, leaving C D A.</p></details>
+<details><summary>6. Read A B A C D A with capacity 3. Where do the policies differ?</summary><p><b>LRU gets 2 hits, FIFO 1.</b> At D, LRU holds B A C and evicts B, so the last A hits. FIFO holds A B C and evicts A, so the last A misses.</p></details>
+<p class="note">These results cover only the sequences shown. They say nothing about speed, memory use or hit rates in a real application.</p>
+
+</main>
+</body>
+</html>

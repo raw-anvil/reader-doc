@@ -1,0 +1,36 @@
+{
+  "name": "leases-1-before",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 20,
+    "outputTokens": 26762,
+    "cacheReadInputTokens": 235707,
+    "cacheCreationInputTokens": 48171,
+    "webSearchRequests": 0,
+    "costUSD": 0.48391470000000003,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 2961,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 48171,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.48391470000000003,
+  "duration_ms": 148864,
+  "output_sha256": "705bea9526d3b80ff9abebed2c1c9218e317be8a57f422379b20ead5ebf0ca6c",
+  "denials": 6,
+  "reads": [
+    "deep.md",
+    "diagrams.md",
+    "media.md",
+    "sync.md",
+    "page.html"
+  ],
+  "revision": "6917b525eca89cda0ae9ad3fffb8bfbc7fb0d532",
+  "prompt_sha256": "85b244e3e802d81785fc399d72becbcd6975653a11bc767086f11e38a97b201e"
+}

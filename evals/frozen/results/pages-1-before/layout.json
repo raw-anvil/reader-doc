@@ -1,0 +1,13 @@
+{
+  "output_sha256": "2b86d92d31f93c018f1f148c3f767d0b4496fed926b98dd3ff9322f026f96fec",
+  "replay": false,
+  "first": true,
+  "errors": {},
+  "warnings": {
+    "phone": [
+      "Small SVG labels:  8 below  10.5px ",
+      "Small SVG labels:  6 below  10.5px ",
+      "Small SVG labels:  5 below  10.5px "
+    ]
+  }
+}

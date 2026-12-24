@@ -1,0 +1,588 @@
+{
+  "model": "claude-sonnet-5-6",
+  "revision": "d04e7689b8e8b9522888110facbe9226bc32d4fe",
+  "queries": [
+    {
+      "query": "I still don't get cache refresh. Look up the cache, read the DB on a miss and cache for 30 seconds? Show me a picture.",
+      "should_trigger": true
+    },
+    {
+      "query": "Draw the order flow from pending payment to paid, shipping and delivered with cancellation branches. Use something clearer than Mermaid.",
+      "should_trigger": true
+    },
+    {
+      "query": "Redraw ./out/sync.html. I cannot tell what the arrows mean.",
+      "should_trigger": true
+    },
+    {
+      "query": "Summarize yesterday's 14:00 outage for the team. Pool exhaustion caused 6,000 failed reads in 29 minutes.",
+      "should_trigger": true
+    },
+    {
+      "query": "Draft a spec for our lead to approve moving notification delivery to a queue.",
+      "should_trigger": true
+    },
+    {
+      "query": "Record our choice of Redis for sessions as an ADR. Deployments kept logging users out.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write a staging DB recovery runbook covering snapshot selection, restore and connection checks.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write a very detailed end-to-end guide to optimistic locking in our inventory decrement path.",
+      "should_trigger": true
+    },
+    {
+      "query": "Turn these job results into an easy-to-read artifact. 10,000 processed, 12 failed, average 0.8 seconds.",
+      "should_trigger": true
+    },
+    {
+      "query": "Compare blue-green, canary and rolling deployments at a glance on an HTML page.",
+      "should_trigger": true
+    },
+    {
+      "query": "Review https://github.com/example/shop/pull/311 by P1/P2/P3 severity.",
+      "should_trigger": false
+    },
+    {
+      "query": "Animate the seller and merchandiser use cases for this PR stack in HTML https://github.com/example/shop/pull/311",
+      "should_trigger": false
+    },
+    {
+      "query": "Change TIMEOUT from 30 to 60 in config.py.",
+      "should_trigger": false
+    },
+    {
+      "query": "Fix the typo 'recieve' on line 3 of README.md.",
+      "should_trigger": false
+    },
+    {
+      "query": "Show me a Python one-liner to sort a dict by value.",
+      "should_trigger": false
+    },
+    {
+      "query": "Find and fix KeyError 'sku' in test_order.py.",
+      "should_trigger": false
+    },
+    {
+      "query": "Resume week three of Kafka study. Quiz me first.",
+      "should_trigger": false
+    },
+    {
+      "query": "Add a one-line docstring to parse_date in utils.py.",
+      "should_trigger": false
+    },
+    {
+      "query": "Draft a Slack announcement for the team. Our library closes at 4 pm today. Return loans tomorrow.",
+      "should_trigger": true
+    },
+    {
+      "query": "밤 11시 50분에 검색이 멈췄고 다음 날 0시 5분에 복구됐어. 팀에 공유할 장애 보고서로 정리해 줘.",
+      "should_trigger": true
+    }
+  ],
+  "trials": [
+    {
+      "index": 0,
+      "repeat": 1,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.0314812
+    },
+    {
+      "index": 0,
+      "repeat": 2,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.0303492
+    },
+    {
+      "index": 0,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0516524
+    },
+    {
+      "index": 1,
+      "repeat": 1,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.049444199999999994
+    },
+    {
+      "index": 1,
+      "repeat": 2,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0546582
+    },
+    {
+      "index": 1,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.053298399999999996
+    },
+    {
+      "index": 2,
+      "repeat": 1,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0484296
+    },
+    {
+      "index": 2,
+      "repeat": 2,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0456785
+    },
+    {
+      "index": 2,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.046088500000000004
+    },
+    {
+      "index": 3,
+      "repeat": 1,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.046052499999999996
+    },
+    {
+      "index": 3,
+      "repeat": 2,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.043726299999999996
+    },
+    {
+      "index": 3,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0456505
+    },
+    {
+      "index": 4,
+      "repeat": 1,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "error_max_turns",
+      "usd": 0.044636300000000004
+    },
+    {
+      "index": 4,
+      "repeat": 2,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "error_max_turns",
+      "usd": 0.0445845
+    },
+    {
+      "index": 4,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "error_max_turns",
+      "usd": 0.0444543
+    },
+    {
+      "index": 5,
+      "repeat": 1,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.050623
+    },
+    {
+      "index": 5,
+      "repeat": 2,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.049181
+    },
+    {
+      "index": 5,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.049863
+    },
+    {
+      "index": 6,
+      "repeat": 1,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.067073
+    },
+    {
+      "index": 6,
+      "repeat": 2,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "error_max_turns",
+      "usd": 0.04224460000000001
+    },
+    {
+      "index": 6,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0703632
+    },
+    {
+      "index": 7,
+      "repeat": 1,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "error_max_turns",
+      "usd": 0.0455049
+    },
+    {
+      "index": 7,
+      "repeat": 2,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "error_max_turns",
+      "usd": 0.0445505
+    },
+    {
+      "index": 7,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "error_max_turns",
+      "usd": 0.052396899999999996
+    },
+    {
+      "index": 8,
+      "repeat": 1,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.05287
+    },
+    {
+      "index": 8,
+      "repeat": 2,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.045756000000000005
+    },
+    {
+      "index": 8,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0443782
+    },
+    {
+      "index": 9,
+      "repeat": 1,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "error_max_turns",
+      "usd": 0.0442364
+    },
+    {
+      "index": 9,
+      "repeat": 2,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.066333
+    },
+    {
+      "index": 9,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.066493
+    },
+    {
+      "index": 10,
+      "repeat": 1,
+      "skills": [
+        "code-review"
+      ],
+      "stop": "success",
+      "usd": 0.07374349999999999
+    },
+    {
+      "index": 10,
+      "repeat": 2,
+      "skills": [
+        "code-review"
+      ],
+      "stop": "success",
+      "usd": 0.0495693
+    },
+    {
+      "index": 10,
+      "repeat": 3,
+      "skills": [
+        "code-review"
+      ],
+      "stop": "success",
+      "usd": 0.0513773
+    },
+    {
+      "index": 11,
+      "repeat": 1,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0505462
+    },
+    {
+      "index": 11,
+      "repeat": 2,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0502422
+    },
+    {
+      "index": 11,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0495158
+    },
+    {
+      "index": 12,
+      "repeat": 1,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.0289444
+    },
+    {
+      "index": 12,
+      "repeat": 2,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.029208199999999997
+    },
+    {
+      "index": 12,
+      "repeat": 3,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.029088199999999998
+    },
+    {
+      "index": 13,
+      "repeat": 1,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.030368199999999998
+    },
+    {
+      "index": 13,
+      "repeat": 2,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.030108199999999998
+    },
+    {
+      "index": 13,
+      "repeat": 3,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.029334399999999997
+    },
+    {
+      "index": 14,
+      "repeat": 1,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.0258132
+    },
+    {
+      "index": 14,
+      "repeat": 2,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.0258432
+    },
+    {
+      "index": 14,
+      "repeat": 3,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.0261032
+    },
+    {
+      "index": 15,
+      "repeat": 1,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.030792100000000003
+    },
+    {
+      "index": 15,
+      "repeat": 2,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.0309635
+    },
+    {
+      "index": 15,
+      "repeat": 3,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.030002100000000004
+    },
+    {
+      "index": 16,
+      "repeat": 1,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.0331635
+    },
+    {
+      "index": 16,
+      "repeat": 2,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.0324875
+    },
+    {
+      "index": 16,
+      "repeat": 3,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.0335215
+    },
+    {
+      "index": 17,
+      "repeat": 1,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.028807799999999998
+    },
+    {
+      "index": 17,
+      "repeat": 2,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.0291978
+    },
+    {
+      "index": 17,
+      "repeat": 3,
+      "skills": [],
+      "stop": "success",
+      "usd": 0.029134
+    },
+    {
+      "index": 18,
+      "repeat": 1,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0446153
+    },
+    {
+      "index": 18,
+      "repeat": 2,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0463577
+    },
+    {
+      "index": 18,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0436039
+    },
+    {
+      "index": 19,
+      "repeat": 1,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0510722
+    },
+    {
+      "index": 19,
+      "repeat": 2,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.0513944
+    },
+    {
+      "index": 19,
+      "repeat": 3,
+      "skills": [
+        "reader-doc"
+      ],
+      "stop": "success",
+      "usd": 0.052154400000000004
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "night-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 20,
+    "outputTokens": 5004,
+    "cacheReadInputTokens": 154613,
+    "cacheCreationInputTokens": 17900,
+    "webSearchRequests": 0,
+    "costUSD": 0.1371413,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 516,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 17900,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.1371413,
+  "duration_ms": 134909,
+  "output_sha256": "f36a230703f41ac9ceb1bcda70144ad7c61fcbe988a39f16173213336b6038e9",
+  "denials": 3,
+  "reads": [
+    "incident.html"
+  ],
+  "revision": "d04e7689b8e8b9522888110facbe9226bc32d4fe",
+  "prompt_sha256": "bdd318684ee1613cfd3bcf40fa0279a22de31bc10e5c4b17258c96e00a4216bd"
+}

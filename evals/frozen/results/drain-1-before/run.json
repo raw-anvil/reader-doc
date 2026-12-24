@@ -1,0 +1,34 @@
+{
+  "name": "drain-1-before",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 10,
+    "outputTokens": 2625,
+    "cacheReadInputTokens": 50766,
+    "cacheCreationInputTokens": 12563,
+    "webSearchRequests": 0,
+    "costUSD": 0.08159860000000001,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 930,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 12563,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.08159860000000001,
+  "duration_ms": 24017,
+  "output_sha256": "f041fe07a9e337a430dd4b9167e54a4ab1c8a869fff2d53dbe73c0f151dda01c",
+  "denials": 0,
+  "reads": [
+    "howto.md",
+    "diagrams.md",
+    "media.md"
+  ],
+  "revision": "6917b525eca89cda0ae9ad3fffb8bfbc7fb0d532",
+  "prompt_sha256": "74b972dba051afcf8aba819201b0129719056d1edefd1051e8d325f43d85cb36"
+}

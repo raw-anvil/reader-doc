@@ -1,0 +1,117 @@
+<header class="hero">
+<h1>Offset vs cursor pagination: what happens when a row arrives between pages</h1>
+<p class="lead">Offset says “skip this many rows”. Cursor says “give me IDs below the last one I saw”. In our toy service, inserting 95 after page one makes offset page two repeat 80, while cursor page two returns 70 and 60.</p>
+<lanes title="Page size 2, IDs sorted high to low, 95 inserted between requests">
+List at page 1 | 90, 80, 70, 60 | returns → 90, 80
+List at page 2 | 95, 90, 80, 70, 60 | 95 is new
+Offset page 2 | skip 2 rows: 95, 90 | returns → 80, 70 (80 repeats)
+Cursor page 2 | keep IDs &lt; 80 | returns → 70, 60
+</lanes>
+</header>
+
+<section class="chapter" id="setup"><header><h2>Start with one list and two requests</h2></header>
+<p><strong>Question: what does the client hold after page one?</strong></p>
+<p><em>Pagination</em> means returning a long list in small pieces called pages. The toy service holds unique IDs in descending order: <code>[90, 80, 70, 60]</code>. Every page has at most 2 IDs.</p>
+<p>Page one is <code>[90, 80]</code> with either method. The difference is what the client sends next:</p>
+<div class="table wide"><table>
+<thead><tr><th>Method</th><th>Client remembers</th><th>Page two request</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Offset</td><td>2 rows already taken</td><td><code>offset=2, size=2</code></td><td>Count from the top, skip 2, take 2</td></tr>
+<tr><td>Cursor</td><td>Last seen ID, 80</td><td><code>below=80, size=2</code></td><td>Keep IDs strictly below 80, take 2</td></tr>
+</tbody></table></div>
+<p>A <em>cursor</em> is the bookmark the client sends back. Here it is just the number 80. “Strictly below” means 80 itself is excluded. The request spelling is illustrative, not a real API.</p>
+<p><strong>Prerequisites:</strong> you can read a list and compare numbers. If you already know both request rules, skip to the insertion.</p>
+<pre><code>def offset_page(ids, offset, size=2):
+    ordered = sorted(ids, reverse=True)
+    return ordered[offset:offset + size]
+
+def cursor_page(ids, below=None, size=2):
+    ordered = sorted(ids, reverse=True)
+    return [i for i in ordered if below is None or i &lt; below][:size]</code></pre>
+<p>This Python is a model of the two rules. It says nothing about how a database runs them or how fast they are.</p>
+<p><strong>Try it:</strong> with no change to the list, what is page two each way?</p>
+<details><summary>Show answer</summary><p>Both return <code>[70, 60]</code>. Offset skips 90 and 80. Cursor keeps the IDs below 80. With an unchanged list, the two agree.</p></details>
+</section>
+
+<section class="chapter" id="offset"><header><h2>Offset repeats 80 because positions moved</h2></header>
+<p><strong>Question: which rows does “skip 2” skip now?</strong></p>
+<ol>
+<li>The service inserts 95. Descending order gives <code>[95, 90, 80, 70, 60]</code>.</li>
+<li>The client still asks for <code>offset=2</code>.</li>
+<li>The service skips the current first two rows, 95 and 90.</li>
+<li>It takes the next two: <code>[80, 70]</code>.</li>
+</ol>
+<div class="table wide"><table>
+<thead><tr><th>Position (0-based)</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead>
+<tbody>
+<tr><td>Before insert</td><td>90</td><td>80</td><td>70</td><td>60</td><td>none</td></tr>
+<tr><td>After insert</td><td>95</td><td>90</td><td>80</td><td>70</td><td>60</td></tr>
+<tr><td>Offset page two</td><td>skip</td><td>skip</td><td>take</td><td>take</td><td>later</td></tr>
+</tbody></table></div>
+<p>The client sees <code>90, 80, 80, 70</code>. The offset counts rows, not the particular rows you already saw. It has not seen 95 either.</p>
+<p><strong>Try it:</strong> instead of inserting 95, delete 90 after page one. What is offset page two?</p>
+<details><summary>Show answer</summary><p>The list is <code>[80, 70, 60]</code>. Skipping 2 removes 80 and 70, so page two is <code>[60]</code>. The client never receives 70. A deletion can cause a skip.</p></details>
+</section>
+
+<section class="chapter" id="cursor"><header><h2>Cursor continues below 80</h2></header>
+<p><strong>Question: why does 95 not disturb page two?</strong></p>
+<ol>
+<li>The current list is <code>[95, 90, 80, 70, 60]</code>.</li>
+<li>The condition is <code>ID &lt; 80</code>.</li>
+<li>95, 90 and 80 fail it. 70 and 60 pass.</li>
+<li>Page two is <code>[70, 60]</code>. The new cursor is 60.</li>
+</ol>
+<p>The boundary is a value, so adding rows above it does not move it. Unique IDs matter: if two rows shared ID 80 and page one ended between them, <code>&lt; 80</code> would skip the second one.</p>
+<p><strong>Try it:</strong> delete 80, the cursor's own row, after page one. Does <code>below=80</code> still work?</p>
+<details><summary>Show answer</summary><p>Yes. The list is <code>[90, 70, 60]</code> and page two is <code>[70, 60]</code>. The comparison needs the number 80, not a row with that ID.</p></details>
+</section>
+
+<section class="chapter" id="fresh"><header><h2>A fresh read starts over and can see 95</h2></header>
+<p><strong>Question: did cursor pagination lose 95?</strong></p>
+<p>Continuing with <code>below=80</code> will never return 95, because 95 is not below 80. A <em>fresh read</em> drops the old offset or cursor and asks for page one again. The list is now <code>[95, 90, 80, 70, 60]</code>.</p>
+<lanes title="Fresh read after the insert, assuming no further changes">
+Request | Offset returns | Cursor returns
+Page 1 | offset=0 → 95, 90 | no cursor → 95, 90
+Page 2 | offset=2 → 80, 70 | below=90 → 80, 70
+Page 3 | offset=4 → 60 | below=70 → 60
+</lanes>
+<p>Both walks now include 95. They match only because nothing else changes during them. The old cursor, 80, and the new first-page cursor, 90, belong to different walks.</p>
+<p><strong>Try it:</strong> the client refreshes page one but then reuses its old <code>below=80</code> for page two. What has it seen?</p>
+<details><summary>Show answer</summary><p>Page one is <code>[95, 90]</code> and the next response is <code>[70, 60]</code>. It did not receive 80 in this new walk. After a fresh page one, use the cursor from that response, 90.</p></details>
+</section>
+
+<section class="chapter" id="limits"><header><h2>A cursor is a boundary, not a frozen copy</h2></header>
+<p><strong>Question: does a cursor show the list as it was at page one?</strong></p>
+<p>No. In this service each request reads the list as it is at that moment. The cursor only filters by ID. <em>Snapshot isolation</em> is a database guarantee about reading a consistent version of data. Nothing in this toy service provides it.</p>
+<p>For example, start again from the original list, take page one, then insert 65 and delete 70. The list is <code>[90, 80, 65, 60]</code>. Cursor page two is <code>[65, 60]</code>: the new 65 appears and 70 is gone.</p>
+<div class="table wide"><table>
+<thead><tr><th>Claim</th><th>Verdict</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>A cursor keeps changes above the boundary from shifting the next page</td><td>True here</td><td>Those IDs fail <code>ID &lt; 80</code></td></tr>
+<tr><td>A cursor hides all later inserts</td><td><strong>False</strong></td><td>65 is below 80, so it appears</td></tr>
+<tr><td>A cursor preserves deleted rows</td><td><strong>False</strong></td><td>Each request reads the current list</td></tr>
+<tr><td>A cursor walk sees every current row</td><td><strong>False</strong></td><td>95 arrived above the boundary</td></tr>
+<tr><td>Offset is always wrong</td><td><strong>False</strong></td><td>It matches cursor on an unchanged list, and can request a position directly</td></tr>
+</tbody></table></div>
+<p><strong>Choosing:</strong> a cursor suits “show me older items after these” when the list changes. Offset suits “skip to row N” when shifting rows are acceptable.</p>
+<p><strong>Try it:</strong> from the original list, only 75 is inserted after page one. Compare page two.</p>
+<details><summary>Show answer</summary><p>The list is <code>[90, 80, 75, 70, 60]</code>. Both return <code>[75, 70]</code>. An insert below the page-one rows does not shift the two rows that offset skips.</p></details>
+</section>
+
+<section class="chapter" id="exercises"><header><h2>Exercises: work them before opening the answers</h2></header>
+<p>Each question starts from <code>[90, 80, 70, 60]</code> after page one, <code>[90, 80]</code>, unless it says otherwise.</p>
+<details><summary>1. Insert 95 and 93. What is page two each way?</summary><p>The list is <code>[95, 93, 90, 80, 70, 60]</code>. Offset 2 returns <code>[90, 80]</code>, the whole of page one again. Cursor below 80 returns <code>[70, 60]</code>.</p></details>
+<details><summary>2. Delete 80. What is page two each way?</summary><p>The list is <code>[90, 70, 60]</code>. Offset 2 returns <code>[60]</code> and skips 70. Cursor below 80 returns <code>[70, 60]</code>.</p></details>
+<details><summary>3. A developer writes <code>ID &lt;= 80</code> for the cursor. With 95 inserted, what returns?</summary><p><code>[80, 70]</code>. The boundary row repeats. The rule must be strictly below.</p></details>
+<details><summary>4. With 95 inserted, you finish cursor page two, <code>[70, 60]</code>. What does <code>below=60</code> return?</summary><p><code>[]</code>. No ID is below 60. The walk ends without returning 95.</p></details>
+<details><summary>5. A user wants to see the newest item after the insert. What should the client do?</summary><p>Start a fresh read with no cursor. It returns <code>[95, 90]</code>. Continue that walk with <code>below=90</code>.</p></details>
+<h3>Come back in a few days</h3>
+<details><summary>6. Explain in one sentence each what offset and cursor remember.</summary><p>Offset remembers how many rows to skip. This cursor remembers the last seen ID, the boundary for the next page.</p></details>
+<details><summary>7. Give a change that makes a cursor walk differ from the page-one list, without using 95.</summary><p>One answer: insert 65, which appears on page two. Another: delete 70, which then never appears.</p></details>
+</section>
+
+<section class="chapter" id="scope"><header><h2>What this guide does and does not show</h2></header>
+<p><strong>Source:</strong> the toy service described above, an example with no software version or production code. The results follow from its two rules.</p>
+<p><strong>Not covered:</strong> speed, database indexes, transactions, cursor encoding, backward paging and sorting by non-unique fields. Do not infer any of these from the example.</p>
+<p><strong>Reading order:</strong> read <code>offset_page</code> first, then <code>cursor_page</code>, both in the first chapter.</p>
+</section>

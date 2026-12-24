@@ -1,0 +1,13 @@
+{
+  "model": "claude-sonnet-5-6",
+  "usd": 0.028585999999999997,
+  "output_sha256": "4d3a481079381e9f1eb9cc6ed8d3a1cfed317826d2f7830be3b9e65a59680e6d",
+  "checks": [
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "extra": "The document calls queue monitoring \"new manual work\". The request says only that B requires queue monitoring, not that the monitoring is manual."
+}

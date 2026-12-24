@@ -1,0 +1,30 @@
+{
+  "name": "locker-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 18,
+    "outputTokens": 9120,
+    "cacheReadInputTokens": 180767,
+    "cacheCreationInputTokens": 30880,
+    "webSearchRequests": 0,
+    "costUSD": 0.2328327,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 1299,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 30880,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.2328327,
+  "duration_ms": 68756,
+  "output_sha256": "79f0e4e8534e0b38f6966128ccc9795c74b2f112ce1db1ecbb0dfd71eee8522f",
+  "denials": 3,
+  "reads": [],
+  "revision": "d04e7689b8e8b9522888110facbe9226bc32d4fe",
+  "prompt_sha256": "b5c92b42fa8303238bef1970f28565510575b441a8b83d4de105fdca4d09f9de"
+}

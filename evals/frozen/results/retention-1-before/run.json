@@ -1,0 +1,30 @@
+{
+  "name": "retention-1-before",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 16,
+    "outputTokens": 2855,
+    "cacheReadInputTokens": 102762,
+    "cacheCreationInputTokens": 12239,
+    "webSearchRequests": 0,
+    "costUSD": 0.08781420000000001,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 530,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 12239,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.08781420000000001,
+  "duration_ms": 22969,
+  "output_sha256": "eebf6cc9cd4b5fc14d2eaaf8a446672a08dd58316c30bce63db42711ed9bd1b0",
+  "denials": 1,
+  "reads": [],
+  "revision": "6917b525eca89cda0ae9ad3fffb8bfbc7fb0d532",
+  "prompt_sha256": "afbb6ca6b07c253c91a52223a5e0ff2da58e332ef048a298d651a0b8341159e9"
+}

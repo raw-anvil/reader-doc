@@ -1,0 +1,13 @@
+{
+  "model": "claude-sonnet-5-6",
+  "usd": 0.023697999999999997,
+  "output_sha256": "127be4460fa89036aa109c53258a873f2a1f9eba517a926a917e6e7375ac18c5",
+  "checks": [
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "extra": "Under 'Not covered', the document says the escalation owner and Design contact are 'unassigned'. The request only omits this information and does not establish that no one is assigned, so it should say 'not provided' or similar."
+}

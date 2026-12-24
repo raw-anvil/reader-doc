@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident handoff: shipping label failures (recovered)</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#17202b;--fg2:#465364;--line:#dfe4ea;--a:#0b6e5f;--warn-soft:#fdeceb}
+@media(prefers-color-scheme:dark){:root{--bg:#12161b;--fg:#edf1f5;--fg2:#b6c0cc;--line:#303944;--a:#5fcdb8;--warn-soft:#431f1d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:880px;margin:auto;padding:36px 20px 80px}
+h1{font-size:clamp(28px,3.6vw,38px);line-height:1.25;margin:0 0 12px}
+h2{font-size:23px;line-height:1.3;margin:40px 0 12px;border-top:1px solid var(--line);padding-top:20px}
+h3{font-size:17px;margin:20px 0 4px}
+.nums{display:flex;flex-wrap:wrap;gap:12px 40px}
+.nums p{margin:8px 0}
+.nums b{display:block;font-size:28px}
+.nums span,.meta{font-size:14px;color:var(--fg2)}
+figure{margin:20px 0}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig svg{display:block;width:100%;min-width:720px;height:auto}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg)}
+svg .t{font-weight:700}
+svg .s{font-size:12.5px;fill:var(--fg2)}
+svg .m{text-anchor:middle}
+svg .band{fill:var(--warn-soft)}
+svg .ln{stroke:var(--fg2);stroke-width:1.6;fill:none}
+.ask{border:2px solid var(--a);border-radius:10px;padding:2px 20px}
+.swipe{display:none;font-size:13px;color:var(--fg2);margin:0}
+@media(max-width:760px){.swipe{display:block}}
+</style>
+</head>
+<body>
+<main>
+<h1>Shipping labels failed from 08:01 and recovered at 08:31</h1>
+<p>Logs confirm a bad template. A stuck worker is suspected, not confirmed. Jo will test templates by Monday.</p>
+<div class="nums">
+  <p><b>30 min</b><span>08:01 to recovery at 08:31</span></p>
+  <p><b>42 / 700</b><span>requests failed (6%)</span></p>
+  <p><b>Unknown</b><span>distinct sellers affected</span></p>
+</div>
+<p><strong>Refunds were unaffected.</strong></p>
+<figure>
+  <p class="swipe">Swipe horizontally to view the timeline.</p>
+  <div class="fig" tabindex="0">
+    <svg viewBox="-1 -1 842 172" role="img" aria-label="Labels failed from 08:01, alert at 08:03, traffic paused at 08:04, restart at 08:23, recovery at 08:31.">
+      <rect class="band" x="40" y="68" width="750" height="24"/>
+      <text class="s m" x="380" y="84">Impact window: 30 minutes</text>
+      <path class="ln" d="M20 92H820M40 36V100M90 92V128M115 68V100M590 68V100M790 68V100"/>
+      <text class="t" x="20" y="16">08:01</text><text class="s" x="20" y="31">Failures start</text>
+      <text class="t m" x="90" y="145">08:03</text><text class="s m" x="90" y="162">Alert</text>
+      <text class="t" x="115" y="45">08:04</text><text class="s" x="115" y="61">Traffic paused</text>
+      <text class="t m" x="590" y="45">08:23</text><text class="s m" x="590" y="61">Restart</text>
+      <text class="t m" x="790" y="45">08:31</text><text class="s m" x="790" y="61">Recovered</text>
+    </svg>
+  </div>
+</figure>
+
+<h2>The alert came 2 minutes after onset</h2>
+<ul>
+  <li>Traffic was paused 1 minute after the alert.</li>
+  <li>The restart came 19 minutes after the pause.</li>
+  <li>Labels recovered 8 minutes after the restart. The notes do not establish what produced the recovery.</li>
+</ul>
+
+<h2>The bad template is confirmed; the stuck worker is not</h2>
+<h3>Confirmed by logs</h3>
+<p>There was a bad template.</p>
+<h3>Suspected only</h3>
+<p>A worker was stuck. Suggested check: review worker logs and state for the impact window.</p>
+
+<h2>Template testing is assigned to Jo</h2>
+<div class="ask"><p><strong>Owner:</strong> Jo<br><strong>Action:</strong> Test templates<br><strong>Deadline:</strong> Monday</p></div>
+<p>The notes give no pass criteria for this test.</p>
+<h3>Still open</h3>
+<ul>
+  <li>How many distinct sellers were affected?</li>
+  <li>Was a worker stuck? No owner or deadline is recorded for this check.</li>
+  <li>Has the bad template been corrected? The notes do not say.</li>
+</ul>
+<p class="meta">Source: supplied incident notes. The incident date and time zone are not stated.</p>
+</main>
+</body>
+</html>
