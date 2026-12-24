@@ -63,7 +63,7 @@ class TestCost(unittest.TestCase):
         page = render(data)
         self.assertNotIn("<script>", page)
         self.assertIn("&quot;&gt;&lt;script&gt;", page)
-        self.assertIn("30 min impact", page)
+        self.assertIn("Elapsed 30 min", page)
         self.assertIn("+15 min", page)
         for clock in ("14:17", "24:00", "14:60"):
             data["events"][0][0] = clock
@@ -75,8 +75,22 @@ class TestCost(unittest.TestCase):
         for event in data["events"]:
             event[1] = "W" * 24
         page = render(data)
-        self.assertEqual(page.count("<tspan "), 8)
-        self.assertIn("14:10 " + "W" * 24, page)
+        self.assertEqual(page.count("W" * 24), 4)
+        self.assertIn("14:10</th><td>" + "W" * 24, page)
+
+    def test_days_and_scale(self):
+        data = json.loads(SAMPLE.read_text())
+        data.update(lang="ko", events=[["23:55", "시작"], ["+1 00:00", "경보"], ["+1 00:15", "복구"]])
+        page = render(data)
+        for item in ('lang="ko"', '경과 시간 20분', '원인과 근거', '미확인 사항', '후속 조치',
+                     '+1일', '+15분', 'cx="104.000"', 'cx="392.000"'):
+            self.assertIn(item, page)
+        self.assertNotIn("Cause and evidence", page)
+        data["events"] = [["09:00", "A"], ["09:00", "B"]]
+        self.assertIn("경과 시간 0분", render(data))
+        data["events"] = [["09:00", "A"]]
+        with self.assertRaises(ValueError):
+            render(data)
 
     def test_no_overwrite(self):
         with tempfile.TemporaryDirectory() as tmp:

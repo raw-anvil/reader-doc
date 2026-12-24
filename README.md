@@ -65,7 +65,9 @@ The extra cost bought consistent visual summaries in this sample. Both groups pr
 
 ### What does local rendering save?
 
-For an English incident handoff with four same-day events, the agent writes the facts as JSON. Python draws the timeline, calculates the intervals and builds the offline page. Other formats keep the full workflow.
+The original four-event benchmark below used English reports. The current renderer supports English and Korean, two or more events and explicit day offsets. The first and last events define elapsed time, which can differ from customer impact. Dots are proportional to elapsed minutes. Phones show the same times and gaps in a table.
+
+Try a [Korean overnight example](examples/overnight.json) from a checkout with `python3 scripts/incident.py examples/overnight.json night.html`. Use `"lang": "ko"` for Korean. Keep all times in one time zone. After midnight use `+1 00:15`, then `+2 01:00` for the following day. Unmarked backward times are rejected to avoid silently changing chronology.
 
 In a separate run, both versions invoked reader-doc on the same six tasks (two prompts, three repeats each).
 
