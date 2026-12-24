@@ -21,8 +21,8 @@
       <button class="primary" id="start" disabled>Start round 1 →</button>
     </article>
     <article>
-      <h2>Compare a team</h2>
-      <p>Invite one developer per link. Each set of 20 balances topics and order. Ask people who agree to share their results to send you their downloaded JSON.</p>
+      <h2>Private team comparison</h2>
+      <p>Invite one developer per link. Each set of 20 balances topics and order. For the public comparison, developers can share directly after round two. For a separate team summary, use voluntary JSON exports.</p>
       <button id="links">Get invitation links</button>
       <p>Choose all returned files together. Results are grouped by document type, with duplicate sessions counted once.</p>
       <label class="button" for="files">Load result files</label>
@@ -30,7 +30,7 @@
     </article>
   </div>
   <div id="group" role="status"></div>
-  <p class="note">No sign-in or automatic uploads. Answers and timing stay in this tab unless you download a file. Reloading ends the session. Use a large screen if possible and avoid looking at the demo first.</p>
+  <p class="note">No sign-in. After both rounds you can opt in to share scores and times. Individual answers stay in this tab unless you download a file. Reloading ends the session. Use a large screen if possible and avoid looking at the demo first.</p>
 </section>
 <section id="play" hidden>
   <div class="roundhead"><h2 id="round" tabindex="-1"></h2><div><span id="progress"></span> <time id="timer">0:00</time></div></div>
@@ -49,6 +49,20 @@
   <p class="eyebrow">YOUR RESULTS</p><h1 tabindex="-1">Time and accuracy</h1>
   <div id="comparison"></div>
   <p class="note">This is one comparison across different topics. Familiarity, question difficulty and order can affect the result. It cannot establish which format works better overall.</p>
+  <article id="share" hidden>
+    <h2>Contribute to the public comparison</h2>
+    <p>Optional. The project stores your two scores, document type, test version, a random submission ID and eligible times in whole seconds for ongoing analysis. No name, project assignment or individual answers are sent. The hosting service processes connection data. Only counts and grouped averages are public.</p>
+    <p id="eligibility"></p>
+    <label><input type="checkbox" id="agree"> I’m a developer, this is my first contribution, and I agree to share these results.</label>
+    <div class="buttons"><button class="primary" id="send" disabled>Share results</button><span role="status" id="sent"></span></div>
+  </article>
+<div class="community" id="community">
+  <h2>Developer reading results</h2>
+  <p>Voluntary sessions from self-reported developers. Each person reads two different projects. Prior knowledge and task difficulty can affect results.</p>
+  <div class="totals" aria-live="polite">Loading community results…</div>
+  <p>Each metric updates in groups of five per type. Change is with minus without, in percentage points (pp) or seconds. Lower time is faster. Interrupted pairs count only for accuracy.</p>
+  <button type="button">Refresh results</button>
+</div>
   <div class="buttons"><button class="primary" id="download">Download my JSON</button><a href="study.html">New session</a><a href="./">Explore the demo</a></div>
   <p class="note">The file includes a random session ID, assigned documents, answers, elapsed times and interruption flags. Share it only if you choose.</p>
   <div id="review"></div>

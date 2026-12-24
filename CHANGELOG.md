@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- [Test reading time and accuracy](https://raw-anvil.github.io/reader-doc/study.html) on real code walkthroughs, individually or with a team. Results stay local.
+- [Test reading time and accuracy](https://raw-anvil.github.io/reader-doc/study.html) on real code walkthroughs, individually or with a team. Developers can opt in to the [public comparison](https://raw-anvil.github.io/reader-doc/#community) or keep results local.
 
 - Compare 54 documents across [three conditions](evals/frozen/README.md#three-conditions). The plain model was faster and cheaper. Both skill revisions produced more first-screen figures.
 - Explore [20 real code walkthroughs](evals/source-lab/README.md) in the [interactive demo](https://raw-anvil.github.io/reader-doc/). The [separate reader model](evals/reader/README.md) showed no accuracy advantage for the skill.

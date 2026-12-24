@@ -1,15 +1,27 @@
 # Developer reading test
 
-[Open the test](https://raw-anvil.github.io/reader-doc/study.html) before looking at the demo or the quiz. This page lets developers compare task time and accuracy. We have no participant results to report yet.
+[Open the test](https://raw-anvil.github.io/reader-doc/study.html) before looking at the demo or the quiz. This page lets developers compare task time and accuracy. [See cumulative results](https://raw-anvil.github.io/reader-doc/#community) for the current test version.
 
-## Run a team session
+## Contribute directly
+
+After round two, check the developer consent box and select **Share results**. Skipping this step keeps your scores and timing local. No file exchange or account is required. The page fetches public totals separately, without sending your results.
+
+The [collector](api/worker.mjs) stores a fresh random ID, test version, document type, two scores and eligible durations rounded to whole seconds. It retains the records for ongoing comparison and retry deduplication. The app omits credentials and referrer, names, project assignments and individual answers. Hosting services process network metadata. The service has no participant accounts or self-service deletion. Share only if comfortable with this.
+
+Each document type has its own count. Accuracy and mean time update independently in complete groups of five, in submission order. Both times must be uninterrupted and between 5 seconds and 1 hour each. Averages use the same sessions in both conditions for each metric. Each change is the reader-doc mean minus the plain mean. A positive accuracy difference means more correct answers. A negative time difference means faster completion.
+
+Counts represent self-selected sessions. We cannot verify developer status, prevent someone starting a fresh session or rule out fabricated scores. Topic and order can be unbalanced. These descriptive results alone cannot establish a causal effect.
+
+The [public endpoint](https://reader-doc-results.publicthyme64.chatgpt.site/) runs separately from GitHub Pages on Sites with D1. The deployed Worker and [schema](api/schema.sql) are mirrored here. Run `node evals/human/api/test.mjs` with Node 22.13+ for in-memory checks. When changing the study version, update both the Worker and `docs/community.mjs` and redeploy the collector separately. Keep old data separate.
+
+## Run a private team session
 
 1. Choose Explanation or Deep dive and select **Get invitation links**. Shuffle the participant list and give each person a distinct link. Use another set for each additional group of 20. Keep screen sizes and working conditions similar.
 2. Ask each person to participate once, use only the displayed documents and submit four answers per round. The break is untimed. Both scores and the answer review appear after round two.
-3. Explain who will see the results and when you will delete them. Participants can choose **Download my JSON** and share it privately. Files contain a random session ID, test version, assignment, answers, durations and interruption flags. No name is requested. The page never uploads responses.
+3. Explain who will see the results and when you will delete them. Participants can choose **Download my JSON** and share it privately. Files contain a random session ID, test version, assignment, answers, durations and interruption flags. No name is requested. Importing files never contributes them to the public comparison.
 4. Choose **Load result files** and select all consenting participants’ files together. Each selection replaces the previous summary. The page checks assignments, recomputes scores, skips incompatible records and counts each session ID once. A new attempt gets a new ID.
 
-## Interpret the comparison
+## Interpret local results
 
 Each reader gets one plain and one reader-doc [walkthrough](../source-lab/README.md) on different projects to avoid repeating the questions. A complete set of 20 assigns each project twice per condition in each round position. Personal tests draw a random assignment. The question set stays fixed per project across conditions and answer choices appear in random order. Styles may reveal the condition even though labels are withheld.
 
