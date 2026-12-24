@@ -102,7 +102,7 @@ The extra cost bought consistent visual summaries in this sample. Both groups pr
 
 ### Measure reader outcomes
 
-[Try the developer test](https://raw-anvil.github.io/reader-doc/study.html) before opening the examples. Read two different projects at the same depth, then compare your elapsed time and correct answers. For a team, generate invitation links and load the result files together in your browser. The [study guide](evals/human/README.md) explains assignment, scoring and limitations.
+[Try the developer test](https://raw-anvil.github.io/reader-doc/study.html) before opening the examples. Read two different projects at the same depth, then compare your elapsed time and correct answers. Opt in after both rounds to contribute directly to the [live developer comparison](https://raw-anvil.github.io/reader-doc/#community). For private team analysis, you can still load exported results locally. The [study guide](evals/human/README.md) explains assignment, scoring and limitations.
 
 [Run the offline reader study](evals/study/README.md) to measure answer accuracy, support decisions and task time across the twelve reports. No participant results are available yet.
 

@@ -26,3 +26,5 @@ jobs:
       - run: python3 evals/human/build.py --check
       - run: node --check docs/study.mjs
       - run: node evals/human/test.mjs
+      - run: node --check docs/community.mjs
+      - run: node evals/human/api/test.mjs

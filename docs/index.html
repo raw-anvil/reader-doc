@@ -13,6 +13,7 @@
 <h1>One code path, two explanations.</h1>
 <p>Compare the same prompt and source on Claude Sonnet 5.6. See what changes when the model uses reader-doc.</p>
 <a class="study-link" href="study.html">Try the timed reading test <span>2 documents · 8 questions</span> →</a>
+<a class="results-link" href="#community">View developer results</a>
 </section>
 <div class="controls">
 <div id="projects" role="group" aria-label="Choose project"></div>
@@ -21,7 +22,14 @@
 <section class="summary"><div><h2 id="topic">Loading comparisons…</h2><a id="source" target="_blank" rel="noopener"></a></div><button id="prompt">View prompt</button></section>
 <div id="mobile" role="group" aria-label="Choose a document"><button aria-pressed="true">Without skill</button><button aria-pressed="false">With reader-doc</button></div>
 <div id="panels"></div>
+<div class="community" id="community">
+  <h2>Developer reading results</h2>
+  <p>Voluntary sessions from self-reported developers. Each person reads two different projects. Prior knowledge and task difficulty can affect results.</p>
+  <div class="totals" aria-live="polite">Loading community results…</div>
+  <p>Each metric updates in groups of five per type. Change is with minus without, in percentage points (pp) or seconds. Lower time is faster. Interrupted pairs count only for accuracy.</p>
+  <button type="button">Refresh results</button>
+</div>
 <footer>Read-only previews use the saved HTML with scripts disabled and navigation simplified. Open the raw files for the original markup. Costs are CLI list-price estimates for these runs. <a href="https://github.com/raw-anvil/reader-doc/tree/main/evals/reader">Reader test ↗</a> · <a href="https://github.com/raw-anvil/reader-doc/tree/main/evals/source-lab/licenses">Source licenses ↗</a></footer>
 </main>
 <dialog><form method="dialog"><button aria-label="Close">Close ×</button></form><h2></h2><pre></pre><button id="copy">Copy</button></dialog>
-<script src="site.js" defer></script></html>
+<script src="site.js" defer></script><script type="module" src="community.mjs"></script></html>

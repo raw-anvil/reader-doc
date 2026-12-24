@@ -1,3 +1,4 @@
+import {contribute,refresh} from './community.mjs';
 import {plan, arms, score, validate, summarize, balanced} from './metrics.mjs';
 
 const $ = id => document.getElementById(id);
@@ -162,6 +163,7 @@ function finish() {
     $('review').append(details);
   }
   show('results');
+  offerContribution();
 }
 $('download').onclick = () => {
   const a = document.createElement('a');
@@ -231,3 +233,34 @@ async function init() {
   $('start').disabled = $('files').disabled = $('links').disabled = false;
 }
 init().catch(() => { $('ready').textContent = 'Documents unavailable. Reload the page over HTTPS or localhost.'; });
+
+
+function offerContribution() {
+  refresh($('community'));
+  if (location.origin !== 'https://raw-anvil.github.io') return;
+  const [plain,skill] = arms.map(arm => session.rounds.find(r => r.arm === arm));
+  const timed = session.rounds.every(r => !r.interrupted && r.ms >= 5000 && r.ms <= 3600000);
+  const payload = {
+    version:session.version, id:hex(crypto.getRandomValues(new Uint8Array(16))),
+    kind:session.kind, plain:score(plain), skill:score(skill),
+    before:timed ? Math.round(plain.ms/1000) : null,
+    after:timed ? Math.round(skill.ms/1000) : null
+  };
+  $('eligibility').textContent = timed ? 'Both times qualify for sharing.' :
+    'Only scores qualify. Timing requires two uninterrupted rounds of 5 seconds to 1 hour each.';
+  $('share').hidden = false;
+  $('agree').onchange = () => { $('send').disabled = !$('agree').checked; };
+  $('send').onclick = async () => {
+    if (!$('agree').checked || $('send').disabled) return;
+    $('send').disabled = $('agree').disabled = true;
+    $('sent').textContent = 'Sending…';
+    try {
+      await contribute({...payload,consent:true});
+      $('sent').textContent = 'Shared. Thank you for contributing.';
+      refresh($('community'));
+    } catch {
+      $('sent').textContent = 'Could not confirm receipt. You can safely retry this submission.';
+      $('agree').disabled = $('send').disabled = false;
+    }
+  };
+}
