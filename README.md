@@ -2,15 +2,24 @@
 
 A skill for **Claude Code and Codex** that turns engineering notes into visual explanations, incident reports and runbooks.
 
-[Install](#install) · [Try the example](#try-the-example) · [Document types](#document-types) · [Checks](https://github.com/raw-anvil/reader-doc/actions/workflows/check.yml)
+[Compare outputs](examples/README.md) · [Install](#install) · [Try the example](#try-the-example) · [Document types](#document-types) · [Checks](https://github.com/raw-anvil/reader-doc/actions/workflows/check.yml)
 
 ## Same incident, two ways to read it
 
 ![Before, a list of on-call messages. After, an incident report showing 45 minutes of impact, a 12-minute alert delay and an unknown user count.](examples/before-after.svg)
 
-[Read the original notes](examples/notes.md) · [Download the offline HTML report](https://github.com/raw-anvil/reader-doc/raw/refs/heads/main/examples/report.html) · [View the HTML source](examples/report.html)
+## What does the skill change?
 
-The timestamps tell you it took **12 minutes to detect the incident**. The 38% peak tells you how often login attempts failed. It can’t tell you how many people were affected. The report makes that gap explicit.
+Give both writers the [same notes](examples/notes.md) and ask for a one-page incident report. How quickly can you tell how long it took to detect the problem?
+
+| Without reader-doc | With reader-doc |
+|---|---|
+| [![A standard report lists onset and alert times in a table.](examples/screenshots/without.png)](examples/screenshots/without.png) | [![The visual report highlights the 12-minute detection delay.](examples/screenshots/report.png)](examples/screenshots/report.png) |
+| Compare 09:20 and 09:32 in the timeline. | Read **12 min** beside the peak failure rate. |
+
+[Compare both HTML reports and Slack updates →](examples/README.md) · [Download the visual report](https://github.com/raw-anvil/reader-doc/raw/refs/heads/main/examples/report.html)
+
+These hand-written examples illustrate the two formats. Your agent’s output will vary.
 
 ## Install
 

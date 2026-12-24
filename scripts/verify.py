@@ -12,7 +12,7 @@ os.chdir(ROOT)
 assert len(list(Path("types").glob("*.md"))) == 9
 assert len(json.loads(Path("evals/evals.json").read_text())["evals"]) == 9
 assert len(json.loads(Path("evals/triggers.json").read_text())) == 18
-for doc in [*Path(".").glob("*.md"), *Path("types").glob("*.md"), *Path("evals").glob("*.md")]:
+for doc in [*Path(".").glob("*.md"), *Path("types").glob("*.md"), *Path("evals").glob("*.md"), *Path("examples").glob("*.md")]:
     for link in re.findall(r'\]\(([^)]+)\)', doc.read_text()):
         if "://" not in link:
             assert (doc.parent / link.split("#")[0]).exists(), link
@@ -45,6 +45,6 @@ with tempfile.TemporaryDirectory() as tmp:
     page.write_text(re.sub(r"<main>.*?</main>", "<main>" + "".join(figures) + "</main>", template, flags=re.S))
     subprocess.run(["node", "scripts/check.mjs", str(page), "--out", str(home / "shots")], check=True)
 
-    example = Path("examples/report.html")
     assert ET.parse("examples/before-after.svg").getroot().attrib["role"] == "img"
-    subprocess.run(["node", "scripts/check.mjs", str(example), "--out", str(home / "report")], check=True)
+    for example in (Path("examples/without.html"), Path("examples/report.html")):
+        subprocess.run(["node", "scripts/check.mjs", str(example), "--out", str(home / "report")], check=True)
