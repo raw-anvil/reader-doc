@@ -1,0 +1,9 @@
+{
+"title": "CSV export failures: recovered at 14:40, root cause unknown",
+"summary": "CSV exports began failing at 14:10 and fully recovered at 14:40. Checkout was unaffected. Follow-up: Mira will add database pool metrics by Friday.",
+"metrics": ["Failed export attempts: 72 of 900 (8%).", "Distinct customers affected: unknown."],
+"events": [["14:10", "Exports began failing"], ["14:16", "Alert"], ["14:31", "Worker rolled back"], ["14:40", "Full recovery"]],
+"cause": "Root cause is unknown. Database pool exhaustion is a hypothesis only; no pool metrics were available. The worker was rolled back at 14:31 and full recovery followed at 14:40, but this timing alone does not establish that the worker caused the failures or that the rollback fixed them.",
+"unknowns": "Root cause. Whether the database pool was exhausted. Number of distinct customers affected.",
+"followup": "Mira will add database pool metrics by Friday. Proposed completion check (not yet agreed): pool usage and exhaustion are visible for the export worker. The notes assign no owner or deadline for further root-cause investigation or for counting affected customers."
+}
