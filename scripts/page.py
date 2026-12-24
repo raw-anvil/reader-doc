@@ -1,5 +1,6 @@
 """Assemble a trusted HTML fragment and optional lane diagrams into an offline page."""
 import argparse
+from html.parser import HTMLParser
 from html import escape, unescape
 from pathlib import Path
 import re
@@ -51,6 +52,16 @@ def lanes(match):
             f'<figcaption>{caption}</figcaption></figure>')
 
 
+class Chapters(HTMLParser):
+    """Match the template's .chapter[id] selector independently of attribute order."""
+    found = False
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if values.get("id") and "chapter" in (values.get("class") or "").split():
+            self.found = True
+
+
 def render(body):
     # The fragment is authored HTML, not a sanitizer for untrusted input.
     heading = re.search(r"<h1>(.*?)</h1>", body, re.S)
@@ -65,7 +76,9 @@ def render(body):
     prefix, rest = TEMPLATE.read_text().split("<main>", 1)
     _, suffix = rest.split("</main>", 1)
     prefix = prefix.replace("{{Title}}", title)
-    if re.search(r'<section class="chapter" id="[^"]+">', body):
+    chapters = Chapters()
+    chapters.feed(body)
+    if chapters.found:
         prefix = prefix.replace("<body>", '<body class="toc">')
     return prefix + "<main>\n" + body.strip() + "\n</main>" + suffix
 

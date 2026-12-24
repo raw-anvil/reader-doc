@@ -26,6 +26,11 @@ class TestPage(unittest.TestCase):
         self.assertNotIn("<lanes", html)
         self.assertIn("<body>", render("<h1>Short guide</h1>"))
 
+    def test_chapter_attribute_order(self):
+        fragment = SAMPLE.replace('class="chapter" id="why"', "id='why' class='wide chapter'")
+        self.assertIn('<body class="toc">', render(fragment))
+        self.assertIn("<body>", render('<h1>Title</h1><!-- <section class="chapter" id="why"> -->'))
+
     def test_escape_lane_text(self):
         page = render(SAMPLE.replace("Client", "&lt;user&gt;"))
         self.assertIn("&lt;user&gt;", page)
