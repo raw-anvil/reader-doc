@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep focused quiz answers clear of the sticky reading panel. [Keyboard checks](evals/human/README.md#keyboard-navigation) found 232 obscured focus positions before the fix and none after across four Chrome viewport sizes.
+
 - [Check folded evidence](verification.md#check-expanded-evidence) in desktop, dark and phone layouts. Fix horizontal scrolling for long code in pre elements styled as code panels. [Replay the Spring example](evals/expanded/README.md).
 
 - Check for missing default-view text with repeatable `--require-visible` literals. In a [Spring dispatch deep dive](evals/dispatch/README.md), naming the resolver and callback outside the code fold improved a model reader’s default score from 8/10 to 10/10. Full scores stayed at 10/10.

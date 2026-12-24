@@ -49,8 +49,11 @@ li span{display:block;color:#48605a;font-size:15px}
 @media(max-width:850px){
  .two,.workarea{grid-template-columns:minmax(0,1fr)}
  .workarea{height:auto;min-height:0}
- #paper{height:45dvh;min-height:190px;position:sticky;top:0;z-index:1}
- fieldset{scroll-margin-top:48dvh}
+ /* Reserve the sticky reading area when Chrome scrolls to a focused answer. */
+ html{--paper-height:max(45dvh,190px)}
+ html:has(#play:not([hidden])){scroll-padding-top:calc(var(--paper-height) + 12px)}
+ #paper{height:var(--paper-height);position:sticky;top:0;z-index:1}
+ #quiz input,#quiz button{scroll-margin-block:12px}
  #quiz{display:block}
  #questions{overflow:visible}
  .roundhead{gap:3px;margin:10px 0}
