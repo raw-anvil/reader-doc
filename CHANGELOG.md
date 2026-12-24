@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compare 54 documents across [three conditions](evals/frozen/README.md#three-conditions). The plain model was faster and cheaper. Both skill revisions produced more first-screen figures.
+- Explore [20 real code walkthroughs](evals/source-lab/README.md) in the [interactive demo](https://raw-anvil.github.io/reader-doc/). The [separate reader model](evals/reader/README.md) showed no accuracy advantage for the skill.
+
 - [Fixed comparison on 18 new prompts](evals/frozen/README.md) across nine document types. Generation costs fell 29.4% with 90/90 content checks in both groups. Published 60 automatic selection trials, including two misses and three false positives.
 
 - Support Korean and English incident handoffs with variable event counts, explicit day offsets, proportional elapsed-time plots and a compact phone table.

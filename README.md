@@ -2,7 +2,7 @@
 
 A skill for **Claude Code and Codex** that turns engineering notes into visual explanations, incident reports and runbooks.
 
-[Why use it?](#why-use-reader-doc) · [Compare outputs](examples/README.md) · [Install](#install) · [Try the example](#try-the-example) · [Document types](#document-types) · [Checks](https://github.com/raw-anvil/reader-doc/actions/workflows/check.yml)
+[**Try the live comparison**](https://raw-anvil.github.io/reader-doc/) · [Why use it?](#why-use-reader-doc) · [Compare outputs](examples/README.md) · [Install](#install) · [Try the example](#try-the-example) · [Document types](#document-types) · [Checks](https://github.com/raw-anvil/reader-doc/actions/workflows/check.yml)
 
 **See it on real code.** [Explore 20 source-based walkthroughs](evals/source-lab/README.md) for React, Spring Framework, Kafka, FastAPI and Axios.
 

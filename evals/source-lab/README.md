@@ -45,3 +45,9 @@ python3 evals/source-lab/run.py "$tmp/results"
 python3 evals/source-lab/score.py --root "$tmp/results" --shots "$tmp/shots"
 python3 evals/source-lab/score.py --root "$tmp/results"
 ```
+
+## Interactive comparison
+
+[Open the live demo](https://raw-anvil.github.io/reader-doc/). The preview bundle is generated from these recorded files with scripts removed, external links disabled and empty dynamic navigation hidden. The original outputs remain available here. The preview uses sandboxed frames and a restrictive content security policy. No model or analytics service is called.
+
+After reviewing any changes to the archive, regenerate with `python3 evals/source-lab/build.py`. Run `python3 -m http.server 8000 --bind 127.0.0.1 -d docs` from the repository root to preview locally. GitHub Pages serves the docs directory on main.
