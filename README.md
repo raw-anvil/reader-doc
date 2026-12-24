@@ -4,7 +4,9 @@ A skill for **Claude Code and Codex** that turns engineering notes into visual e
 
 [Why use it?](#why-use-reader-doc) · [Compare outputs](examples/README.md) · [Install](#install) · [Try the example](#try-the-example) · [Document types](#document-types) · [Checks](https://github.com/raw-anvil/reader-doc/actions/workflows/check.yml)
 
-**See it on real code.** [Compare four p-limit walkthroughs](examples/p-limit/README.md) covering a rejected task, a waiting queue and the difference between a newcomer’s explanation and a maintainer’s deep dive.
+**See it on real code.** [Explore 20 source-based walkthroughs](evals/source-lab/README.md) for React, Spring Framework, Kafka, FastAPI and Axios.
+
+[Compare four p-limit walkthroughs](examples/p-limit/README.md) covering a rejected task, a waiting queue and the difference between a newcomer’s explanation and a maintainer’s deep dive.
 
 ## Why use reader-doc?
 

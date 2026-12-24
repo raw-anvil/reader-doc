@@ -1,0 +1,76 @@
+<header class="hero">
+<h1>An interceptor ID stays distinct even when its array slot is reused</h1>
+<p class="lead"><code>InterceptorManager</code> keeps a list of handler pairs. <code>use</code> adds one and returns an ID, <code>eject</code> removes it by ID, and <code>forEach</code> visits what is left. An ID is a counter value, not an array position.</p>
+<p>Based on axios@c044b62, source <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js">lib/core/InterceptorManager.js</a>. Read from a local copy that was not compared with the pinned commit. Traced by reading; nothing was executed.</p>
+<lanes title="D takes the slot B once used, but gets the new ID 3, so the old C ID 2 removes nothing">
+use A, B, C | [A, B, C] | IDs 0, 1, 2
+eject(1), B | [A, null, C] | visit A, C
+eject(2), C | [A] | ID 0 remains
+use D | [A, D] | D gets ID 3
+eject(2) again | [A, D] | no change
+</lanes>
+</header>
+
+<section class="sec"><h2>One example, step by step</h2>
+<div class="table wide"><table>
+<thead><tr><th>Call</th><th>Array afterwards</th><th>ID → index</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>new manager</td><td>[]</td><td>empty</td><td>The next ID starts at 0.</td></tr>
+<tr><td>use(A), use(B), use(C)</td><td>[A, B, C]</td><td>0→0, 1→1, 2→2</td><td>Each call appends and records the ID.</td></tr>
+<tr><td>eject(1)</td><td>[A, null, C]</td><td>0→0, 2→2</td><td>B's slot becomes null. C does not move.</td></tr>
+<tr><td>forEach</td><td>unchanged</td><td>unchanged</td><td>Visits A, then C. Null is skipped.</td></tr>
+<tr><td>eject(2)</td><td>[A]</td><td>0→0</td><td>C becomes null, then both trailing nulls are popped.</td></tr>
+<tr><td>use(D)</td><td>[A, D]</td><td>0→0, 3→1</td><td>D reuses index 1. The counter gives it ID 3.</td></tr>
+<tr><td>eject(2)</td><td>[A, D]</td><td>0→0, 3→1</td><td>ID 2 is gone, so nothing happens. A pass visits A, D.</td></tr>
+</tbody></table></div>
+<p>The array holds handler objects of the form <code>{fulfilled, rejected, synchronous, runWhen}</code>. A, B, C and D stand for those objects. A private map links each ID to its object and index.</p>
+<p>Sources: <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L57-L66">constructor L57–66</a>, <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L97-L106">ID assignment L97–106</a>, <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L116-L140">eject L116–140</a>, <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L14-L22">trim L14–22</a>.</p>
+</section>
+
+<section class="sec"><h2>clear starts a new array but keeps counting</h2>
+<p><code>clear()</code> assigns a new empty array and empties the ID map. It does not reset the counter. Continuing the example, the next registration gets ID 4, and ejecting 0 or 3 does nothing. If <code>handlers</code> is null or undefined, <code>clear()</code> does nothing. The next <code>use</code> creates a fresh array.</p>
+<p>Sources: <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L147-L152">clear L147–152</a>, <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L91-L93">array recreation L91–93</a>.</p>
+</section>
+
+<section class="sec"><h2>Stale IDs are ignored, and hand-editing the array can create them</h2>
+<p><code>handlers</code> is public. Before <code>use</code>, <code>eject</code> and <code>forEach</code>, the manager checks whether the array was replaced or its length changed. A replaced array drops every ID. A length change drops IDs whose object is no longer at the recorded index.</p>
+<ul>
+<li>After <code>handlers.shift()</code>, surviving handlers move. Their IDs are dropped although the handlers remain.</li>
+<li>A same-length reorder is not detected by that check. <code>eject</code> still compares the object at the index. On a mismatch it deletes the ID and removes no handler. Restoring the order later does not restore the ID.</li>
+<li>An unknown or already ejected ID does nothing.</li>
+<li>The string <code>"2"</code> is treated as 2. <code>"02"</code>, <code>""</code> and <code>null</code> are not converted.</li>
+</ul>
+<p>Sources: <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L24-L54">ID conversion and sync L24–54</a>, <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L121-L130">mismatch guard L121–130</a>.</p>
+</section>
+
+<section class="sec"><h2>Deleting during a pass leaves a hole until the pass ends</h2>
+<p><strong>In this file:</strong> a depth counter rises while <code>forEach</code> runs. During that time <code>eject</code> writes null but does not trim. The outermost pass trims on exit, even if a callback throws. Nested passes therefore do not trim early.</p>
+<p><strong>Inferred:</strong> the loop itself is in <code>utils.forEach</code>, which was not read. The comment on line 134 says it walks a length snapshot. The outcomes below also assume it reads each element from the original array when it reaches it.</p>
+<div class="table wide"><table>
+<thead><tr><th>While visiting A in [A, B, C]</th><th>Expected rest of this pass (inferred)</th></tr></thead>
+<tbody>
+<tr><td>eject B</td><td>B is skipped. C is visited.</td></tr>
+<tr><td>eject C, then use D</td><td>B is visited. C is skipped. D, at a new index 3, waits for the next pass.</td></tr>
+<tr><td>clear</td><td>B and C are still visited, because the loop holds the old array. The next pass sees the new one.</td></tr>
+</tbody></table></div>
+<p>Source: <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L132-L183">removal and traversal L132–183</a>.</p>
+</section>
+
+<section class="sec"><h2>use defaults to synchronous false and runWhen null</h2>
+<div class="table wide"><table>
+<thead><tr><th>Field</th><th>If not supplied</th></tr></thead>
+<tbody>
+<tr><td>fulfilled, rejected</td><td>undefined. No default and no type check.</td></tr>
+<tr><td>synchronous</td><td>false</td></tr>
+<tr><td>runWhen</td><td>null</td></tr>
+</tbody></table></div>
+<p>The defaults apply when <code>options</code> is missing or the property is not found by <code>utils.hasOwnInPrototypeChain</code>. The file's comment says class or template properties count, while values inherited only from <code>Object.prototype</code> are ignored. The helper itself was not read.</p>
+<p><strong>Inferred:</strong> <code>{synchronous: undefined}</code> stores undefined, not false, because the property exists.</p>
+<p>Source: <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L77-L88">use L77–88</a>.</p>
+</section>
+
+<section class="sec"><h2>Traversal order is not the same question as request order</h2>
+<p><code>forEach</code> hands handler objects to your callback in array order, which is registration order unless someone edits the array. It calls neither <code>fulfilled</code> nor <code>rejected</code> itself.</p>
+<p><strong>Unknown from this file:</strong> the order in which HTTP request or response interceptors run. A caller could collect the visited handlers in any order. This file also only stores <code>synchronous</code> and <code>runWhen</code>; their effect is decided elsewhere. Read the code that calls <code>forEach</code> before relying on execution order.</p>
+<p>Source: <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L154-L184">forEach L154–184</a>.</p>
+</section>

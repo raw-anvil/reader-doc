@@ -1,0 +1,33 @@
+{
+  "name": "axios-deep-1-skill",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 20,
+    "outputTokens": 14839,
+    "cacheReadInputTokens": 200262,
+    "cacheCreationInputTokens": 29359,
+    "webSearchRequests": 0,
+    "costUSD": 0.2858922,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 4602,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 29359,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.2858922,
+  "duration_ms": 96407,
+  "output_sha256": "7e5347022f74cd661e51b8178e96672c93ed6f9a304df1d10c46ea72993da955",
+  "denials": 3,
+  "reads": [
+    "deep.md",
+    "InterceptorManager.js"
+  ],
+  "revision": "d04e7689b8e8b9522888110facbe9226bc32d4fe",
+  "prompt_sha256": "986148c469d4d00155512c27b2d2aecbd26df2b8c945f44b26dd942346088654"
+}

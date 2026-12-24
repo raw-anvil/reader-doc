@@ -1,0 +1,11 @@
+{
+  "output_sha256": "7c571336557b7bea0319bd91ab507ed78bca9fc8e34b6f93e8145371c4cab0fe",
+  "replay": false,
+  "first": false,
+  "errors": {
+    "phone": [
+      "Horizontal overflow (472px > 390px): <code> SimpleApplicationEventMultic\u2026"
+    ]
+  },
+  "warnings": {}
+}

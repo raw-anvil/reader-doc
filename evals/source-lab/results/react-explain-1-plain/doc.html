@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How React.lazy reads work: ReactLazy.js</title>
+<style>
+:root{color-scheme:light dark;--line:#8886;--soft:#8881}
+body{font:16px/1.6 system-ui,sans-serif;max-width:56rem;margin:0 auto;padding:2rem 1rem}
+h1,h2,h3{line-height:1.25}h2{margin-top:2.5rem;border-bottom:1px solid var(--line)}
+code,pre{font-family:ui-monospace,Menlo,monospace;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow-x:auto;border-radius:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}
+.tag{font-size:.75em;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 .35rem;margin-right:.3rem}
+.note{background:var(--soft);padding:.6rem 1rem;border-radius:6px}
+</style>
+</head>
+<body>
+<h1>How <code>React.lazy</code> reads work</h1>
+
+<p><strong>In short:</strong> <code>lazy(loader)</code> does not call the loader. The first <em>read</em> does. A read either <strong>returns the module's <code>default</code> export</strong> or <strong>throws</strong> something: the pending thenable, the rejection reason, or an exception raised during initialization.</p>
+
+<div class="note">
+<p><strong>Source and limits.</strong> File: <a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js">packages/react/src/ReactLazy.js at commit 599f5cd</a>. Line links point there. The text analyzed was a supplied local copy, <code>source/ReactLazy.js</code>; it was not compared with the GitHub file.</p>
+<p>No code was run. All behavior here comes from reading this one file, plus standard JavaScript rules where marked.</p>
+<p>Unmarked statements come directly from the file. <span class="tag">INFERENCE</span> marks a conclusion that relies on something outside it. <span class="tag">UNKNOWN</span> marks what it cannot answer.</p>
+</div>
+
+<h2>Terms</h2>
+<ul>
+<li><strong>Loader</strong> (<code>ctor</code>): your function, typically <code>() =&gt; import('./X')</code>.</li>
+<li><strong>Thenable</strong>: an object with a <code>.then</code> method. A native Promise is one.</li>
+<li><strong>Payload</strong>: the small mutable object holding <code>_status</code> and <code>_result</code>.</li>
+<li><strong>Read</strong>: a call to <code>lazyType._init(lazyType._payload)</code>, which is <code>lazyInitializer</code>. <span class="tag">INFERENCE</span> The file wires up these fields but does not show who calls them.</li>
+</ul>
+
+<h2>Setup: what <code>lazy()</code> creates</h2>
+<p><code>lazy(ctor)</code> builds a payload <code>{_status: Uninitialized, _result: ctor}</code> and returns <code>{$$typeof: REACT_LAZY_TYPE, _payload, _init: lazyInitializer}</code> (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L224-L261">L224–261</a>). <span class="tag">INFERENCE</span> This exported <code>lazy</code> is what you use as <code>React.lazy</code>; the export that connects them is in another file.</p>
+
+<div class="scroll"><table>
+<tr><th><code>_status</code></th><th><code>_result</code> holds</th><th>A read that finds this state</th></tr>
+<tr><td><code>-1</code> Uninitialized</td><td>the loader</td><td>runs the loader</td></tr>
+<tr><td><code>0</code> Pending</td><td>the thenable</td><td>throws the thenable</td></tr>
+<tr><td><code>1</code> Resolved</td><td>the module object</td><td>returns <code>moduleObject.default</code></td></tr>
+<tr><td><code>2</code> Rejected</td><td>the error</td><td>throws the error</td></tr>
+</table></div>
+<p>Constants and payload types: <a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L23-L56">L23–56</a>.</p>
+
+<h2>Trace: native Promise, two reads before it settles</h2>
+<p>Say the loader returns the native Promise <code>P</code>.</p>
+<h3>Read 1</h3>
+<ol>
+<li>Status is <code>-1</code>, so initialization starts (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L68-L69">L68–69</a>).</li>
+<li><code>ctor()</code> returns <code>P</code> (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L86-L87">L86–87</a>).</li>
+<li><code>P.then(onFulfill, onReject)</code> registers both callbacks (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L93-L170">L93–170</a>). <span class="tag">INFERENCE</span> By JavaScript's Promise rules, neither runs during this call.</li>
+<li>Status is still <code>-1</code>, so it becomes <code>0</code> and <code>_result = P</code> (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L181-L187">L181–187</a>).</li>
+<li>Status is not Resolved, so it <strong>throws <code>P</code></strong> (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L219-L221">L219–221</a>).</li>
+</ol>
+<h3>Read 2, before settlement</h3>
+<p>Status is <code>0</code>. The initialization block and the Resolved branch are both skipped, so it <strong>throws the same <code>P</code></strong>. The loader is not called again and no new callbacks are attached.</p>
+<p><span class="tag">INFERENCE</span> "Settled" is not quite the switch. The payload changes only when the callback <em>runs</em>. A read after <code>P</code> settles but before that callback still throws <code>P</code>. For the same reason, even <code>Promise.resolve(module)</code> makes the first read throw.</p>
+
+<h2>Four outcomes compared</h2>
+<div class="scroll"><table>
+<tr><th>Case</th><th>Read 1</th><th>Read 2</th><th>Loader calls after two reads</th></tr>
+<tr><td>Native Promise, still pending at both reads</td><td>throws <code>P</code></td><td>throws <code>P</code></td><td>1</td></tr>
+<tr><td>Native Promise fulfills with <code>M</code> between reads, callback has run</td><td>throws <code>P</code></td><td><strong>returns <code>M.default</code></strong></td><td>1</td></tr>
+<tr><td>Native Promise rejects with <code>E</code> between reads, callback has run</td><td>throws <code>P</code></td><td><strong>throws <code>E</code></strong>, not <code>P</code></td><td>1</td></tr>
+<tr><td>Loader throws <code>E1</code> synchronously</td><td>throws <code>E1</code></td><td>runs the loader again; result depends on that call</td><td>2</td></tr>
+<tr><td>Thenable calls <code>onFulfill(M)</code> inside <code>then</code></td><td><strong>returns <code>M.default</code></strong></td><td>returns <code>M.default</code></td><td>1</td></tr>
+</table></div>
+
+<h3>Fulfillment</h3>
+<p>The callback sets status <code>1</code> and stores the whole module object (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L94-L102">L94–102</a>). If <code>P.status</code> is undefined, it also sets <code>P.status = 'fulfilled'</code> and <code>P.value = M</code> (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L124-L129">L124–129</a>). Later reads look up <code>M.default</code> and return it (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L189-L218">L189–218</a>).</p>
+
+<h3>Rejection</h3>
+<p>The callback sets status <code>2</code> and stores <code>E</code>. If <code>P.status</code> is undefined, it sets <code>P.status = 'rejected'</code> and <code>P.reason = E</code> (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L132-L168">L132–168</a>). Every later read throws <code>E</code>. Nothing in this file resets a rejected payload, so <strong>this lazy object never retries the loader</strong>.</p>
+
+<h3>Synchronous loader throw</h3>
+<p><code>ctor()</code> throws at <a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L87">L87</a> and nothing catches it. The payload is never updated: status stays <code>-1</code> and <code>_result</code> is still the loader. The next read starts over. It may throw again, throw a new pending thenable, or return a value if that attempt fulfills synchronously. The source comment states this retry is intentional (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L88-L92">L88–92</a>).</p>
+<p>This differs from an <code>async</code> loader that throws. <span class="tag">INFERENCE</span> JavaScript turns that into a rejected Promise, so it follows the rejection row and is not retried.</p>
+
+<h3>Synchronously fulfilling thenable</h3>
+<pre>const thenable = {
+  then(onFulfill) { onFulfill(M); }   // runs immediately
+};</pre>
+<p>The callback runs while status is still <code>-1</code>, which the guard explicitly allows (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L95-L98">L95–98</a>). It moves the payload straight to <code>1</code>. The check at <a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L181">L181</a> then skips the Pending step, so the first read returns without throwing. Without that check, Pending would overwrite the result.</p>
+
+<h2>Things that can surprise you</h2>
+<ul>
+<li><strong>The first settlement wins.</strong> Both callbacks act only while status is <code>-1</code> or <code>0</code>, so a misbehaving thenable that calls back again cannot change the payload.</li>
+<li><strong>No <code>default</code> export:</strong> the read returns <code>undefined</code>; development builds also log an error (<a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L205-L218">L205–218</a>).</li>
+<li><strong>Fulfilled with <code>undefined</code>:</strong> status is still Resolved. <span class="tag">INFERENCE</span> Each read then fails with a <code>TypeError</code> when it inspects <code>default</code>; development builds log first.</li>
+<li><strong>Development-only bookkeeping:</strong> the <code>__DEV__</code> blocks record timing, a name and a separate debug Promise in <code>_ioInfo</code>. In the normal paths above they do not change what is returned or thrown.</li>
+</ul>
+
+<h2>What this file does not tell you</h2>
+<ul>
+<li><span class="tag">UNKNOWN</span> What the renderer does with a thrown thenable or error, including when it reads again. <span class="tag">INFERENCE</span> In React, these are normally handled by Suspense and error boundaries.</li>
+<li><span class="tag">UNKNOWN</span> How <code>__DEV__</code> is set, and the definitions of <code>REACT_LAZY_TYPE</code> and <code>noop</code>, which are imported or defined elsewhere.</li>
+</ul>
+</body>
+</html>

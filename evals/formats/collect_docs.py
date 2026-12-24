@@ -58,6 +58,8 @@ def run(job, *, cases=CASES, commands=(COMMAND,), revision=None, task=None, sour
         if skills != (["reader-doc"] if root else []):
             raise RuntimeError(name + " skill invocation " + repr(skills))
         doc = "doc." + case["format"]
+        if not (work / doc).is_file():
+            raise RuntimeError(f"{name} did not produce {doc}: {str(result.get('result'))[:200]}")
         shutil.copyfile(work / doc, dest / doc)
         if (work / "body.html").exists():
             shutil.copyfile(work / "body.html", dest / "body.html")

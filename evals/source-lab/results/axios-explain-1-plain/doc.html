@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How InterceptorManager behaves</title>
+<style>
+:root{--bg:#fff;--fg:#1c2024;--mut:#5b6470;--line:#d8dde3;--code:#f4f6f8;--acc:#0a58ca}
+@media (prefers-color-scheme:dark){:root{--bg:#15181c;--fg:#e6e9ed;--mut:#9aa4af;--line:#333a42;--code:#1f242a;--acc:#7ab3ff}}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif;max-width:860px;margin:0 auto;padding:24px 16px}
+h1{font-size:1.7rem;line-height:1.25}h2{font-size:1.25rem;margin-top:2rem;border-bottom:1px solid var(--line)}
+a{color:var(--acc)}code,pre{font-family:ui-monospace,Menlo,monospace;background:var(--code);font-size:.9em}
+code{padding:0 3px}pre{padding:12px;overflow-x:auto}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.tag{font-size:.75rem;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mut)}
+</style>
+</head>
+<body>
+<h1>How <code>InterceptorManager</code> behaves</h1>
+<p>It is a list of handler objects. <code>use</code> appends one and returns a numeric ID, <code>eject</code> removes by ID, <code>clear</code> empties the list, and <code>forEach</code> walks it. It never calls <code>fulfilled</code> or <code>rejected</code> itself; <code>forEach</code> hands each handler object to your callback.</p>
+
+<h2>Source and confidence</h2>
+<p>Pinned file: <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js">axios/axios, lib/core/InterceptorManager.js at c044b62</a>. Line numbers below refer to it. The links need a network connection; the page does not.</p>
+<ul>
+<li>This was written from a local copy of the file. It was not compared with the pinned GitHub version.</li>
+<li>Nothing was executed. The traces are worked out by reading the code.</li>
+<li>Unlabelled statements follow from this file. <span class="tag">INFERENCE</span> depends on something the file only suggests. <span class="tag">UNKNOWN</span> cannot be settled from it.</li>
+<li><span class="tag">INFERENCE</span> <code>utils.forEach</code> is imported (line 3) but not shown. For arrays, assume it records the length once, then reads each slot as it reaches it. The comment on line 134 supports the length snapshot.</li>
+</ul>
+
+<h2>The state it keeps</h2>
+<p>(<a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L57-L66">lines 57–66</a>)</p>
+<ul>
+<li><code>handlers</code>: a public array. A removed slot is <code>null</code>.</li>
+<li><code>handlerEntries</code>: a private Map from ID to <code>{handler, index}</code>.</li>
+<li><code>nextId</code>: a counter that only goes up. An ID is <em>not</em> an array index.</li>
+<li><code>iterationDepth</code>: how many <code>forEach</code> calls are currently running.</li>
+</ul>
+
+<h2>Trace: A, B, C, then D</h2>
+<p>A, B, C and D stand for the handler objects. Each step is outside any iteration.</p>
+<div class="t"><table>
+<tr><th>Step</th><th><code>handlers</code> after</th><th>Live IDs</th><th>Why</th></tr>
+<tr><td>Register A, B, C</td><td><code>[A, B, C]</code></td><td>A=0, B=1, C=2</td><td>Append and count up (97–106)</td></tr>
+<tr><td><code>eject(1)</code> (B)</td><td><code>[A, null, C]</code></td><td>0, 2</td><td>Slot nulled (132). The tail is C, so nothing is trimmed (19–21)</td></tr>
+<tr><td>Iterate</td><td><code>[A, null, C]</code></td><td>0, 2</td><td>Callback receives <strong>A, then C</strong>; null is skipped (173–175)</td></tr>
+<tr><td><code>eject(2)</code> (C)</td><td><code>[A]</code></td><td>0</td><td>C's slot is nulled, then <em>both</em> trailing nulls are popped (135–137)</td></tr>
+<tr><td>Register D</td><td><code>[A, D]</code></td><td>0, D=3</td><td>D reuses index 1 but gets a new ID</td></tr>
+<tr><td><code>eject(2)</code> (old C ID)</td><td><code>[A, D]</code></td><td>0, 3</td><td><strong>Nothing happens.</strong> ID 2 was deleted from the Map (125), so the lookup finds nothing (122–124). D is safe</td></tr>
+</table></div>
+
+<h2><code>clear</code></h2>
+<p>(<a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L147-L152">lines 147–152</a>)</p>
+<ul>
+<li>It assigns a <em>new</em> empty array rather than emptying the old one. The sync step sees the new reference and drops every Map entry (38–40).</li>
+<li><code>nextId</code> is not reset. Continuing the trace, <code>clear()</code> then <code>use(A)</code> returns <strong>4</strong>, and <code>eject(0)</code> does nothing.</li>
+<li>If <code>handlers</code> is <code>null</code> or <code>undefined</code>, <code>clear</code> does nothing. The next <code>use</code> creates a new array (91–93).</li>
+</ul>
+
+<h2>Stale IDs</h2>
+<p>An ID that was ejected or cleared away is ignored without an error. Because <code>handlers</code> is public, the manager also guards against outside edits:</p>
+<ul>
+<li><strong>Array replaced:</strong> all IDs are dropped (38–40).</li>
+<li><strong>Length changed:</strong> entries whose handler is no longer at its recorded index are dropped (41–50). For example, <code>handlers.unshift(x)</code> moves every handler, so all earlier IDs stop working at the next sync.</li>
+<li><strong>Reordered with the same length:</strong> sync does not notice. <code>eject</code> checks identity (128), and on a mismatch it has <em>already deleted</em> the Map entry (125). That ID stays dead even if you restore the order.</li>
+<li>Handlers you push into the array yourself are visited by <code>forEach</code> but have no ID.</li>
+</ul>
+<p>String IDs: <code>"1"</code> is treated as <code>1</code>. <code>""</code>, <code>"01"</code> and <code>null</code> are not converted, so they do not match ID 0 or 1 (26–31).</p>
+
+<h2>Changing the list during iteration</h2>
+<p>While <code>iterationDepth</code> is above zero, <code>eject</code> nulls the slot but does not trim (134–138). Trimming happens when the outermost <code>forEach</code> exits, including when the callback throws (171–183).</p>
+<p>Each row starts with <code>[A, B, C]</code> and performs the action while visiting A. <span class="tag">INFERENCE</span> The "visited" column relies on the <code>utils.forEach</code> assumption above.</p>
+<div class="t"><table>
+<tr><th>Action during A</th><th>Visited</th><th>Array afterwards</th></tr>
+<tr><td>Eject A (itself)</td><td>A, B, C</td><td><code>[null, B, C]</code></td></tr>
+<tr><td>Eject B (not yet visited)</td><td>A, C</td><td><code>[A, null, C]</code></td></tr>
+<tr><td>Eject C, then register D</td><td>A, B</td><td><code>[A, B, null, D]</code>: D does not take C's slot, and is past the length snapshot</td></tr>
+<tr><td>Register D</td><td>A, B, C</td><td><code>[A, B, C, D]</code></td></tr>
+<tr><td><code>clear()</code></td><td>A, B, C</td><td><code>[]</code></td></tr>
+</table></div>
+<p><strong>Watch the last row:</strong> <code>clear()</code> does not stop a traversal in progress. The helper was given the old array (172), and <code>clear</code> replaces the property without modifying that array.</p>
+
+<h2>Defaults of <code>use(fulfilled, rejected, options)</code></h2>
+<p>(<a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L77-L88">lines 77–88</a>)</p>
+<div class="t"><table>
+<tr><th>Field</th><th>When omitted</th></tr>
+<tr><td><code>synchronous</code></td><td><code>false</code></td></tr>
+<tr><td><code>runWhen</code></td><td><code>null</code></td></tr>
+<tr><td><code>fulfilled</code>, <code>rejected</code></td><td>No default: <code>undefined</code>. This method does not validate them</td></tr>
+</table></div>
+<ul>
+<li>The comment (81–82) says options from a class or template object are read normally, while values inherited only from <code>Object.prototype</code> are ignored.</li>
+<li><span class="tag">UNKNOWN</span> The exact rules of <code>utils.hasOwnInPrototypeChain</code>, which is not in this file.</li>
+<li><span class="tag">INFERENCE</span> If that helper reports a property that is present but set to <code>undefined</code>, the stored value is <code>undefined</code>, not the default.</li>
+</ul>
+
+<h2>Traversal order is not HTTP request order</h2>
+<p><strong>Established here:</strong> <code>forEach</code> passes the array to <code>utils.forEach</code> and skips nulls. <span class="tag">INFERENCE</span> It visits in ascending index order, which for handlers added through <code>use</code> is registration order.</p>
+<p><span class="tag">UNKNOWN</span> The order in which request or response interceptors actually <em>run</em>. A caller of <code>forEach</code> can append, prepend, filter or defer what it receives. This file also does not show what <code>synchronous</code> or <code>runWhen</code> do; it only stores them. To answer these, read the request pipeline that consumes the manager. Do not infer execution order from this class.</p>
+</body>
+</html>

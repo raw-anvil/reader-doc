@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How SimpleApplicationEventMulticaster calls listeners</title>
+<style>
+:root{color-scheme:light dark;--line:#8886;--soft:#8881}
+body{font:16px/1.55 system-ui,sans-serif;max-width:860px;margin:auto;padding:24px}
+h1{font-size:1.6rem;line-height:1.25}h2{font-size:1.2rem;margin-top:2em}
+pre,code{font:0.88em ui-monospace,Menlo,monospace}
+pre{background:var(--soft);padding:12px;border-radius:6px;overflow-x:auto}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+.note{border-left:4px solid #c80;background:var(--soft);padding:8px 14px}
+.tag{font-size:0.75em;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 5px;white-space:nowrap}
+.ref{white-space:nowrap;opacity:.75;font-size:.9em}
+</style>
+</head>
+<body>
+<h1>How <code>SimpleApplicationEventMulticaster</code> calls listeners</h1>
+
+<p>This class takes an event, loops over the matching listeners, and decides for each one whether to call it directly or hand it to an <code>Executor</code>. By default every listener runs on the publisher's thread, one after another. An exception can therefore stop the listeners that come after it.</p>
+
+<div class="note">
+<p><strong>About the citations.</strong> Line numbers such as <span class="ref">L129–142</span> refer to the copy at <code>source/SimpleApplicationEventMulticaster.java</code>, the only implementation evidence used here. The pinned upstream file is <a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java">spring-framework at 2bbe61d</a>.</p>
+<p><strong>Not verified:</strong> the copy was not compared with that commit, because the download was not permitted. Its header (L1–5) is a short licensing note. <span class="tag">INFERENCE</span> The upstream header is probably different, so line numbers on GitHub may be offset. Match on the code, not the number.</p>
+</div>
+
+<p>Labels: statements without a label come from the code. <span class="tag">COMMENT</span> is what the file's documentation says. <span class="tag">INFERENCE</span> is reasoning beyond what the file shows directly. <span class="tag">UNKNOWN</span> cannot be settled from this file.</p>
+
+<h2>1. The dispatch loop</h2>
+<pre>Executor executor = getTaskExecutor();                      // L128, read once per event
+for (ApplicationListener&lt;?&gt; listener : getApplicationListeners(event, type)) {
+    if (executor != null &amp;&amp; listener.supportsAsyncExecution()) {
+        try {
+            executor.execute(() -&gt; invokeListener(listener, event));
+        }
+        catch (RejectedExecutionException ex) {
+            invokeListener(listener, event);                  // run it here instead
+        }
+    }
+    else {
+        invokeListener(listener, event);
+    }
+}                                                            // L129–142</pre>
+
+<p>Our example: <strong>A</strong> returns <code>true</code> from <code>supportsAsyncExecution()</code> and <strong>B</strong> returns <code>false</code>. We assume the loop visits A, then B.</p>
+<p><span class="tag">UNKNOWN</span> The real order, and which listeners match an event, come from <code>getApplicationListeners</code>, which is not in this file (L129). The default of <code>supportsAsyncExecution()</code> is not here either.</p>
+
+<h2>2. Three executor situations</h2>
+<div class="scroll"><table>
+<tr><th>Situation</th><th>A</th><th>B</th><th>What the publisher waits for</th></tr>
+<tr><td><strong>Executor accepts</strong><br><span class="ref">L130–132</span></td><td>Submitted with <code>execute</code>. The executor decides when and where it runs.</td><td>Runs on the publisher's thread.</td><td>Submission of A, then all of B. Not necessarily completion of A.</td></tr>
+<tr><td><strong>Submission rejected</strong><br><span class="ref">L134–136</span></td><td>Runs on the publisher's thread, inside the <code>catch</code>.</td><td>Runs after A, same thread.</td><td>A and B.</td></tr>
+<tr><td><strong>No executor</strong><br><span class="ref">L130, L139–140</span></td><td>Runs on the publisher's thread. Its async support makes no difference.</td><td>Runs after A, same thread.</td><td>A and B.</td></tr>
+</table></div>
+
+<p>Things that are easy to get wrong:</p>
+<ul>
+<li><strong>"Accepted" does not mean "asynchronous".</strong> <span class="tag">COMMENT</span> The default behaves like a synchronous executor (L67–68). <span class="tag">INFERENCE</span> If your executor runs tasks inline, A finishes before B starts. With a thread pool, A and B may overlap, in either order.</li>
+<li><strong>B never goes to the executor</strong>, so it stays on the publishing thread. <span class="tag">COMMENT</span> This matters for listeners that depend on that thread's context, such as transaction-synchronized ones (L69–76).</li>
+<li><strong>The fallback only catches <code>RejectedExecutionException</code></strong> (L134). Anything else thrown by <code>execute</code> leaves the loop, so B is skipped. <span class="tag">INFERENCE</span> An executor that silently drops a task and returns normally gets no fallback.</li>
+<li><span class="tag">INFERENCE</span> With an inline executor and no <code>ErrorHandler</code>, a <code>RejectedExecutionException</code> thrown <em>by A itself</em> would reach the same <code>catch</code>, and A would be <strong>invoked a second time</strong> (L131–136).</li>
+</ul>
+
+<h2>3. An ordinary <code>RuntimeException</code></h2>
+<p>"Ordinary" means something like <code>IllegalStateException</code>: not a <code>ClassCastException</code>, and not the rejection case above. The relevant code is <code>invokeListener</code> (L151–164).</p>
+
+<h3>Without an <code>ErrorHandler</code></h3>
+<p>Nothing catches it (L161–163). Where it goes depends on which thread was running the listener.</p>
+<div class="scroll"><table>
+<tr><th>Who fails</th><th>Result</th></tr>
+<tr><td>A, no executor or after rejection</td><td>The publisher receives the exception. <strong>B is not called.</strong></td></tr>
+<tr><td>A, on another thread</td><td>The exception goes to the executor's side, not to the publisher. B is not stopped by it. <span class="tag">UNKNOWN</span> Whether it is logged, lost or recorded depends on the executor.</td></tr>
+<tr><td>A, accepted by an inline executor</td><td><span class="tag">INFERENCE</span> If the executor lets it escape <code>execute</code>, the publisher receives it and B is not called.</td></tr>
+<tr><td>B, in any of the three situations</td><td>The publisher receives it. A has already run or been submitted; nothing here cancels or undoes it.</td></tr>
+</table></div>
+<p><span class="tag">COMMENT</span> The class documents this: with a task executor, a listener exception goes to the executor and will not necessarily stop other listeners (L96–100).</p>
+
+<h3>With an <code>ErrorHandler</code></h3>
+<pre>try {
+    doInvokeListener(listener, event);
+}
+catch (Throwable err) {
+    errorHandler.handleError(err);
+}                                                            // L154–159</pre>
+<ul>
+<li>The handler runs on the same thread as the failing listener, including an executor thread.</li>
+<li>If <code>handleError</code> <strong>returns normally</strong>, the failure ends there. The publisher sees nothing, and B still runs after a failed A.</li>
+<li>If <code>handleError</code> <strong>throws</strong>, whatever it throws travels as in the table above. Setting a handler does not by itself mean errors are suppressed.</li>
+<li>It catches <code>Throwable</code>, so <code>Error</code>s reach the handler too.</li>
+</ul>
+
+<h2>4. The exception to the rule: <code>ClassCastException</code></h2>
+<p><code>doInvokeListener</code> sits <em>inside</em> the handler's <code>try</code> and catches <code>ClassCastException</code> first (L167–190). Some of these are swallowed before the handler or publisher can see them.</p>
+<pre>catch (ClassCastException ex) {
+    String msg = ex.getMessage();
+    if (msg == null || matchesClassCastMessage(msg, event.getClass()) ||
+            (event instanceof PayloadApplicationEvent payloadEvent &amp;&amp;
+                    matchesClassCastMessage(msg, payloadEvent.getPayload().getClass()))) {
+        // log at trace level only
+    }
+    else {
+        throw ex;
+    }
+}</pre>
+<p><strong>Why:</strong> <span class="tag">COMMENT</span> a lambda listener's generic event type may not be resolvable, so it can be offered an event of the wrong type. The resulting cast failure is treated as "this event was not for you" (L176–177).</p>
+<div class="scroll"><table>
+<tr><th>The exception message…</th><th>Result</th></tr>
+<tr><td>is <code>null</code> (L173)</td><td rowspan="3">Suppressed, with a trace log if trace is enabled (L178–185). The listener counts as having returned: <strong>no handler call, nothing to the publisher, the loop continues.</strong></td></tr>
+<tr><td>starts with the event's class name (L173)</td></tr>
+<tr><td>starts with the payload's class name, for a <code>PayloadApplicationEvent</code> (L174–175)</td></tr>
+<tr><td>is anything else</td><td>Rethrown (L188). From here it behaves like the ordinary failure in section 3.</td></tr>
+</table></div>
+<p>"Starts with the class name" covers three message formats: <code>pkg.Type …</code>, <code>class pkg.Type …</code> and <code>module/pkg.Type …</code> (L193–208).</p>
+<p><span class="tag">INFERENCE</span> This is a guess based on message text, not proof of a type mismatch:</p>
+<ul>
+<li>A real bug <em>inside</em> a listener, such as a bad cast of the event or payload, can match and be hidden. So can any <code>ClassCastException</code> with a <code>null</code> message.</li>
+<li>The test is a prefix match, so a class whose name merely begins with the event's class name also matches.</li>
+<li>Work the listener did before the failing cast is not undone.</li>
+</ul>
+<p><strong>Debugging tip:</strong> if a listener seems to stop partway with no error, enable trace logging for the multicaster's runtime class (L180) and look for <code>Non-matching event type for listener</code>.</p>
+</body>
+</html>

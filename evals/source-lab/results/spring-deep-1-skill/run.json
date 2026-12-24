@@ -1,0 +1,33 @@
+{
+  "name": "spring-deep-1-skill",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 16,
+    "outputTokens": 10242,
+    "cacheReadInputTokens": 127114,
+    "cacheCreationInputTokens": 25552,
+    "webSearchRequests": 0,
+    "costUSD": 0.21737140000000002,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 2613,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 25552,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.21737140000000002,
+  "duration_ms": 70246,
+  "output_sha256": "9a96d609a62cbf856049864a74e537fbe05bdb4a95323a4275a48f2cbf99fe05",
+  "denials": 4,
+  "reads": [
+    "deep.md",
+    "SimpleApplicationEventMulticaster.java"
+  ],
+  "revision": "d04e7689b8e8b9522888110facbe9226bc32d4fe",
+  "prompt_sha256": "381bda03f7eb340e24b121a0f010bbef03ebdbb34788d7f57965351cac3bc12a"
+}

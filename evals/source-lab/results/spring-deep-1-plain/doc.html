@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimpleApplicationEventMulticaster: dispatch and failure boundaries</title>
+<style>
+:root{--bg:#fff;--fg:#1c2128;--mut:#59636e;--line:#d1d9e0;--code:#f6f8fa;--acc:#0969da}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#3d444d;--code:#161b22;--acc:#58a6ff}}
+body{margin:0 auto;max-width:60rem;padding:2rem 1.25rem 5rem;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+h1{font-size:1.7rem;line-height:1.25}h2{margin-top:2.8rem;border-bottom:1px solid var(--line);padding-bottom:.3rem}h3{margin-top:1.8rem}
+a{color:var(--acc)}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.8rem;overflow-x:auto;font-size:13px;line-height:1.45;tab-size:4}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--code)}
+.cite{color:var(--mut);font-size:13px;margin:.2rem 0 1rem}
+.tag{display:inline-block;font-size:11px;font-weight:700;border:1px solid currentColor;border-radius:4px;padding:0 .35rem;margin-right:.35rem;text-transform:uppercase}
+.inf{color:#9a6700}.unk{color:#8250df}
+@media (prefers-color-scheme:dark){.inf{color:#d29922}.unk{color:#bc8cff}}
+.key{border-left:4px solid var(--acc);padding:.2rem 1rem;background:var(--code)}
+</style>
+</head>
+<body>
+
+<h1><code>SimpleApplicationEventMulticaster</code>: how one event reaches listeners A and B, and where failures stop</h1>
+
+<div class="key">
+<p><strong>For maintainers. The points to keep in mind:</strong></p>
+<ul>
+<li>An executor affects only listeners that support asynchronous execution. B, which opts out, runs on the thread calling <code>multicastEvent</code>.</li>
+<li>A <code>RejectedExecutionException</code> from <code>execute</code> makes A run on the calling thread instead.</li>
+<li>Without an <code>ErrorHandler</code>, a failure that reaches the calling thread ends the loop. A failure inside a task on another thread does not.</li>
+<li>Some <code>ClassCastException</code>s are suppressed <em>before</em> the <code>ErrorHandler</code> can see them.</li>
+<li><span class="tag inf">Inference</span> If the executor runs tasks inline, a <code>RejectedExecutionException</code> escaping from A itself can cause A to run <a href="#twice">twice</a>.</li>
+</ul>
+</div>
+
+<h2>Scope and evidence</h2>
+<p>The only implementation evidence is <code>SimpleApplicationEventMulticaster.java</code> at commit <code>2bbe61d11c6cd7560dfcb4e71f9566f240813769</code> of <code>spring-projects/spring-framework</code> (<a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java">pinned file</a>). It was read from the local copy <code>source/SimpleApplicationEventMulticaster.java</code>. That copy was <strong>not</strong> compared byte for byte with the pinned commit, so line links assume the two match. Links need a network connection; the page itself does not.</p>
+<p>Nothing was compiled or run. Unlabelled statements follow from the code shown. <span class="tag inf">Inference</span> marks a consequence that relies on reasoning or general Java behaviour beyond the file. <span class="tag unk">Unknown</span> marks something this file cannot settle.</p>
+
+<h3>Assumed setup</h3>
+<ul>
+<li>The listener lookup returns A, then B. <span class="tag unk">Unknown</span> The lookup, its filtering, ordering and caching are inherited and not in this file.</li>
+<li><code>A.supportsAsyncExecution()</code> returns <code>true</code>; <code>B.supportsAsyncExecution()</code> returns <code>false</code>. <span class="tag unk">Unknown</span> The interface default is not defined here.</li>
+<li>"Caller" means the thread that invoked <code>multicastEvent</code>.</li>
+<li>An "ordinary runtime failure" means, for example, <code>IllegalStateException</code>.</li>
+</ul>
+
+<h2>1. End-to-end path</h2>
+<pre>multicastEvent(event)                         L121-123
+  └─ multicastEvent(event, null)              L126
+       ├─ resolve type                        L127
+       ├─ read executor once                  L128
+       └─ for each listener (A, then B)       L129
+            ├─ executor != null AND supports async?
+            │    yes ─ executor.execute(task)          L132  ── task ─┐
+            │            └─ RejectedExecutionException              │
+            │                  └─ invokeListener on caller  L136    │
+            │    no ── invokeListener on caller         L140        │
+            ▼                                                       ▼
+       invokeListener                         L151  ◄───────────────┘
+         ├─ read ErrorHandler; wrap in catch(Throwable) if present
+         └─ doInvokeListener                  L167
+              └─ listener.onApplicationEvent  L169  (CCE filter L171-189)</pre>
+
+<h3>Entry and dispatch</h3>
+<pre>120	@Override
+121	public void multicastEvent(ApplicationEvent event) {
+122		multicastEvent(event, null);
+123	}
+124
+125	@Override
+126	public void multicastEvent(ApplicationEvent event, @Nullable ResolvableType eventType) {
+127		ResolvableType type = (eventType != null ? eventType : ResolvableType.forInstance(event));
+128		Executor executor = getTaskExecutor();
+129		for (ApplicationListener&lt;?&gt; listener : getApplicationListeners(event, type)) {
+130			if (executor != null &amp;&amp; listener.supportsAsyncExecution()) {
+131				try {
+132					executor.execute(() -&gt; invokeListener(listener, event));
+133				}
+134				catch (RejectedExecutionException ex) {
+135					// Probably on shutdown -&gt; invoke listener locally instead
+136					invokeListener(listener, event);
+137				}
+138			}
+139			else {
+140				invokeListener(listener, event);
+141			}
+142		}
+143	}</pre>
+<p class="cite"><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L120-L143">SimpleApplicationEventMulticaster.java, lines 120–143</a></p>
+<ul>
+<li>The executor is read once per multicast (line 128). Calling the setter during the loop does not change this call's local value.</li>
+<li>Because <code>&amp;&amp;</code> short-circuits, <code>supportsAsyncExecution()</code> is not called when there is no executor.</li>
+<li>There is no <code>Future</code>, join or completion callback. Returning from <code>multicastEvent</code> does not show that A has finished.</li>
+<li>The same <code>event</code> object goes to both listeners. <span class="tag inf">Inference</span> If A runs concurrently with B, mutable event or payload state needs its own thread safety.</li>
+</ul>
+
+<h3>The handler boundary</h3>
+<pre>151	protected void invokeListener(ApplicationListener&lt;?&gt; listener, ApplicationEvent event) {
+152		ErrorHandler errorHandler = getErrorHandler();
+153		if (errorHandler != null) {
+154			try {
+155				doInvokeListener(listener, event);
+156			}
+157			catch (Throwable err) {
+158				errorHandler.handleError(err);
+159			}
+160		}
+161		else {
+162			doInvokeListener(listener, event);
+163		}
+164	}</pre>
+<p class="cite"><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L151-L164">Lines 151–164</a></p>
+<p>Unlike the executor, the handler is read at each invocation, on whichever thread runs it. A queued task therefore reads the handler when it runs, not when it was submitted. <span class="tag inf">Inference</span> Neither field is <code>volatile</code> (lines 43–45), so changing configuration while events are being published has no visibility guarantee from this class alone.</p>
+
+<h2>2. Three executor cases</h2>
+<div class="wrap"><table>
+<tr><th>Case</th><th>A</th><th>B</th><th>Relative order</th></tr>
+<tr><td><strong>Accepting executor</strong><br><code>execute</code> returns normally</td><td>Submitted at line 132. The executor decides the thread and time.</td><td>Line 140, on the caller.</td><td>With a separate worker thread, B may run before, during or after A.</td></tr>
+<tr><td><strong>Rejected submission</strong><br><code>execute</code> throws <code>RejectedExecutionException</code></td><td>Line 136, on the caller.</td><td>Line 140, on the caller, if A's fallback returns.</td><td>A, then B.</td></tr>
+<tr><td><strong>No executor</strong></td><td>Line 140, on the caller.</td><td>Line 140, on the caller, if A returns.</td><td>A, then B.</td></tr>
+</table></div>
+
+<h3>"Accepted" does not mean "ran"</h3>
+<p><span class="tag inf">Inference</span> An <code>Executor</code> may run the task inline, queue it, or silently discard it (for instance through a discard policy, or a shutdown that drops queued work). A discarded task raises nothing at line 132, so there is no fallback and A never runs. An inline executor makes A finish before B and lets A's uncaught failure reach the caller.</p>
+
+<h3>What the fallback does not cover</h3>
+<ul>
+<li>Only <code>RejectedExecutionException</code> (including subclasses) is caught. Anything else thrown by <code>execute</code> leaves the loop: A has no fallback and B is not reached. <code>ErrorHandler</code> is not involved, because line 132 is outside <code>invokeListener</code>.</li>
+<li>The rejection is neither logged nor passed to the handler. If the fallback then fails, this code does not attach the rejection to that failure.</li>
+<li><span class="tag unk">Unknown</span> Whether a particular executor's rejection type extends <code>RejectedExecutionException</code> must be checked for that executor.</li>
+<li>The source comment says rejection is "probably on shutdown". The catch does not check for shutdown, so a saturated pool that throws this exception also moves A onto the caller.</li>
+</ul>
+
+<h3 id="twice">Hazard: A can run twice</h3>
+<p><span class="tag inf">Inference</span> The <code>try</code> at lines 131–133 cannot tell "submission was refused" apart from "an inline task threw the same exception type". With an executor that runs tasks on the caller and lets exceptions escape:</p>
+<ol>
+<li>Line 132 runs A immediately.</li>
+<li>A does some work, then a <code>RejectedExecutionException</code> escapes, for example from A submitting to another pool.</li>
+<li>With no handler, it propagates out of <code>execute</code>. A handler that rethrows it, or itself throws that type, has the same effect.</li>
+<li>Line 134 catches it and line 136 invokes <strong>A again</strong>, repeating any side effects already made.</li>
+</ol>
+<p>If the second run fails too, that failure reaches the caller and B is skipped. If it succeeds, the first failure disappears from the caller's view.</p>
+
+<h2>3. Ordinary runtime failure</h2>
+<h3>Without an ErrorHandler</h3>
+<p>Line 162 adds no catch, and <code>doInvokeListener</code> catches only <code>ClassCastException</code>. The failure propagates.</p>
+<div class="wrap"><table>
+<tr><th>What throws</th><th>Where the failure goes</th><th>The other listener</th></tr>
+<tr><td>A, no executor</td><td>Out of <code>multicastEvent</code></td><td>B is skipped.</td></tr>
+<tr><td>A, accepted, on a worker thread</td><td>Out of the task, into the executor's thread. The caller's loop does not receive it.</td><td>B is still dispatched.</td></tr>
+<tr><td>A, accepted, run inline</td><td>Out of <code>execute</code> to the caller (but see the <a href="#twice">double-run case</a>)</td><td>B is skipped.</td></tr>
+<tr><td>A, in rejection fallback</td><td>Out of <code>multicastEvent</code></td><td>B is skipped.</td></tr>
+<tr><td>B, any of the three cases</td><td>Out of <code>multicastEvent</code></td><td>A has already run or been submitted. Nothing here cancels or undoes it.</td></tr>
+</table></div>
+<p><span class="tag unk">Unknown</span> What a worker thread does with an escaped exception (log it, replace the thread, something else) depends on the executor. The Javadoc says as much in weaker terms:</p>
+<pre>96	 * &lt;p&gt;Default is none, with a listener exception stopping the current
+97	 * multicast and getting propagated to the publisher of the current event.
+98	 * If a {@linkplain #setTaskExecutor task executor} is specified, each
+99	 * individual listener exception will get propagated to the executor but
+100	 * won't necessarily stop execution of other listeners.</pre>
+<p class="cite"><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L96-L100">Lines 96–100</a></p>
+<p>Read line 99 with care: B opts out of async execution, so B's failure goes to the caller even when an executor is configured.</p>
+
+<h3>With an ErrorHandler</h3>
+<p>Line 157 catches any <code>Throwable</code> from the invocation, <code>Error</code>s included, and passes the original object to <code>handleError</code> on the same thread.</p>
+<ul>
+<li><strong>Handler returns:</strong> the failure ends there. After a failing A on the caller, B runs. After a failing B, the caller sees normal completion. The listener is not retried by this method.</li>
+<li><strong>Handler throws:</strong> its exception propagates as in the table above. This class does not wrap it or attach the original failure.</li>
+<li><strong>Accepted A on a worker:</strong> the handler runs on that worker, possibly at the same time as a handler call for B on the caller. <span class="tag inf">Inference</span> A shared handler should be thread-safe.</li>
+</ul>
+<p>The handler covers listener invocation only. It does not cover type resolution, listener lookup, <code>supportsAsyncExecution()</code>, or <code>executor.execute</code> itself.</p>
+
+<h2>4. The <code>ClassCastException</code> exception to the rule</h2>
+<pre>167	private void doInvokeListener(ApplicationListener listener, ApplicationEvent event) {
+168		try {
+169			listener.onApplicationEvent(event);
+170		}
+171		catch (ClassCastException ex) {
+172			String msg = ex.getMessage();
+173			if (msg == null || matchesClassCastMessage(msg, event.getClass()) ||
+174					(event instanceof PayloadApplicationEvent payloadEvent &amp;&amp;
+175							matchesClassCastMessage(msg, payloadEvent.getPayload().getClass()))) {
+176				// Possibly a lambda-defined listener which we could not resolve the generic event type for
+177				// -&gt; let's suppress the exception.
+178				Log loggerToUse = this.lazyLogger;
+179				if (loggerToUse == null) {
+180					loggerToUse = LogFactory.getLog(getClass());
+181					this.lazyLogger = loggerToUse;
+182				}
+183				if (loggerToUse.isTraceEnabled()) {
+184					loggerToUse.trace("Non-matching event type for listener: " + listener, ex);
+185				}
+186			}
+187			else {
+188				throw ex;
+189			}
+190		}
+191	}</pre>
+<p class="cite"><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L167-L191">Lines 167–191</a></p>
+<p>This catch sits <strong>inside</strong> the handler's <code>try</code>. A <code>ClassCastException</code> is suppressed if any of these holds:</p>
+<ol>
+<li>its message is <code>null</code>;</li>
+<li>its message matches the event's runtime class;</li>
+<li>the event is a <code>PayloadApplicationEvent</code> and the message matches the payload's runtime class.</li>
+</ol>
+<p>A suppressed exception is invisible to the handler and the caller, is logged only at trace level, and the invocation counts as a normal return, so B still runs after A. A non-matching one is rethrown and then follows section 3 exactly.</p>
+
+<h3>How "matches" is decided</h3>
+<pre>193	private boolean matchesClassCastMessage(String classCastMessage, Class&lt;?&gt; eventClass) {
+194		// On Java 8, the message starts with the class name: "java.lang.String cannot be cast..."
+195		if (classCastMessage.startsWith(eventClass.getName())) {
+196			return true;
+197		}
+198		// On Java 11, the message starts with "class ..." a.k.a. Class.toString()
+199		if (classCastMessage.startsWith(eventClass.toString())) {
+200			return true;
+201		}
+202		// On Java 9, the message used to contain the module name: "java.base/java.lang.String cannot be cast..."
+203		int moduleSeparatorIndex = classCastMessage.indexOf('/');
+204		if (moduleSeparatorIndex != -1 &amp;&amp; classCastMessage.startsWith(eventClass.getName(), moduleSeparatorIndex + 1)) {
+205			return true;
+206		}
+207		// Assuming an unrelated class cast failure...
+208		return false;
+209	}</pre>
+<p class="cite"><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L193-L209">Lines 193–209</a></p>
+<p>The intent, per line 176, is to ignore a type mismatch for a lambda listener whose generic event type could not be resolved. The test is broader than that intent, because it inspects the message and not where the exception was thrown:</p>
+<ul>
+<li>A genuine bug deep in A's body is suppressed if it casts an object of the event's or payload's class to an incompatible type, or throws a <code>ClassCastException</code> with no message.</li>
+<li><span class="tag inf">Inference</span> The checks are prefix tests. For event class <code>com.example.Order</code>, a message beginning <code>class com.example.OrderLine</code> also matches.</li>
+<li>Work A completed before the throw is not undone.</li>
+<li><span class="tag unk">Unknown</span> Exact message text on a given JVM. The Java version notes above are the source comments' claims; an unrecognised format with a non-null message is rethrown.</li>
+</ul>
+
+<h2>5. Checks before changing this code</h2>
+<p>Suggested tests. None were written or run for this page, and existing test coverage is unknown from this file.</p>
+<div class="wrap"><table>
+<tr><th>Arrange</th><th>Expected from the code</th></tr>
+<tr><td>Executor that records tasks without running them</td><td>B runs on the caller before A runs.</td></tr>
+<tr><td>Executor that throws <code>RejectedExecutionException</code></td><td>A then B on the caller.</td></tr>
+<tr><td>Executor that throws <code>IllegalStateException</code></td><td>It reaches the caller; neither listener runs; handler not called.</td></tr>
+<tr><td>Inline executor, A throws <code>RejectedExecutionException</code>, no handler</td><td>A is invoked twice.</td></tr>
+<tr><td>No executor, A throws, no handler</td><td>Failure reaches the caller; B not invoked.</td></tr>
+<tr><td>No executor, A throws, handler returns</td><td>Handler receives it; B invoked.</td></tr>
+<tr><td>A throws <code>new ClassCastException()</code>, handler set</td><td>Handler not called; B invoked.</td></tr>
+<tr><td>A throws <code>new ClassCastException("unrelated")</code>, handler set</td><td>Handler called.</td></tr>
+</table></div>
+
+</body>
+</html>

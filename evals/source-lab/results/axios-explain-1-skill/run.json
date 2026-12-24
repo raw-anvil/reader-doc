@@ -1,0 +1,32 @@
+{
+  "name": "axios-explain-1-skill",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 16,
+    "outputTokens": 8535,
+    "cacheReadInputTokens": 144075,
+    "cacheCreationInputTokens": 24153,
+    "webSearchRequests": 0,
+    "costUSD": 0.1964015,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 2704,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 24153,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.1964015,
+  "duration_ms": 59262,
+  "output_sha256": "1f46bdac08c16e0c0e61df926bbb27846c378dd7f7647aee35a2b9f8abddf582",
+  "denials": 3,
+  "reads": [
+    "InterceptorManager.js"
+  ],
+  "revision": "d04e7689b8e8b9522888110facbe9226bc32d4fe",
+  "prompt_sha256": "b7f78848ac29b9675f7fc19e892a70af11c607692143970a7d8e62cda5f401e1"
+}

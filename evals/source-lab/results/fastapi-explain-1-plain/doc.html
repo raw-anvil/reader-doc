@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How jsonable_encoder works</title>
+<style>
+:root{color-scheme:light dark;--line:#8886;--soft:#8881}
+body{font:16px/1.6 system-ui,sans-serif;max-width:52rem;margin:0 auto;padding:1.5rem}
+h1,h2{line-height:1.25}h2{margin-top:2.2rem;border-bottom:1px solid var(--line)}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow-x:auto;border-radius:6px}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+.wrap{overflow-x:auto}
+.tag{font-size:.75em;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 .35em;white-space:nowrap}
+.note{background:var(--soft);border-left:4px solid var(--line);padding:.6rem 1rem}
+</style>
+</head>
+<body>
+<h1>How <code>jsonable_encoder</code> turns an object into JSON-ready data</h1>
+<p><code>jsonable_encoder</code> takes a Python value and returns a version made of things JSON can hold, such as dicts, lists, strings and numbers. It returns Python objects, not a JSON string. It works recursively: it picks the first branch that matches the value, and containers call it again on their contents.</p>
+
+<div class="note">
+<p><b>Source:</b> <a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py">fastapi/encoders.py at commit 1144dfe</a>. Line links below point to it and need a network connection; the page itself works offline.</p>
+<p><b>How this was checked:</b> the line numbers and behaviour come from reading a local copy, <code>source/encoders.py</code>. That copy was <b>not compared</b> with the pinned commit, and <b>no code was run</b>. Every output shown is traced by hand.</p>
+<p><b>Labels:</b> unlabelled statements follow directly from the code. <span class="tag">INFERENCE</span> relies on standard Python behaviour or on reasoning beyond what the file states. <span class="tag">UNKNOWN</span> cannot be settled from this file.</p>
+</div>
+
+<h2>1. Branch order</h2>
+<p>The order matters, because the first match returns.</p>
+<div class="wrap"><table>
+<tr><th>#</th><th>If the value is…</th><th>Result</th><th>Lines</th></tr>
+<tr><td>1</td><td>matched by <code>custom_encoder</code></td><td>that function's return value</td><td><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L231-L238">231–238</a></td></tr>
+<tr><td>–</td><td>(setup) <code>include</code>/<code>exclude</code> that are not a set or dict become sets</td><td></td><td><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L239-L242">239–242</a></td></tr>
+<tr><td>2</td><td>a Pydantic <code>BaseModel</code></td><td><code>model_dump(mode="json")</code>, then recurse</td><td><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L243-L258">243–258</a></td></tr>
+<tr><td>3</td><td>a dataclass</td><td><code>dataclasses.asdict</code>, then recurse</td><td><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L259-L272">259–272</a></td></tr>
+<tr><td>4</td><td><code>Enum</code>, path, <code>str</code>/<code>int</code>/<code>float</code>/<code>None</code>, Pydantic "undefined"</td><td><code>.value</code>, string, unchanged, <code>None</code></td><td><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L273-L280">273–280</a></td></tr>
+<tr><td>5</td><td>a <code>dict</code></td><td>filtered dict, keys and values encoded</td><td><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L281-L317">281–317</a></td></tr>
+<tr><td>6</td><td>list, set, frozenset, generator, tuple, deque</td><td>list, items encoded</td><td><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L318-L334">318–334</a></td></tr>
+<tr><td>7</td><td>a type in the built-in table (bytes, dates, <code>Decimal</code>, <code>UUID</code>, secrets, URLs…)</td><td>exact type first, then <code>isinstance</code></td><td><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L84-L126">84–126</a>, <a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L336-L340">336–340</a></td></tr>
+<tr><td>8</td><td>anything else</td><td>fallback (section 5)</td><td><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L341-L366">341–366</a></td></tr>
+</table></div>
+
+<h2>2. Worked trace</h2>
+<pre>jsonable_encoder({'name':'Ada', '_sa_state':1, 'memo':None, 'tags':('x','y')},
+                 exclude_none=True)</pre>
+<p>There is no custom encoder, and the value is not a model, dataclass or scalar, so it reaches the dict branch. With no <code>include</code> or <code>exclude</code>, all four keys are allowed (<a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L283-L287">283–287</a>). An entry must then pass three tests (<a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L289-L297">289–297</a>):</p>
+<div class="wrap"><table>
+<tr><th>Entry</th><th><code>_sa</code> test</th><th><code>None</code> test</th><th>Outcome</th></tr>
+<tr><td><code>'name': 'Ada'</code></td><td>pass</td><td>pass</td><td>kept; both strings come back unchanged</td></tr>
+<tr><td><code>'_sa_state': 1</code></td><td><b>fail</b></td><td>pass</td><td>dropped</td></tr>
+<tr><td><code>'memo': None</code></td><td>pass</td><td><b>fail</b></td><td>dropped</td></tr>
+<tr><td><code>'tags': ('x','y')</code></td><td>pass</td><td>pass</td><td>kept; the tuple goes to the list branch</td></tr>
+</table></div>
+<pre>{'name': 'Ada', 'tags': ['x', 'y']}</pre>
+
+<h2>3. Changing the options</h2>
+<p>All rows keep <code>exclude_none=True</code>.</p>
+<div class="wrap"><table>
+<tr><th>Extra options</th><th>Result</th><th>Why</th></tr>
+<tr><td>none</td><td><code>{'name':'Ada','tags':['x','y']}</code></td><td>baseline</td></tr>
+<tr><td><code>sqlalchemy_safe=False</code></td><td><code>{'name':'Ada','_sa_state':1,'tags':['x','y']}</code></td><td>the <code>_sa</code> filter is off; <code>memo</code> is still dropped</td></tr>
+<tr><td><code>include={'name','tags'}, exclude={'tags'}</code></td><td><code>{'name':'Ada'}</code></td><td>allowed keys are intersected with <code>include</code>, then <code>exclude</code> is subtracted, so <b>exclude wins</b></td></tr>
+<tr><td>all three together</td><td><code>{'name':'Ada'}</code></td><td>turning off the <code>_sa</code> filter does not add <code>_sa_state</code> to <code>include</code></td></tr>
+</table></div>
+
+<h3>Traps</h3>
+<ul>
+<li><b><code>include</code>/<code>exclude</code> are not passed into dict values</b> (<a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L298-L315">298–315</a>), but <b>are passed into list items</b> (<a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L322-L332">322–332</a>). With <code>d</code> as the input above and default options otherwise:
+<pre>jsonable_encoder([d], include={'name'})  -> [{'name': 'Ada'}]
+jsonable_encoder({'a': d}, include={'a'})
+    -> {'a': {'name': 'Ada', 'memo': None, 'tags': ['x', 'y']}}</pre></li>
+<li>For a plain dict, a dict-shaped <code>include</code> contributes only its top-level keys (<code>set(include)</code>); any nested rules in it are not applied.</li>
+<li><code>exclude_none</code> removes dict entries only. <code>[None]</code> stays <code>[None]</code>. The test also looks at the value <i>before</i> encoding, so a value that only becomes <code>None</code> when encoded is kept.</li>
+<li>The <code>_sa</code> filter applies to string <i>keys</i> beginning with <code>_sa</code>, so an ordinary key such as <code>_salary</code> is removed too.</li>
+</ul>
+
+<h2>4. Custom encoder precedence</h2>
+<p>A custom encoder is checked before everything else (<a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L231-L238">231–238</a>):</p>
+<ol>
+<li>An entry for the <b>exact type</b>, <code>type(obj)</code>, wins.</li>
+<li>Otherwise the <b>first <code>isinstance</code> match in the mapping's order</b> wins, not necessarily the most specific class.</li>
+<li>Otherwise the built-in branches run.</li>
+</ol>
+<pre>value True, {int: A, bool: B}    -> B runs (exact type)
+value True, {object: A, int: B}  -> A runs (first isinstance match)</pre>
+<p>The function's return value is returned <b>as is</b>: it is not encoded again, and <code>include</code>, <code>exclude</code>, <code>exclude_none</code> and the <code>_sa</code> filter are not applied to it. So <code>custom_encoder={dict: lambda o: o}</code> on our example returns the original dict, including <code>_sa_state</code>, <code>memo</code> and the tuple.</p>
+<p>The mapping is passed on to dict keys and values, list items, dataclass results and fallback data. With <code>{str: str.upper}</code> and <code>exclude_none=True</code>, keys change too:</p>
+<pre>{'NAME': 'ADA', 'TAGS': ['X', 'Y']}</pre>
+<p>Filtering still tests the original keys.</p>
+<p><b>Exception: Pydantic models.</b> A custom encoder can match the model itself, but it is <b>not</b> passed to <code>model_dump</code> or to the recursion that follows (<a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L243-L258">243–258</a>), so it does not affect the model's fields. The parameter description at <a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L199-L203">199–203</a> says it is "passed to Pydantic models", which the code does not do.</p>
+<p><span class="tag">INFERENCE</span> For dataclasses, <code>asdict</code> converts nested dataclasses to dicts first, so an encoder registered for a nested dataclass type would not match them.</p>
+
+<h2>5. Unsupported objects</h2>
+<p>When no earlier branch matches (<a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L341-L366">341–366</a>):</p>
+<ol>
+<li>A Pydantic v1 model raises <code>PydanticV1NotSupportedError</code>.</li>
+<li>Otherwise it tries <code>dict(obj)</code>.</li>
+<li>If that raises, it tries <code>vars(obj)</code>, which reads the object's attributes.</li>
+<li>If both raise, it raises <code>ValueError([first_error, second_error])</code>, chained from the second.</li>
+<li>If either works, the data is encoded again with all the same options, so the filters now apply to it.</li>
+</ol>
+<p><span class="tag">INFERENCE</span> A plain <code>object()</code> supports neither call and ends in <code>ValueError</code>. An instance with attributes <code>a=1</code>, <code>_sa_x=2</code>, <code>n=None</code>, encoded with <code>exclude_none=True</code>, gives <code>{'a': 1}</code>. <code>vars</code> does not include class-level attributes, so an instance with no attributes of its own gives <code>{}</code> rather than an error.</p>
+
+<h2>6. What this file does not tell you</h2>
+<ul>
+<li><span class="tag">UNKNOWN</span> What <code>model_dump</code> does internally, including how it treats nested <code>include</code>/<code>exclude</code> and custom serializers.</li>
+<li><span class="tag">UNKNOWN</span> How <code>is_pydantic_v1_model_instance</code>, <code>Url</code> and <code>IncEx</code> are defined; they are imported from other modules.</li>
+<li><span class="tag">UNKNOWN</span> How routes call this function, and which tests cover it.</li>
+<li><span class="tag">UNKNOWN</span> Whether the local copy read here matches commit 1144dfe exactly.</li>
+</ul>
+</body>
+</html>

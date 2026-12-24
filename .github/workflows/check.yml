@@ -19,3 +19,4 @@ jobs:
       - run: python3 evals/formats/test_page.py
       - run: python3 evals/frozen/test_frozen.py
       - run: python3 evals/frozen/three.py
+      - run: python3 evals/source-lab/score.py

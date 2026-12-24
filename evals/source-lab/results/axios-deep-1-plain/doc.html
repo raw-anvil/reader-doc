@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axios InterceptorManager: maintainer deep dive</title>
+<style>
+:root{--bg:#fff;--fg:#1c2128;--mut:#59636e;--box:#f4f6f8;--line:#d1d9e0;--acc:#0b5fca}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1318;--fg:#e4e9ee;--mut:#9aa6b2;--box:#181e26;--line:#313a45;--acc:#6cb0ff}}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif;max-width:54rem;margin:auto;padding:1.5rem}
+h1{line-height:1.2}h2{margin-top:2.5rem;border-bottom:1px solid var(--line);padding-bottom:.3rem}
+a{color:var(--acc)}code,pre{font-family:ui-monospace,Menlo,monospace;font-size:.88em}
+pre{background:var(--box);padding:.8rem 1rem;border-radius:6px;overflow-x:auto}
+.w{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.93em}
+td,th{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+.cite{color:var(--mut);font-size:.85em;margin:-.6rem 0 1.2rem}
+.note{border-left:4px solid var(--acc);background:var(--box);padding:.6rem 1rem}
+.tag{font-size:.75em;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 .35rem}
+</style>
+</head>
+<body>
+<h1>Axios <code>InterceptorManager</code>: maintainer deep dive</h1>
+<p>Pinned file: <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js">axios/axios, <code>lib/core/InterceptorManager.js</code> at <code>c044b62</code></a>. All line numbers (L) refer to it.</p>
+
+<div class="note">
+<p><b>Evidence and limits.</b> This file is the only implementation evidence. The text read was a supplied local copy, <code>source/InterceptorManager.js</code>. It was not byte-compared with the GitHub version. Nothing was executed: every trace below is worked by hand.</p>
+<p><span class="tag">CODE</span> follows from the shown lines. <span class="tag">INFERENCE</span> depends on something not defined in this file. <span class="tag">UNKNOWN</span> cannot be settled from this file.</p>
+<p><b>Working assumption</b> <span class="tag">INFERENCE</span>: <code>utils.forEach</code> walks the array it is given in ascending index order, reads the length once, and reads each element when it reaches it. The comment at L134 supports the length snapshot. Order and read timing are assumed.</p>
+</div>
+
+<h2>1. What to know before changing it</h2>
+<ul>
+<li>An ID is a per-manager counter, not an array index. A <code>Map</code> translates ID to <code>{handler, index}</code>.</li>
+<li><code>eject</code> leaves <code>null</code> holes. Only trailing holes are removed, and not while a traversal is running.</li>
+<li><span class="tag">INFERENCE</span> <code>clear()</code> during a traversal does not stop that traversal.</li>
+<li>Reordering or splicing the public <code>handlers</code> array can leave an interceptor active but impossible to eject by ID.</li>
+<li>This file does not decide the order of HTTP requests or responses.</li>
+</ul>
+
+<h2>2. State</h2>
+<pre><code>this.handlers = [];
+this[$internals] = {
+  handlersRef: this.handlers,
+  handlersLength: this.handlers.length,
+  handlerEntries: new Map(),
+  iterationDepth: 0,
+  nextId: 0,
+};</code></pre>
+<p class="cite">L58–65</p>
+<div class="w"><table>
+<tr><th>Field</th><th>Purpose</th></tr>
+<tr><td><code>handlers</code> (public)</td><td>Records in registration slots, with <code>null</code> for ejected ones.</td></tr>
+<tr><td><code>handlersRef</code>, <code>handlersLength</code></td><td>Last observed array and length, used to notice outside changes.</td></tr>
+<tr><td><code>handlerEntries</code></td><td>ID → record and its slot.</td></tr>
+<tr><td><code>iterationDepth</code></td><td>Number of nested <code>forEach</code> calls in progress.</td></tr>
+<tr><td><code>nextId</code></td><td>Next ID. No line in this file resets it.</td></tr>
+</table></div>
+
+<h2>3. Reconciliation: <code>syncHandlerEntries</code></h2>
+<p><code>use</code>, <code>eject</code> and <code>forEach</code> call it on entry, the outermost <code>forEach</code> calls it again on exit, and <code>clear</code> calls it after replacing the array.</p>
+<pre><code>if (handlers !== internals.handlersRef) {
+  internals.handlersRef = handlers;
+  internals.handlerEntries.clear();
+} else if (length !== internals.handlersLength) {
+  if (!length) {
+    internals.handlerEntries.clear();
+  } else {
+    internals.handlerEntries.forEach(function removeStaleEntry(entry, id) {
+      if (handlers[entry.index] !== entry.handler) {
+        internals.handlerEntries.delete(id);
+      }
+    });
+  }
+}</code></pre>
+<p class="cite">L38–51</p>
+<p><span class="tag">CODE</span> A new array forgets every ID. The same array with a new length forgets IDs whose record is no longer at its slot. The same array with the same length is not inspected, whatever its contents.</p>
+
+<h2>4. Registration and the defaults of <code>use</code></h2>
+<pre><code>const handler = {
+  fulfilled,
+  rejected,
+  // Options from a class or template object are read as usual; a value
+  // only inherited from Object.prototype is ignored.
+  synchronous:
+    options && utils.hasOwnInPrototypeChain(options, 'synchronous')
+      ? options.synchronous
+      : false,
+  runWhen: options && utils.hasOwnInPrototypeChain(options, 'runWhen') ? options.runWhen : null,
+};</code></pre>
+<p class="cite">L78–88</p>
+<pre><code>const id = internals.nextId++;
+
+this.handlers.push(handler);
+internals.handlerEntries.set(id, {
+  handler,
+  index: this.handlers.length - 1,
+});</code></pre>
+<p class="cite">L97–103</p>
+<div class="w"><table>
+<tr><th>Input</th><th>Stored / effect</th></tr>
+<tr><td><code>options</code> omitted or falsy</td><td><code>synchronous: false</code>, <code>runWhen: null</code> <span class="tag">CODE</span></td></tr>
+<tr><td>Property not found by the helper</td><td>Same defaults <span class="tag">CODE</span></td></tr>
+<tr><td>Property found, including a falsy or <code>undefined</code> value</td><td>The value as is, with no coercion. An explicit <code>{synchronous: undefined}</code> would not become <code>false</code> <span class="tag">INFERENCE</span> (assumes the helper reports own properties).</td></tr>
+<tr><td>Inherited from a class or template, or only from <code>Object.prototype</code></td><td>Read and ignored respectively, according to the comment at L81–82. The helper's code is not here <span class="tag">INFERENCE</span>.</td></tr>
+<tr><td><code>fulfilled</code>, <code>rejected</code></td><td>No defaults and no type check. <code>use()</code> registers a record with both <code>undefined</code> <span class="tag">CODE</span></td></tr>
+<tr><td>Options object mutated later</td><td>No effect on the two copied values <span class="tag">CODE</span></td></tr>
+<tr><td><code>handlers</code> is <code>null</code> or <code>undefined</code></td><td>A new array is created first (L91–93), so old IDs are forgotten <span class="tag">CODE</span></td></tr>
+</table></div>
+
+<h2>5. End-to-end trace</h2>
+<p>"A" means the record registered with A's functions. The map column shows <code>ID→slot</code>.</p>
+<div class="w"><table>
+<tr><th>Operation</th><th><code>handlers</code></th><th>Map</th><th><code>nextId</code></th><th>Why</th></tr>
+<tr><td>new manager</td><td><code>[]</code></td><td>empty</td><td>0</td><td>L58–65</td></tr>
+<tr><td><code>use(A)</code> returns 0</td><td><code>[A]</code></td><td>0→0</td><td>1</td><td>L97–104</td></tr>
+<tr><td><code>use(B)</code> returns 1</td><td><code>[A,B]</code></td><td>0→0, 1→1</td><td>2</td><td>same</td></tr>
+<tr><td><code>use(C)</code> returns 2</td><td><code>[A,B,C]</code></td><td>0→0, 1→1, 2→2</td><td>3</td><td>same</td></tr>
+<tr><td><code>eject(1)</code> (B)</td><td><code>[A,null,C]</code></td><td>0→0, 2→2</td><td>3</td><td>Slot nulled. C is last, so nothing is trimmed.</td></tr>
+<tr><td><code>forEach</code></td><td>unchanged</td><td>unchanged</td><td>3</td><td>Calls back for <b>A, C</b>.</td></tr>
+<tr><td><code>eject(2)</code> (C)</td><td><code>[A]</code></td><td>0→0</td><td>3</td><td>C's slot is nulled, then both trailing nulls are popped.</td></tr>
+<tr><td><code>use(D)</code> returns 3</td><td><code>[A,D]</code></td><td>0→0, 3→1</td><td>4</td><td>D takes B's former slot, but not B's or C's ID.</td></tr>
+<tr><td><code>eject(2)</code> (old C)</td><td><code>[A,D]</code></td><td>unchanged</td><td>4</td><td>No entry for 2: silent no-op.</td></tr>
+<tr><td><code>forEach</code></td><td><code>[A,D]</code></td><td>unchanged</td><td>4</td><td>Calls back for <b>A, D</b>.</td></tr>
+</table></div>
+<pre><code>this.handlers[entry.index] = null;
+
+// Do not reuse an index while forEach is walking its length snapshot.
+if (!internals.iterationDepth) {
+  trimHandlers(this.handlers);
+  internals.handlersLength = this.handlers.length;
+}</code></pre>
+<p class="cite">L132–138</p>
+<pre><code>while (handlers.length && handlers[handlers.length - 1] === null) {
+  handlers.pop();
+}</code></pre>
+<p class="cite">L19–21</p>
+<p><span class="tag">CODE</span> Interior holes are never compacted. An interior hole stays until everything after it is ejected, or the array is replaced. Long-lived managers that repeatedly eject an older entry and add a new one will accumulate slots.</p>
+
+<h2>6. <code>clear</code></h2>
+<pre><code>clear() {
+  if (this.handlers) {
+    this.handlers = [];
+    syncHandlerEntries(this, this[$internals]);
+  }
+}</code></pre>
+<p class="cite">L147–152</p>
+<p><span class="tag">CODE</span> Continuing from <code>[A,D]</code>: <code>clear()</code> installs a new empty array and empties the map. <code>nextId</code> stays 4, so <code>use(E)</code> returns 4 and <code>eject(0)</code> does nothing. Anyone holding a reference to the old array still sees <code>[A,D]</code>.</p>
+<p><span class="tag">CODE</span> If <code>handlers</code> is nullish, <code>clear</code> does nothing and leaves it nullish. The map is reconciled by the next <code>use</code>, <code>eject</code> or <code>forEach</code> (L38–40).</p>
+
+<h2>7. Stale and unusual IDs</h2>
+<pre><code>const handlerId = normalizeHandlerId(id);
+const entry = internals.handlerEntries.get(handlerId);
+
+if (entry) {
+  internals.handlerEntries.delete(handlerId);
+
+  // Ignore IDs invalidated by clear or direct replacement of handlers.
+  if (this.handlers[entry.index] !== entry.handler) {
+    return;
+  }</code></pre>
+<p class="cite">L121–130</p>
+<p>A stale ID is stopped by reconciliation, by the missing map entry, or by the identity check. Since <code>nextId</code> only increases, an old ID is not handed out again by the same manager.</p>
+<pre><code>if (typeof id === 'string' && id !== '' && String(Number(id)) === id) {
+  return Number(id);
+}</code></pre>
+<p class="cite">L27–29</p>
+<ul>
+<li><span class="tag">CODE</span> <code>"2"</code> is treated as 2. <code>"02"</code>, <code>""</code>, <code>" 2"</code> and <code>null</code> are not converted and match no numeric key.</li>
+<li><span class="tag">CODE</span> IDs carry no manager identity. Passing one manager's ID 0 to another removes the second manager's ID 0.</li>
+<li><span class="tag">CODE</span> <code>eject</code> returns nothing in every case, so a caller cannot tell a removal from a no-op.</li>
+</ul>
+
+<h2>8. Traversal, and mutation during it</h2>
+<pre><code>internals.iterationDepth++;
+
+try {
+  utils.forEach(this.handlers, function forEachHandler(h) {
+    if (h !== null) {
+      fn(h);
+    }
+  });
+} finally {
+  if (!--internals.iterationDepth) {
+    syncHandlerEntries(this, internals);
+    trimHandlers(this.handlers);
+    internals.handlersLength = countHandlers(this.handlers);
+  }
+}</code></pre>
+<p class="cite">L169–183</p>
+<p>Each row starts from <code>[A,B,C]</code>; the action runs inside A's callback. Visit results rely on the working assumption <span class="tag">INFERENCE</span>.</p>
+<div class="w"><table>
+<tr><th>Action during A</th><th>This pass visits</th><th>Array afterwards</th></tr>
+<tr><td>eject A (itself)</td><td>A, B, C (A is already running)</td><td><code>[null,B,C]</code></td></tr>
+<tr><td>eject B</td><td>A, C</td><td><code>[A,null,C]</code></td></tr>
+<tr><td>eject C</td><td>A, B</td><td><code>[A,B]</code>, trimmed on exit</td></tr>
+<tr><td>eject C, then <code>use(D)</code></td><td>A, B (D is past the snapshot)</td><td><code>[A,B,null,D]</code></td></tr>
+<tr><td><code>clear()</code></td><td><b>A, B, C</b> (old array is still being walked)</td><td><code>[]</code></td></tr>
+<tr><td><code>clear()</code>, then <code>eject(1)</code></td><td><b>A, B, C</b> (B's ID is already forgotten)</td><td><code>[]</code></td></tr>
+</table></div>
+<ul>
+<li><span class="tag">CODE</span> With nested traversals, only the outermost exit trims.</li>
+<li><span class="tag">CODE</span> If <code>fn</code> throws, <code>finally</code> still lowers the depth and, at depth zero, tidies up. There is no <code>catch</code>, so the error reaches the caller.</li>
+<li><span class="tag">CODE</span> <code>fn</code> receives only the record, not its ID. Its return value is ignored here, so an <code>async</code> callback is not awaited; anything it does after an <code>await</code> may run when the depth is already zero.</li>
+</ul>
+
+<h2>9. Failure boundaries: direct access to <code>handlers</code></h2>
+<p>The comment at L7–9 says the property is public and may be set to a nullish value. Start each case from <code>[A,B,C]</code>.</p>
+<div class="w"><table>
+<tr><th>Outside change, then call</th><th>Result <span class="tag">CODE</span></th></tr>
+<tr><td><code>handlers.splice(0,1)</code>, then <code>eject(1)</code></td><td>All three map entries are pruned because no record is at its old slot. B and C remain in the array and cannot be ejected by ID.</td></tr>
+<tr><td><code>handlers.reverse()</code>, then <code>eject(0)</code></td><td>Length is unchanged, so no pruning. The identity check protects C, but L125 has already deleted ID 0. Reversing back and retrying does not remove A.</td></tr>
+<tr><td><code>handlers.push(x)</code></td><td><code>x</code> has no ID.</td></tr>
+<tr><td><code>handlers.length = 0</code></td><td>The next reconciliation empties the map.</td></tr>
+<tr><td><code>handlers = null</code></td><td><code>eject</code> safely does nothing and <code>use</code> rebuilds the array. What <code>forEach</code> does depends on <code>utils.forEach</code> <span class="tag">UNKNOWN</span>.</td></tr>
+<tr><td>Writing <code>undefined</code> into a slot</td><td>It passes the <code>!== null</code> test and is not trimmed. Whether <code>fn</code> receives it depends on <code>utils.forEach</code> <span class="tag">UNKNOWN</span>.</td></tr>
+</table></div>
+
+<h2>10. Manager traversal is not HTTP request order</h2>
+<p><span class="tag">INFERENCE</span> Traversal is slot order, which is registration order for records added through <code>use</code>. The doc comment calls this a "stack" (L69), but no line here reverses it.</p>
+<p><span class="tag">UNKNOWN</span> This file only hands records to a callback. It does not show:</p>
+<ul>
+<li>whether request interceptors execute in that order or the reverse, or how response interceptors are ordered;</li>
+<li>how <code>fulfilled</code> and <code>rejected</code> are attached to promises;</li>
+<li>how <code>synchronous</code> and <code>runWhen</code> are used;</li>
+<li>whether the caller collects records first and runs them after traversal ends. If it does, ejecting from inside a running interceptor would not be covered by the rules in section 8.</li>
+</ul>
+<p>To answer these, read the code that calls <code>forEach</code>.</p>
+
+<h2>11. Maintainer checklist</h2>
+<ul>
+<li>Keep <code>nextId</code> monotonic, including across <code>clear</code>.</li>
+<li>Do not compact interior slots without updating every stored <code>index</code>.</li>
+<li>Keep trimming disabled while <code>iterationDepth</code> is above zero, and keep the decrement in <code>finally</code>.</li>
+<li>Confirm the three <code>utils.forEach</code> assumptions before relying on section 8.</li>
+<li>Suggested tests (not run): the trace in section 5, <code>clear</code> during traversal, nested traversal with eject, a throwing callback, splice and reverse followed by eject, and explicit <code>undefined</code> options.</li>
+</ul>
+</body>
+</html>

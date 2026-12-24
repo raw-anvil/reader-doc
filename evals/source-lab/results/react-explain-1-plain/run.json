@@ -1,0 +1,30 @@
+{
+  "name": "react-explain-1-plain",
+  "skills": [],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 12,
+    "outputTokens": 8809,
+    "cacheReadInputTokens": 77991,
+    "cacheCreationInputTokens": 19008,
+    "webSearchRequests": 0,
+    "costUSD": 0.1719451,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 2608,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 19008,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.1719451,
+  "duration_ms": 54656,
+  "output_sha256": "ff1f8d106a208c773016a620398723bf2109b8c46b592fc324744d9e1e957deb",
+  "denials": 2,
+  "reads": [
+    "ReactLazy.js"
+  ],
+  "revision": "absent",
+  "prompt_sha256": "2b964f461909b0e615b6930dde19f3ba8f3d0dc9da48417bfb02407f0f2e7ddc"
+}
