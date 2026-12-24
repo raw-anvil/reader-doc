@@ -7,6 +7,18 @@ description: Create or revise technical documents and diagrams for human readers
 
 Rewrite investigation notes around what the reader needs to do. When priorities conflict, choose accuracy first, then a visible answer, a clear diagram, brevity and finally visual polish.
 
+## Short path for incident reports
+
+For a standard English offline HTML handoff with four known same-day times (onset, alert, intervention, recovery), use this path when Python and a shell are available. Skip outline and template reads. Write `incident.json` with plain text, then run `python3 .claude/skills/reader-doc/scripts/incident.py incident.json report.html` from the project (adjust skill and output paths if needed). It creates a new file. Preserve existing files. The renderer supplies styles, diagram, duration and intervals.
+
+- `title`: incident and current status. `summary`: impact, unaffected areas and request.
+- `metrics`: 1–3 complete strings with exact rates, usual values, counts and denominators. Keep source labels alongside values.
+- `events`: four ordered [“HH:MM”, “event label”] pairs. Use concrete labels up to 24 characters.
+- `cause`: state confirmed cause or label hypotheses, supporting evidence and how to verify. Avoid inferring causality from timing.
+- `unknowns`: include missing counts and evidence. `followup`: action, owner, deadline, completion check. Flag unassigned details and separate proposals from commitments.
+
+Use exactly these seven keys. Continue at step 5 and verify the handoff. If the format does not fit or rendering is unavailable, use the full workflow below.
+
 ## Workflow
 
 1. Choose one row and read only its outline. Split distinct goals into linked documents. For a redraw or comparison, choose the closest reader goal.

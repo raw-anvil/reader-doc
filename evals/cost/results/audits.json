@@ -1,0 +1,362 @@
+[
+  {
+    "output": "export-1-after.html",
+    "output_sha256": "c92c670c102ad3147153a432aaa9a6de5a1c2fa82046ffa2ca8b80a92c253dbb",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 3818,
+    "usd": 0.019246,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 268,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4115,
+      "webSearchRequests": 0,
+      "costUSD": 0.019246,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 235,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4115,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "export-1-before.html",
+    "output_sha256": "8cdd08f894c338cfe16c74bb3d159c127a2cbaef349187f7c144fe5266e1cecc",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 3701,
+    "usd": 0.021166,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 422,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4210,
+      "webSearchRequests": 0,
+      "costUSD": 0.021166,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 389,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4210,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "export-2-after.html",
+    "output_sha256": "81470a8d7d6a51607d69f590cec45308b0bf69292f9e62790578f6aa2be71c07",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 4449,
+    "usd": 0.022174,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 536,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4177,
+      "webSearchRequests": 0,
+      "costUSD": 0.022174,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 503,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4177,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "export-2-before.html",
+    "output_sha256": "baeb024445855b4ae5a70ac2bbe1ff3171f3bf38409f19c7b0bbaa255751831c",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 3838,
+    "usd": 0.020008,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 359,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4078,
+      "webSearchRequests": 0,
+      "costUSD": 0.020008,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 326,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4078,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "export-3-after.html",
+    "output_sha256": "a48cd780b24bb7a25322feaa6371b27a51ffc45284cf55758838c37750292a43",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 5859,
+    "usd": 0.023004,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 651,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4097,
+      "webSearchRequests": 0,
+      "costUSD": 0.023004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 613,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4097,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "export-3-before.html",
+    "output_sha256": "00f6e8b5c55ff2453853f5a41d515fc14ed2b8c7f76dd4389f0f3f789bae04c8",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 3512,
+    "usd": 0.020724,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 399,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4157,
+      "webSearchRequests": 0,
+      "costUSD": 0.020724,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 366,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4157,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "login-1-after.html",
+    "output_sha256": "89c86b2bee43e90f1e19f6c91af8659dbb016e83b046132d6e6547a1ee2ae858",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 3265,
+    "usd": 0.019948,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 391,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 3983,
+      "webSearchRequests": 0,
+      "costUSD": 0.019948,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 358,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 3983,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "login-1-before.html",
+    "output_sha256": "6d2c74f78521af7af5f573404fce3561e73149b7007b01ea7f34acd8248c276b",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 4188,
+    "usd": 0.022402000000000002,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 514,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4289,
+      "webSearchRequests": 0,
+      "costUSD": 0.022402000000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 476,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4289,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "login-2-after.html",
+    "output_sha256": "416304cbaaa2024dae05bd2ba924d797490ec5f167b210f9dfd5cfbc72367a3e",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 2864,
+    "usd": 0.019198,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 304,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4013,
+      "webSearchRequests": 0,
+      "costUSD": 0.019198,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 271,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4013,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "login-2-before.html",
+    "output_sha256": "b55e46fa65deb9ba51703fa32f854cafb921430103e1466f8280f2d38d57335e",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 4821,
+    "usd": 0.023068,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 609,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4218,
+      "webSearchRequests": 0,
+      "costUSD": 0.023068,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 576,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4218,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "login-3-after.html",
+    "output_sha256": "ae076a054c269486b2f063b94c7f7fc7173e3ebd9bd3ba9567e38a75bdb4fb77",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 4164,
+    "usd": 0.020561999999999997,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 452,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 3984,
+      "webSearchRequests": 0,
+      "costUSD": 0.020561999999999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 419,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 3984,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  {
+    "output": "login-3-before.html",
+    "output_sha256": "8ed2d371424a24f1e602795a3764ae5329dde1aa73b58261e3b19f113fbd9d13",
+    "findings": {
+      "numbers": "",
+      "timeline": "",
+      "cause": "",
+      "unknowns": "",
+      "actions": ""
+    },
+    "model": "claude-sonnet-5-6",
+    "duration_ms": 4967,
+    "usd": 0.023806,
+    "usage": {
+      "inputTokens": 2,
+      "outputTokens": 620,
+      "cacheReadInputTokens": 1020,
+      "cacheCreationInputTokens": 4375,
+      "webSearchRequests": 0,
+      "costUSD": 0.023806,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 587,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 4375,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  }
+]

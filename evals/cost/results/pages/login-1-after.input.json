@@ -1,0 +1,18 @@
+{
+  "title": "Login failures from an expired certificate: login normal at 10:05",
+  "summary": "Login failures started at 09:20 when the certificate expired. Payments were unaffected. Request for engineering: assign a follow-up owner and deadline.",
+  "metrics": [
+    "Peak login failure rate: 38%",
+    "Usual login failure rate: 0.2%",
+    "Unique users affected: unknown"
+  ],
+  "events": [
+    ["09:20", "Certificate expired"],
+    ["09:32", "Alert"],
+    ["09:58", "Certificate replaced"],
+    ["10:05", "Login normal"]
+  ],
+  "cause": "Confirmed cause: expired certificate.",
+  "unknowns": "The unique user count is unknown.",
+  "followup": "Owner: not assigned. Deadline: not assigned. Action and completion check: not specified in the incident notes. Proposed next step, not yet a commitment: assign an owner and deadline, then have the owner define the action and completion check."
+}

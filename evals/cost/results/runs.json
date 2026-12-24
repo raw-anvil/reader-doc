@@ -1,0 +1,656 @@
+[
+  {
+    "case": "export",
+    "repeat": 1,
+    "arm": "after",
+    "output": "export-1-after.html",
+    "skills": [
+      "reader-doc"
+    ],
+    "model": "claude-sonnet-5-6",
+    "usage": {
+      "inputTokens": 18,
+      "outputTokens": 2846,
+      "cacheReadInputTokens": 123750,
+      "cacheCreationInputTokens": 14953,
+      "webSearchRequests": 0,
+      "costUSD": 0.100683,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 370,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14953,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "usd": 0.100683,
+    "duration_ms": 23596,
+    "prompt_sha256": "0a1d9f011639c5550475107f3cd38215e16707994ffc1168120077517fe0b2d3",
+    "output_sha256": "c92c670c102ad3147153a432aaa9a6de5a1c2fa82046ffa2ca8b80a92c253dbb",
+    "rendered": true,
+    "denials": 2,
+    "reads": [
+      "report.html"
+    ],
+    "checks": {
+      "facts": [],
+      "conflicts": {},
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1280
+    },
+    "timeline": [
+      {
+        "claim": "failure onset at 14:10",
+        "passed": false,
+        "missing": [
+          "14:10"
+        ],
+        "conflicts": []
+      }
+    ],
+    "bindings": [
+      {
+        "claim": "failed export attempts (72)",
+        "passed": false,
+        "evidence": [],
+        "missing": [
+          "failed export attempts (72)"
+        ],
+        "conflicts": []
+      },
+      {
+        "claim": "total export attempts (900)",
+        "passed": false,
+        "evidence": [],
+        "missing": [
+          "total export attempts (900)"
+        ],
+        "conflicts": []
+      },
+      {
+        "claim": "export failure rate (%) (8)",
+        "passed": false,
+        "evidence": [],
+        "missing": [
+          "export failure rate (%) (8)"
+        ],
+        "conflicts": []
+      }
+    ]
+  },
+  {
+    "case": "export",
+    "repeat": 1,
+    "arm": "before",
+    "output": "export-1-before.html",
+    "skills": [
+      "reader-doc"
+    ],
+    "model": "claude-sonnet-5-6",
+    "usage": {
+      "inputTokens": 16,
+      "outputTokens": 8203,
+      "cacheReadInputTokens": 133556,
+      "cacheCreationInputTokens": 27532,
+      "webSearchRequests": 0,
+      "costUSD": 0.2055456,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 771,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 27532,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "usd": 0.2055456,
+    "duration_ms": 49363,
+    "prompt_sha256": "0a1d9f011639c5550475107f3cd38215e16707994ffc1168120077517fe0b2d3",
+    "output_sha256": "8cdd08f894c338cfe16c74bb3d159c127a2cbaef349187f7c144fe5266e1cecc",
+    "rendered": false,
+    "denials": 3,
+    "reads": [],
+    "checks": {
+      "facts": [],
+      "conflicts": {},
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1067
+    },
+    "timeline": [],
+    "bindings": []
+  },
+  {
+    "case": "export",
+    "repeat": 2,
+    "arm": "after",
+    "output": "export-2-after.html",
+    "skills": [
+      "reader-doc"
+    ],
+    "model": "claude-sonnet-5-6",
+    "usage": {
+      "inputTokens": 16,
+      "outputTokens": 2655,
+      "cacheReadInputTokens": 100969,
+      "cacheCreationInputTokens": 13034,
+      "webSearchRequests": 0,
+      "costUSD": 0.0888149,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 350,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13034,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "usd": 0.0888149,
+    "duration_ms": 20368,
+    "prompt_sha256": "0a1d9f011639c5550475107f3cd38215e16707994ffc1168120077517fe0b2d3",
+    "output_sha256": "81470a8d7d6a51607d69f590cec45308b0bf69292f9e62790578f6aa2be71c07",
+    "rendered": true,
+    "denials": 3,
+    "reads": [
+      "report.html"
+    ],
+    "checks": {
+      "facts": [],
+      "conflicts": {},
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1054
+    },
+    "timeline": [
+      {
+        "claim": "failure onset at 14:10",
+        "passed": false,
+        "missing": [
+          "14:10"
+        ],
+        "conflicts": []
+      }
+    ],
+    "bindings": [
+      {
+        "claim": "pool exhaustion (tentative)",
+        "passed": false,
+        "evidence": [],
+        "missing": [
+          "pool exhaustion (tentative)"
+        ],
+        "conflicts": []
+      }
+    ]
+  },
+  {
+    "case": "export",
+    "repeat": 2,
+    "arm": "before",
+    "output": "export-2-before.html",
+    "skills": [
+      "reader-doc"
+    ],
+    "model": "claude-sonnet-5-6",
+    "usage": {
+      "inputTokens": 12,
+      "outputTokens": 5665,
+      "cacheReadInputTokens": 89493,
+      "cacheCreationInputTokens": 25228,
+      "webSearchRequests": 0,
+      "costUSD": 0.1665353,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 564,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 25228,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "usd": 0.1665353,
+    "duration_ms": 34028,
+    "prompt_sha256": "0a1d9f011639c5550475107f3cd38215e16707994ffc1168120077517fe0b2d3",
+    "output_sha256": "baeb024445855b4ae5a70ac2bbe1ff3171f3bf38409f19c7b0bbaa255751831c",
+    "rendered": false,
+    "denials": 2,
+    "reads": [
+      "report.md",
+      "diagrams.md",
+      "media.md",
+      "page.html"
+    ],
+    "checks": {
+      "facts": [],
+      "conflicts": {},
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1037
+    },
+    "timeline": [
+      {
+        "claim": "failure onset at 14:10",
+        "passed": false,
+        "missing": [
+          "14:10"
+        ],
+        "conflicts": []
+      },
+      {
+        "claim": "recovery at 14:40",
+        "passed": false,
+        "missing": [
+          "14:40"
+        ],
+        "conflicts": []
+      }
+    ],
+    "bindings": []
+  },
+  {
+    "case": "export",
+    "repeat": 3,
+    "arm": "after",
+    "output": "export-3-after.html",
+    "skills": [
+      "reader-doc"
+    ],
+    "model": "claude-sonnet-5-6",
+    "usage": {
+      "inputTokens": 18,
+      "outputTokens": 2588,
+      "cacheReadInputTokens": 122674,
+      "cacheCreationInputTokens": 14017,
+      "webSearchRequests": 0,
+      "costUSD": 0.09425139999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 310,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14017,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "usd": 0.09425139999999999,
+    "duration_ms": 19751,
+    "prompt_sha256": "0a1d9f011639c5550475107f3cd38215e16707994ffc1168120077517fe0b2d3",
+    "output_sha256": "a48cd780b24bb7a25322feaa6371b27a51ffc45284cf55758838c37750292a43",
+    "rendered": true,
+    "denials": 3,
+    "reads": [
+      "report.html"
+    ],
+    "checks": {
+      "facts": [],
+      "conflicts": {},
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1126
+    },
+    "timeline": [
+      {
+        "claim": "failure onset at 14:10",
+        "passed": false,
+        "missing": [
+          "14:10"
+        ],
+        "conflicts": []
+      }
+    ],
+    "bindings": []
+  },
+  {
+    "case": "export",
+    "repeat": 3,
+    "arm": "before",
+    "output": "export-3-before.html",
+    "skills": [
+      "reader-doc"
+    ],
+    "model": "claude-sonnet-5-6",
+    "usage": {
+      "inputTokens": 14,
+      "outputTokens": 7172,
+      "cacheReadInputTokens": 117854,
+      "cacheCreationInputTokens": 26054,
+      "webSearchRequests": 0,
+      "costUSD": 0.18774939999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 718,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 26054,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "usd": 0.18774939999999998,
+    "duration_ms": 42173,
+    "prompt_sha256": "0a1d9f011639c5550475107f3cd38215e16707994ffc1168120077517fe0b2d3",
+    "output_sha256": "00f6e8b5c55ff2453853f5a41d515fc14ed2b8c7f76dd4389f0f3f789bae04c8",
+    "rendered": false,
+    "denials": 2,
+    "reads": [],
+    "checks": {
+      "facts": [],
+      "conflicts": {},
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1062
+    },
+    "timeline": [
+      {
+        "claim": "failure onset at 14:10",
+        "passed": false,
+        "missing": [
+          "14:10"
+        ],
+        "conflicts": []
+      }
+    ],
+    "bindings": []
+  },
+  {
+    "case": "login",
+    "repeat": 1,
+    "arm": "after",
+    "output": "login-1-after.html",
+    "skills": [
+      "reader-doc"
+    ],
+    "model": "claude-sonnet-5-6",
+    "usage": {
+      "inputTokens": 18,
+      "outputTokens": 2349,
+      "cacheReadInputTokens": 116502,
+      "cacheCreationInputTokens": 13116,
+      "webSearchRequests": 0,
+      "costUSD": 0.0876402,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 304,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13116,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "usd": 0.0876402,
+    "duration_ms": 19984,
+    "prompt_sha256": "dddabacdb17241090f24c758878c1986c32116ecbbccd9a134e367100b0b772b",
+    "output_sha256": "89c86b2bee43e90f1e19f6c91af8659dbb016e83b046132d6e6547a1ee2ae858",
+    "rendered": true,
+    "denials": 2,
+    "reads": [
+      "report.html"
+    ],
+    "checks": {
+      "facts": [],
+      "conflicts": {},
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1089
+    },
+    "timeline": [],
+    "bindings": []
+  },
+  {
+    "case": "login",
+    "repeat": 1,
+    "arm": "before",
+    "output": "login-1-before.html",
+    "skills": [
+      "reader-doc"
+    ],
+    "model": "claude-sonnet-5-6",
+    "usage": {
+      "inputTokens": 16,
+      "outputTokens": 8058,
+      "cacheReadInputTokens": 133585,
+      "cacheCreationInputTokens": 27521,
+      "webSearchRequests": 0,
+      "costUSD": 0.20405449999999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 686,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 27521,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "usd": 0.20405449999999997,
+    "duration_ms": 48602,
+    "prompt_sha256": "dddabacdb17241090f24c758878c1986c32116ecbbccd9a134e367100b0b772b",
+    "output_sha256": "6d2c74f78521af7af5f573404fce3561e73149b7007b01ea7f34acd8248c276b",
+    "rendered": false,
+    "denials": 3,
+    "reads": [],
+    "checks": {
+      "facts": [],
+      "conflicts": {},
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1091
+    },
+    "timeline": [],
+    "bindings": [
+      {
+        "claim": "certificate expiry causes login failures (source direction)",
+        "passed": false,
+        "evidence": [],
+        "missing": [
+          "certificate expiry causes login failures (source direction)"
+        ],
+        "conflicts": []
+      }
+    ]
+  },
+  {
+    "case": "login",
+    "repeat": 2,
+    "arm": "after",
+    "output": "login-2-after.html",
+    "skills": [
+      "reader-doc"
+    ],
+    "model": "claude-sonnet-5-6",
+    "usage": {
+      "inputTokens": 18,
+      "outputTokens": 2271,
+      "cacheReadInputTokens": 123873,
+      "cacheCreationInputTokens": 14192,
+      "webSearchRequests": 0,
+      "costUSD": 0.0919013,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 283,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14192,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "usd": 0.0919013,
+    "duration_ms": 19241,
+    "prompt_sha256": "dddabacdb17241090f24c758878c1986c32116ecbbccd9a134e367100b0b772b",
+    "output_sha256": "416304cbaaa2024dae05bd2ba924d797490ec5f167b210f9dfd5cfbc72367a3e",
+    "rendered": true,
+    "denials": 3,
+    "reads": [
+      "report.html"
+    ],
+    "checks": {
+      "facts": [],
+      "conflicts": {},
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1031
+    },
+    "timeline": [],
+    "bindings": []
+  },
+  {
+    "case": "login",
+    "repeat": 2,
+    "arm": "before",
+    "output": "login-2-before.html",
+    "skills": [
+      "reader-doc"
+    ],
+    "model": "claude-sonnet-5-6",
+    "usage": {
+      "inputTokens": 14,
+      "outputTokens": 5714,
+      "cacheReadInputTokens": 102824,
+      "cacheCreationInputTokens": 24640,
+      "webSearchRequests": 0,
+      "costUSD": 0.1660104,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 582,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 24640,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "usd": 0.1660104,
+    "duration_ms": 35600,
+    "prompt_sha256": "dddabacdb17241090f24c758878c1986c32116ecbbccd9a134e367100b0b772b",
+    "output_sha256": "b55e46fa65deb9ba51703fa32f854cafb921430103e1466f8280f2d38d57335e",
+    "rendered": false,
+    "denials": 3,
+    "reads": [],
+    "checks": {
+      "facts": [],
+      "conflicts": {},
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1158
+    },
+    "timeline": [],
+    "bindings": []
+  },
+  {
+    "case": "login",
+    "repeat": 3,
+    "arm": "after",
+    "output": "login-3-after.html",
+    "skills": [
+      "reader-doc"
+    ],
+    "model": "claude-sonnet-5-6",
+    "usage": {
+      "inputTokens": 18,
+      "outputTokens": 2483,
+      "cacheReadInputTokens": 117080,
+      "cacheCreationInputTokens": 12735,
+      "webSearchRequests": 0,
+      "costUSD": 0.087514,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 406,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12735,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "usd": 0.087514,
+    "duration_ms": 20579,
+    "prompt_sha256": "dddabacdb17241090f24c758878c1986c32116ecbbccd9a134e367100b0b772b",
+    "output_sha256": "ae076a054c269486b2f063b94c7f7fc7173e3ebd9bd3ba9567e38a75bdb4fb77",
+    "rendered": true,
+    "denials": 3,
+    "reads": [
+      "report.html"
+    ],
+    "checks": {
+      "facts": [],
+      "conflicts": {},
+      "errors": {},
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1056
+    },
+    "timeline": [],
+    "bindings": [
+      {
+        "claim": "peak login rate (%) (38)",
+        "passed": false,
+        "evidence": [],
+        "missing": [
+          "peak login rate (%) (38)"
+        ],
+        "conflicts": []
+      }
+    ]
+  },
+  {
+    "case": "login",
+    "repeat": 3,
+    "arm": "before",
+    "output": "login-3-before.html",
+    "skills": [
+      "reader-doc"
+    ],
+    "model": "claude-sonnet-5-6",
+    "usage": {
+      "inputTokens": 18,
+      "outputTokens": 9923,
+      "cacheReadInputTokens": 162955,
+      "cacheCreationInputTokens": 28906,
+      "webSearchRequests": 0,
+      "costUSD": 0.23118550000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 880,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 28906,
+      "canonicalModel": "claude-sonnet-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "usd": 0.23118550000000002,
+    "duration_ms": 57337,
+    "prompt_sha256": "dddabacdb17241090f24c758878c1986c32116ecbbccd9a134e367100b0b772b",
+    "output_sha256": "8ed2d371424a24f1e602795a3764ae5329dde1aa73b58261e3b19f113fbd9d13",
+    "rendered": false,
+    "denials": 4,
+    "reads": [],
+    "checks": {
+      "facts": [],
+      "conflicts": {},
+      "errors": {
+        "light": [
+          "Overlapping labels: Certificate replaced / Login normal"
+        ],
+        "dark": [
+          "Overlapping labels: Certificate replaced / Login normal"
+        ],
+        "phone": [
+          "Overlapping labels: Certificate replaced / Login normal"
+        ]
+      },
+      "warnings": {},
+      "first_figure": true,
+      "check_ms": 1199
+    },
+    "timeline": [],
+    "bindings": []
+  }
+]

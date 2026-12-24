@@ -41,7 +41,7 @@ We checked where the answer appears, which calculations the reader has to do, an
 
 ## Is the extra cost worth it?
 
-We repeated two incident prompts three times each with Claude Sonnet 5.6. Each pair used the same input. All twelve reports are available for review.
+Before adding the compact renderer, we repeated two incident prompts three times each with Claude Sonnet 5.6. Each pair used the same input. All twelve reports are available for review.
 
 | Observed result | Without | With reader-doc |
 |---|---:|---:|
@@ -62,6 +62,22 @@ The extra cost bought consistent visual summaries in this sample. Both groups pr
 ### Measure reader outcomes
 
 [Run the offline reader study](evals/study/README.md) to measure answer accuracy, support decisions and task time across the twelve reports. No participant results are available yet.
+
+### What does local rendering save?
+
+For an English incident handoff with four same-day events, the agent writes the facts as JSON. Python draws the timeline, calculates the intervals and builds the offline page. Other formats keep the full workflow.
+
+In a separate run, both versions invoked reader-doc on the same six tasks (two prompts, three repeats each).
+
+| Mean per report | Previous skill | Compact path | Reduction |
+|---|---:|---:|---:|
+| Total tokens including cache reads | 157,496 | 133,699 | 15.1% |
+| Output tokens | 7,456 | 2,532 | 66.0% |
+| Generation at list prices | $0.1935 | $0.0918 | 52.6% |
+| Generation plus text audit | $0.2154 | $0.1125 | 47.8% |
+| Generation time | 44.52 s | 20.59 s | 53.8% |
+
+Both versions passed 60/60 source checks and showed a figure on all six first screens. Layout errors affected one previous report and zero compact reports. The original relationship rules matched fewer phrasings (23/24 → 19/24). [Inspect the misses, screenshots, raw reports and reproduction steps](evals/cost/README.md). These results cover only the two incident prompts.
 
 ## Install
 

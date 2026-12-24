@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident report: CSV export failures, 14:10 to 14:40</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--line:#dfe4ea;--band:#fdeceb}
+@media(prefers-color-scheme:dark){:root{--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--line:#303944;--band:#431f1d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:880px;margin:auto;padding:36px 20px 80px}
+h1{font-size:clamp(26px,3.6vw,36px);line-height:1.25}
+h2{font-size:23px;line-height:1.3;margin-top:44px}
+.nums{display:flex;flex-wrap:wrap;gap:14px 40px}
+.nums p{margin:0}
+.nums b{display:block;font-size:28px}
+.nums span,.meta{font-size:14px;color:var(--fg2)}
+figure{margin:20px 0}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:14px}
+svg{display:block;width:100%;height:auto;min-width:640px}
+svg text{font:14px system-ui,sans-serif;fill:var(--fg)}
+svg .t{font-weight:700}
+svg .m{text-anchor:middle}
+svg .band{fill:var(--band)}
+svg path{fill:none;stroke:var(--fg2);stroke-width:1.5}
+dt{font-weight:700;margin-top:14px}
+dd{margin:0;color:var(--fg2)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>CSV exports failed from 14:10 and fully recovered at 14:40</h1>
+  <p><b>Root cause: unknown.</b> Database pool exhaustion is only a hypothesis. <b>Follow-up:</b> Mira will add pool metrics by Friday.</p>
+  <div class="nums">
+    <p><b>30 min</b><span>14:10 to full recovery at 14:40</span></p>
+    <p><b>8%</b><span>72 of 900 export attempts failed</span></p>
+    <p><b>Unknown</b><span>Distinct customers affected</span></p>
+  </div>
+  <p>Checkout was unaffected.</p>
+  <figure>
+    <div class="fig" tabindex="0"><svg viewBox="-1 -1 842 142" role="img" aria-label="CSV export failures began at 14:10, the alert came at 14:16, the worker was rolled back at 14:31 and full recovery was at 14:40.">
+      <rect class="band" x="60" y="48" width="700" height="34"/>
+      <text class="t m" x="375" y="70">Impact window: 30 min</text>
+      <path d="M60 82H760M60 40V92M200 40V92M550 40V92M760 40V92"/>
+      <text class="t m" x="60" y="112">14:10</text><text class="m" x="60" y="130">Failures began</text>
+      <text class="t m" x="200" y="112">14:16</text><text class="m" x="200" y="130">Alert</text>
+      <text class="t m" x="550" y="112">14:31</text><text class="m" x="550" y="130">Worker rolled back</text>
+      <text class="t m" x="760" y="112">14:40</text><text class="m" x="760" y="130">Full recovery</text>
+      <text class="m" x="130" y="30">6 min</text><text class="m" x="375" y="30">15 min</text><text class="m" x="655" y="30">9 min</text>
+    </svg></div>
+  </figure>
+</header>
+
+<section>
+  <h2>The root cause has not been established</h2>
+  <dl>
+    <dt>Observed</dt><dd>CSV exports began failing at 14:10. The alert came 6 minutes later, at 14:16.</dd>
+    <dt>Mitigation</dt><dd>We rolled back the worker at 14:31, 15 minutes after the alert. Full recovery followed at 14:40. The notes do not establish that the rollback caused the recovery.</dd>
+    <dt>Hypothesis (unverified)</dt><dd>Database pool exhaustion. No pool metrics were available.</dd>
+  </dl>
+</section>
+
+<section>
+  <h2>Mira will add pool metrics by Friday</h2>
+  <p>The notes define no completion test. Proposed test: database pool usage and limit for the worker are visible over time.</p>
+  <p>The new metrics can help test the hypothesis if failures recur. They may not explain this incident.</p>
+</section>
+
+<section>
+  <h2>Three questions remain open</h2>
+  <ul>
+    <li>What was the root cause?</li>
+    <li>Was the database pool exhausted?</li>
+    <li>How many distinct customers were affected? The 72 failed attempts are not a customer count.</li>
+  </ul>
+  <p class="meta">Source: fictional incident notes supplied for this handoff. They give no incident date, time zone or supporting links.</p>
+</section>
+</main>
+</body>
+</html>
