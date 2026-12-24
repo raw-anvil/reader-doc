@@ -43,7 +43,7 @@ Link back to shared failures or reasons. Cite comments and decision records. Lab
 
 ## Interaction and layout
 
-Collapse only long inventories and sample data, showing the gist and count in the summary. Keep conclusions, reasons, main paths, code, boundaries, failures and limits visible. Add interaction only for tangled branches. Make the initial diagram meaningful and give each branch a written explanation.
+In HTML keep a compact path through the answer, example and scenario outcomes. Keep reasons, boundaries, failures and limits visible. Put exact code with line notes, detailed derivations, inventories and supplementary traces inside closed evidence sections. Use specific summaries such as “Why rejection runs A inline · execute(), lines 42–57”. Preserve all evidence. Keep headings and contents targets outside the folds. Add interaction only for tangled branches. Make the initial diagram meaningful and give each branch a written explanation.
 
 Copy `templates/page.html` and remove unused blocks. Default to `<body class="toc">` for a sidebar. For a linear story of at most seven chapters without subsections, use `<body class="bands">` for top navigation. Keep prose in a narrow column around 45 full-width characters wide. Expand figures, tables and code. Use `.code` for excerpts and `.facets` for boundaries, failures and reasons. Preserve structure in other media using [format guidance](../media.md).
 

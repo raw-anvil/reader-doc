@@ -7,6 +7,12 @@ description: Create or revise technical documents and diagrams for human readers
 
 Rewrite investigation notes around what the reader needs to do. When priorities conflict, choose accuracy first, then a visible answer, a clear diagram, brevity and finally visual polish.
 
+## Progressive disclosure
+
+Give readers a stopping point after the answer, then after one worked example. Put supporting evidence last. Keep conditions that change the answer, uncertainty, warnings, required actions and recovery visible beside the relevant claim. In flat formats use descriptive headings and links. Keep short messages short.
+
+For HTML explanations and deep dives with source material, put the proof in closed native `<details class="fold"><summary>…</summary><div>…</div></details>` directly under the outcome it supports. Name the finding and evidence in each summary. Leave the example and main headings outside. Avoid nested folds and repeated prose. Check the page both closed and open.
+
 ## Direct paths for new documents
 
 Resolve scripts from the loaded skill directory. The examples assume a Claude Code project install under `.claude/skills/reader-doc`. For Codex or Skills CLI installations, use the actual loaded path, typically `.agents/skills/reader-doc`. For personal installations, resolve the path under `$HOME` instead.
