@@ -37,7 +37,7 @@ Link back to shared failures or reasons. Cite comments and decision records. Lab
 - Ask questions in chapter titles and answer them in section titles. “How do we know it finished?” leads to “The client polls every two seconds.”
 - Reuse the opening case and its values throughout. Label invented examples.
 - Zoom into the overview using consistent names and one meaning per color. Compare peers using the same fields.
-- Extract the exact deciding function from the pinned SHA, typically 5–25 lines. Add numbered markers and explain each below. Pair matching markers in current and proposed code.
+- Extract the exact deciding function from the pinned SHA, typically 5–25 lines. Keep the excerpt copyable and unchanged. Put matching numbered explanations for current and proposed code below the blocks, outside the source.
 - Introduce class, function, table, field and error names in plain language and keep using real identifiers.
 - Place evidence immediately above excerpts or at section ends. Mark provisional, estimated and unverified claims locally and collect them at the end.
 
