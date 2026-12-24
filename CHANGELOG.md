@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Alternate the starting condition](evals/human/README.md#small-teams-and-invitation-order) for team links. Local reports now show how many readers started with each version, including the subset with uninterrupted timing.
+
 - Share the selected demo comparison, including the no-skill baseline. The [reload test](evals/disclosure/README.md#share-a-comparison) restored 20 of 20 document pairs, up from 10.
 
 - Keep focused quiz answers clear of the sticky reading panel. [Keyboard checks](evals/human/README.md#keyboard-navigation) found 232 obscured focus positions before the fix and none after across four Chrome viewport sizes.

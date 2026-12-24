@@ -18,10 +18,18 @@ The [public endpoint](https://reader-doc-results.publicthyme64.chatgpt.site/?ver
 
 ## Run a private team session
 
-1. Choose Explanation or Deep dive and select **Get invitation links**. Shuffle the participant list and give each person a distinct link. Use another set for each additional group of 20. Keep screen sizes and working conditions similar.
+1. Choose Explanation or Deep dive and select **Get invitation links**. Copy the list once, shuffle the participant names and assign links from the top down. Keep the original list as reloading may reorder it. Use another set for each additional group of 20. Keep screen sizes and working conditions similar.
 2. Ask each person to participate once, use only the displayed documents and submit four answers per round. The break is untimed. Both scores and the answer review appear after round two.
 3. Explain who will see the results and when you will delete them. Participants can choose **Download my JSON** and share it privately. Files contain a random session ID, test version, assignment, answers, durations and interruption flags. No name is requested. Importing files never contributes them to the public comparison.
 4. Choose **Load result files** and select all consenting participants’ files together. Each selection replaces the previous summary. The page checks assignments, recomputes scores, skips incompatible records and counts each session ID once. A new attempt gets a new ID.
+
+## Small teams and invitation order
+
+Previously the first five links all started without the skill. Each pair of consecutive links now uses the same two projects and swaps which document gets the skill. If everyone invited finishes, taking the first five links gives a 3–2 split in either direction. Across every prefix of all 20 possible invitation lists, the biggest difference between the two starting counts fell from five to one.
+
+There is a trade-off for partial groups. With five links the topics appear one to three times each instead of exactly twice. After ten links every project appears once per condition in each round position. Twenty links cover both directions of project pairing. Missing responses and interruptions can still skew the sample. The local report shows the observed starting counts separately for scores and timing.
+
+Run `node evals/human/test.mjs` to check every list and group size. Only invitation presentation order changed. Existing slot numbers, personal assignment, question sets, result files and scoring remain compatible. The public aggregate has no assignment data, so these checks cannot establish that its volunteers are balanced.
 
 ## Interpret local results
 

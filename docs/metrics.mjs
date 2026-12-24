@@ -9,6 +9,24 @@ export function plan(slot) {
   return [{project:projects[start], arm:arms[first]}, {project:projects[next], arm:arms[1-first]}];
 }
 
+// Keep slot meanings stable for saved links and result files. Each consecutive
+// pair reads the same projects in the same order with the conditions swapped.
+export function invitationSlots(seed) {
+  if (!Number.isInteger(seed) || seed < 0 || seed >= 20) throw Error('Invalid invitation seed');
+  const slots = [];
+  const direction = seed < 10 ? 1 : -1;
+  const plainFirst = seed % 10 < 5;
+  for (const step of [direction, -direction]) {
+    for (let i = 0; i < 5; i++) {
+      // Move by two so the next pair covers two new topics while possible.
+      const start = (seed + 10 + 2 * step * i) % 5;
+      const plain = (step === 1 ? 0 : 10) + start;
+      slots.push(...(plainFirst ? [plain, plain + 5] : [plain + 5, plain]));
+    }
+  }
+  return slots;
+}
+
 export function validate(record, version) {
   if (record.version !== version || !['explain','deep'].includes(record.kind) ||
       typeof record.id !== 'string' || !/^[a-f0-9]{32}$/.test(record.id) ||

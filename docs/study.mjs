@@ -1,5 +1,5 @@
 import {contribute,refresh} from './community.mjs';
-import {plan, arms, score, validate, summarize, balanced} from './metrics.mjs';
+import {plan, invitationSlots, arms, score, validate, summarize, balanced} from './metrics.mjs';
 
 const $ = id => document.getElementById(id);
 const names = {react:'React', spring:'Spring', kafka:'Kafka', fastapi:'FastAPI', axios:'Axios'};
@@ -138,7 +138,11 @@ function comparison(records, personal) {
   box.append(el('p',stats.timed + ' of ' + stats.count + ' sessions included in timing. Lower times are faster. A hidden tab excludes both times, while both scores still count.', 'note'));
   if (!personal) {
     const timed = records.filter(s => !s.rounds.some(r => r.interrupted));
-    const coverage = rows => balanced(rows) ? 'complete blocks' : 'uneven assignments';
+    const coverage = rows => {
+      const first = rows.filter(row => row.rounds[0].arm === 'plain').length;
+      const blocks = balanced(rows) ? 'complete blocks' : 'partial or uneven blocks';
+      return first+' without skill first, '+(rows.length-first)+' with skill first ('+blocks+')';
+    };
     box.append(el('p', 'Accuracy sample · ' + coverage(records) +
       (timed.length ? '. Timing sample · ' + coverage(timed) : '') +
       '. Topic difficulty and reading order can affect these comparisons.', 'note'));
@@ -197,9 +201,10 @@ $('files').onchange = async event => {
   group.scrollIntoView({block:'start'});
 };
 const dialog = document.querySelector('dialog');
+const invitations = invitationSlots(random(20));
 const links = dialog.querySelector('textarea');
 $('links').onclick = () => {
-  links.value = Array.from({length:20},(_,slot) => {
+  links.value = invitations.map(slot => {
     const url = new URL('study.html',location.href);
     url.searchParams.set('kind',$('kind').value);
     url.searchParams.set('slot',slot);
