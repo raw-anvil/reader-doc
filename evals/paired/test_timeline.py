@@ -39,6 +39,9 @@ class TimelineTest(unittest.TestCase):
         def result(markup):
             return next(check_timeline(markup, rules))
         self.assertTrue(result(row + svg)["passed"])
+        compact = "<table><tr><td>09:32<td>Alert<tr><td>10:05<td>Recovery</table>"
+        self.assertTrue(result(compact)["passed"])
+        self.assertEqual(result(compact.replace("Recovery", "Alert"))["conflicts"], ["10:05"])
         self.assertEqual(result(row + svg.replace("09:32", "09:31"))["conflicts"], ["09:31"])
         for bad in [svg.replace('x="8"', 'x="9"', 1), "<template>" + row + "</template>",
                     "<tr><td>09:32</td></tr><tr><td>Alert</td></tr>", "09:32 Alert"]:

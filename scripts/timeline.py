@@ -19,6 +19,11 @@ class Timeline(HTMLParser):
             self.skip += 1
         if self.skip:
             return
+        # HTML permits omitted table cell and row end tags.
+        if tag == "tr" and self.row is not None:
+            self.handle_endtag("tr")
+        if tag in ("td", "th") and self.field and self.field[0] in ("td", "th"):
+            self.handle_endtag(self.field[0])
         if tag == "tr":
             self.row = []
         elif tag == "svg":
@@ -40,6 +45,10 @@ class Timeline(HTMLParser):
             return
         if self.skip:
             return
+        if tag in ("table", "tbody", "thead", "tfoot") and self.row is not None:
+            self.handle_endtag("tr")
+        if tag == "tr" and self.field and self.field[0] in ("td", "th"):
+            self.handle_endtag(self.field[0])
         if self.field and self.field[0] == tag:
             _, group, parts = self.field
             group.append(" ".join("".join(parts).split()))
