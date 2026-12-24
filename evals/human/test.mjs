@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {plan, validate, summarize, balanced} from '../../docs/metrics.mjs';
+import {plan, projects, invitationSlots, validate, summarize, balanced} from '../../docs/metrics.mjs';
 
 const block = Array.from({length:20}, (_,slot) => ({slot}));
 const counts = new Map();
@@ -41,3 +41,32 @@ assert.deepEqual(summarize([a,b,c]), {
 });
 assert.equal(summarize([c]).delta,null);
 assert.equal(summarize([a,b,sample(3,100,2000)]).delta,-300);
+
+// All possible invitation lists, including teams smaller than a full block.
+for (let seed = 0; seed < 20; seed++) {
+  const slots = invitationSlots(seed);
+  assert.deepEqual([...slots].sort((a,b)=>a-b), block.map(row=>row.slot));
+  const first = {plain:0, skill:0};
+  const topics = Object.fromEntries(projects.map(project=>[project,0]));
+  const perPosition = new Map([...counts.keys()].map(key=>[key,0]));
+  for (const [i,slot] of slots.entries()) {
+    const rounds = plan(slot);
+    first[rounds[0].arm]++;
+    if (i % 2) {
+      const previous = plan(slots[i-1]);
+      assert.deepEqual(rounds.map(r=>r.project), previous.map(r=>r.project));
+      assert.notEqual(rounds[0].arm,previous[0].arm);
+    }
+    rounds.forEach(({project,arm},position)=>{
+      topics[project]++;
+      const key = [project,arm,position].join('/');
+      perPosition.set(key, perPosition.get(key)+1);
+    });
+    assert(Math.abs(first.plain-first.skill) <= 1);
+    const values = Object.values(topics);
+    assert(Math.max(...values)-Math.min(...values) <= 2);
+    if (i===9 || i===19) {
+      for (const n of perPosition.values()) assert.equal(n,(i+1)/10);
+    }
+  }
+}
