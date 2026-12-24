@@ -18,7 +18,7 @@ for doc in [*Path(".").glob("*.md"), *Path("types").glob("*.md"), *Path("evals")
         if "://" not in link:
             assert (doc.parent / link.split("#")[0]).exists(), link
 for host in [".claude", ".codex"]:
-    for asset in ("SKILL.md", "types", "scripts", "templates", "evals", "media.md", "diagrams.md", "sync.md"):
+    for asset in ("SKILL.md", "types", "scripts", "templates", "evals", "media.md", "diagrams.md", "sync.md", "verification.md"):
         assert (ROOT / host / "skills/reader-doc" / asset).samefile(ROOT / asset)
 
 with tempfile.TemporaryDirectory() as tmp:

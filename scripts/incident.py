@@ -1,4 +1,4 @@
-"""Render a four-event, same-day incident handoff using only the standard library."""
+"""Render an English or Korean incident handoff using only the standard library."""
 import argparse
 from html import escape
 import json
@@ -16,8 +16,12 @@ def text(value):
 
 
 def render(data):
+    lang = data.get("lang", "ko" if re.search("[가-힣]", str(data.get("title"))) else "en")
+    if lang not in ("ko", "en"):
+        raise ValueError("Use lang en or ko")
+    ko = lang == "ko"
     fields = ("title", "summary", "cause", "unknowns", "followup")
-    if set(data) != {*fields, "metrics", "events"}:
+    if set(data) - {"lang"} != {*fields, "metrics", "events"}:
         raise ValueError("Expected title, summary, cause, unknowns, followup, metrics and events")
     values = {key: text(data[key]) for key in fields}
     metrics = data["metrics"]
@@ -25,40 +29,44 @@ def render(data):
         raise ValueError("Expected 1–3 metrics")
     values["metrics"] = "".join(f"<p>{text(line)}</p>" for line in metrics)
     events = data["events"]
-    if not isinstance(events, list) or len(events) != 4:
-        raise ValueError("Expected four [HH:MM, label] pairs")
-    minutes, marks, descriptions = [], [], []
-    for i, event in enumerate(events):
+    if not isinstance(events, list) or len(events) < 2:
+        raise ValueError("Expected at least two [HH:MM, label] pairs")
+    points = []
+    for event in events:
         if not isinstance(event, list) or len(event) != 2:
             raise ValueError("Expected [HH:MM, label]")
-        clock, label = event
-        if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", clock):
-            raise ValueError("Use 24-hour HH:MM")
-        caption = text(label)
-        if len(label) > 24:
-            raise ValueError("Use event labels up to 24 characters")
-        x = 110 + i * 220
-        # Wide capitals can overflow a 220-unit slot even below the character cap.
-        weight = sum(16 if c in "MW@%" or not c.isascii() else
-                     12 if c.isupper() else 5 if c in " il." else 9 for c in label)
-        if weight > 206:
-            mid = len(label) // 2
-            split = next((i for i in sorted(range(1, len(label)), key=lambda i: abs(i-mid))
-                          if label[i] == " " and max(i, len(label)-i-1) <= 12), mid)
-            caption = (f'<tspan x="{x}" y="106">{escape(label[:split])}</tspan>'
-                       f'<tspan x="{x}" y="124">{escape(label[split:])}</tspan>')
-        minute = int(clock[:2]) * 60 + int(clock[3:])
-        if i:
-            gap = minute - minutes[-1]
-            if gap < 0:
-                raise ValueError("Expected same-day events in time order")
-            marks.append(f'<text class="gap" x="{x-110}" y="57">+{gap} min</text>')
-        minutes.append(minute)
-        descriptions.append(f"{clock} {text(label)}")
-        marks.append(f'<circle cx="{x}" cy="78" r="8"/><text x="{x}" y="31">{clock}</text>'
-                     f'<text class="label" x="{x}" y="115">{caption}</text>')
-    values.update(duration=minutes[-1] - minutes[0], marks="".join(marks),
-                  description=", ".join(descriptions))
+        stamp, label = event
+        match = re.fullmatch(r"(?:(?:[+])([1-9][0-9]{0,3}) )?([01][0-9]|2[0-3]):([0-5][0-9])", stamp)
+        if not match:
+            raise ValueError("Expected HH:MM or +N HH:MM")
+        day, hour, minute = match.groups()
+        elapsed = int(day or 0) * 1440 + int(hour) * 60 + int(minute)
+        if points and elapsed < points[-1][0]:
+            raise ValueError("Events out of order. Mark later days explicitly with +N HH:MM")
+        if not points and day:
+            raise ValueError("Start on day zero")
+        points.append((elapsed, day, stamp[-5:], text(label)))
+
+    start = points[0][0]
+    span = points[-1][0] - start
+    rows = []
+    unit = "분" if ko else " min"
+    for i, (minute, day, clock, label) in enumerate(points):
+        x = 8 + 384 * (minute - start) / max(1, span)
+        gap = f"+{minute - points[i-1][0]}{unit}" if i else "—"
+        next_day = (f"+{day}일" if ko else f"+{day}d") if day else ""
+        rows.append(f'<tr><th scope="row">{clock}</th><td>{label}</td><td>{next_day}</td>'
+                    f'<td>{gap}</td><td class="plot"><svg viewBox="0 0 400 20" aria-hidden="true">'
+                    f'<path d="M8 10H392"/><circle cx="{x:.3f}" cy="10" r="7"/></svg></td></tr>')
+    values.update(lang=lang, rows="".join(rows), duration=f"{span}{unit}",
+                  heading="장애 인수인계" if ko else "INCIDENT HANDOFF",
+                  period="경과 시간" if ko else "Elapsed",
+                  caption="점의 위치는 첫 이벤트부터의 경과 시간입니다. 간격은 직전 이벤트 기준입니다." if ko else
+                          "Dots show elapsed time from the first event. Gaps are measured from the previous event.",
+                  time="시각" if ko else "Time", event="이벤트" if ko else "Event",
+                  day="일차" if ko else "Day", gap="간격" if ko else "Gap",
+                  evidence="원인과 근거" if ko else "Cause and evidence",
+                  pending="미확인 사항" if ko else "Still unknown", action="후속 조치" if ko else "Follow-up")
     return Template(PAGE.read_text()).substitute(values)
 
 

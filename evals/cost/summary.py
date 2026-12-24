@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "evals/paired"))
 sys.path.insert(0, str(ROOT / "scripts"))
 from collect import digest
-from incident import render
+from archive.legacy import render
 
 
 def load(folder):
