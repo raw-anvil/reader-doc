@@ -70,6 +70,14 @@ class TestCost(unittest.TestCase):
             with self.assertRaises(ValueError):
                 render(data)
 
+    def test_wide_labels(self):
+        data = json.loads(SAMPLE.read_text())
+        for event in data["events"]:
+            event[1] = "W" * 24
+        page = render(data)
+        self.assertEqual(page.count("<tspan "), 8)
+        self.assertIn("14:10 " + "W" * 24, page)
+
     def test_no_overwrite(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "report.html"
