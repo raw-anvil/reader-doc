@@ -11,3 +11,9 @@ node scripts/check.mjs doc.html --out shots --require-visible 'resolveType' --re
 ```
 
 Choose text from the actual source. The check searches the whole rendered body in light, dark and phone layouts before any folds are opened. It includes summaries and initially open evidence. It matches case-sensitive substrings after normalizing whitespace. A match does not establish correct meaning, first-screen placement or contrast. Review each claim in context. If an essential call appears only in collapsed code, add it to the visible trace and check again.
+
+## Check expanded evidence
+
+Run `node scripts/check.mjs doc.html --expanded --out shots` on trusted pages with native details sections. The checker saves the original views first. For each layout with closed evidence, it then opens all content folds together in the temporary browser and repeats the layout checks. It uses the first main element, falling back to the body, and skips navigation and the template sidebar. It temporarily removes accordion group names so nested and grouped sections can open together. The saved document stays unchanged.
+
+Look for `light-expanded`, `dark-expanded` and `phone-expanded` in filenames and JSON. Required literals apply only to the default views. An expanded layout error still fails the command. The combined view tests content layout. Check individual accordion interactions separately if they depend on scripts or animation.

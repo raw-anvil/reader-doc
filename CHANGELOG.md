@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Check folded evidence](verification.md#check-expanded-evidence) in desktop, dark and phone layouts. Fix horizontal scrolling for long code in pre elements styled as code panels. [Replay the Spring example](evals/expanded/README.md).
+
 - Check for missing default-view text with repeatable `--require-visible` literals. In a [Spring dispatch deep dive](evals/dispatch/README.md), naming the resolver and callback outside the code fold improved a model reader’s default score from 8/10 to 10/10. Full scores stayed at 10/10.
 
 - Keep single-file explanations focused on one trace and its exceptions. [Five paired cases](evals/concise/README.md) used 23.7% fewer default words and 40.1% less generation cost at CLI list prices. Default reader scores stayed at 47/50 overall, with a missed FastAPI question.

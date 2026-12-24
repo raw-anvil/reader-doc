@@ -20,9 +20,10 @@ while (args.includes('--require-visible')) {
   }
   required.push(term);
 }
+const expanded = args.includes('--expanded');
 const asJson = args.includes('--json');
 const file = args.find((a) => !a.startsWith('--'));
-if (!file || !existsSync(file)) { console.error('Usage: node check.mjs <page.html> [--out <dir>] [--json] [--require-visible <text>]…'); process.exit(2); }
+if (!file || !existsSync(file)) { console.error('Usage: node check.mjs <page.html> [--out <dir>] [--json] [--expanded] [--require-visible <text>]…'); process.exit(2); }
 const page = resolve(file);
 const out = resolve(outArg ?? join(dirname(page), 'shots'));
 mkdirSync(out, { recursive: true });
@@ -131,10 +132,23 @@ function inspect(isPhone, required) {
   return { bad: [...new Set(bad)], warn: [...new Set(warn)], info: { figures: pics.length, firstPic, height: document.documentElement.scrollHeight, words: document.body.innerText.split(/\s+/).filter(Boolean).length, smallText: small } };
 }
 
+// Runs only inside the temporary Chrome target, after default screenshots.
+function expandEvidence() {
+  const root = document.querySelector('main') || document.body;
+  const folds = [...root.querySelectorAll('details')].filter(d => !d.closest('nav, .side'));
+  const closed = folds.filter(d => !d.open);
+  if (!closed.length) return 0;
+  // Named accordions otherwise close their siblings when opened.
+  for (const fold of folds) fold.removeAttribute('name');
+  for (const fold of closed) fold.open = true;
+  return closed.length;
+}
+
 const profile = mkdtempSync(join(tmpdir(), 'reader-doc-'));
 const proc = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', '--window-size=1280,2400', '--disable-extensions', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const stop = () => { proc.kill('SIGKILL'); try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {  } };
-const guard = setTimeout(() => { console.error('60 second timeout'); stop(); process.exit(2); }, 60000);
+const seconds = expanded ? 120 : 60;
+const guard = setTimeout(() => { console.error(seconds + ' second timeout'); stop(); process.exit(2); }, seconds * 1000);
 
 try {
   const wsUrl = await new Promise((ok, no) => { let b = ''; proc.stderr.on('data', (d) => { b += d; const m = b.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); proc.on('exit', () => no(new Error('Chrome exited immediately'))); });
@@ -156,9 +170,13 @@ try {
     await send('Page.navigate', { url: pathToFileURL(page).href });
     await Promise.race([load, new Promise((r) => setTimeout(r, 10000))]);
     await new Promise((r) => setTimeout(r, 400));
-    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: `(${inspect})(${!!v.mobile}, ${JSON.stringify(required)})`, returnByValue: true });
-    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? 'Page inspection failed');
-    const r = result.value, stem = basename(page).replace(/\.html?$/, '');
+    const evaluate = async (fn, ...args) => {
+      const expression = `(${fn})(...${JSON.stringify(args)})`;
+      const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? 'Page inspection failed');
+      return result.value;
+    };
+    const stem = basename(page).replace(/\.html?$/, '');
     const grab = async (clip) => (await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, scale: 1, ...clip } })).data;
     const save = async (name, clip) => {
 
@@ -166,14 +184,36 @@ try {
       for (let i = 0; i < 5; i++) { const again = await grab(clip); if (again === data) break; data = again; }
       const p = join(out, `${stem}-${name}.png`); writeFileSync(p, Buffer.from(data, 'base64')); return p;
     };
-    const shots = [await save(`${v.name}-first`, { y: 0, width: v.width, height: v.height })];
-
-    const step = v.mobile ? 2400 : 1600;
-    for (let y = 0, n = 1; y < r.info.height && n <= 12; y += step, n++) shots.push(await save(`${v.name}-${n}`, { y, width: v.width, height: Math.min(step, r.info.height - y) }));
+    const capture = async (view, terms) => {
+      const r = await evaluate(inspect, !!v.mobile, terms);
+      const shots = [await save(`${view}-first`, { y: 0, width: v.width, height: v.height })];
+      const step = v.mobile ? 2400 : 1600;
+      for (let y = 0, n = 1; y < r.info.height && n <= 12; y += step, n++) {
+        shots.push(await save(`${view}-${n}`, { y, width: v.width, height: Math.min(step, r.info.height - y) }));
+      }
+      return { view, ...r, external: [...external], shots };
+    };
+    const views = [await capture(v.name, required)];
+    if (expanded) {
+      const opened = await evaluate(expandEvidence);
+      if (opened) {
+        // Chrome may throttle page timers on background targets.
+        await new Promise(resolve => setTimeout(resolve, 400));
+        const remaining = await evaluate(() => {
+          const root = document.querySelector('main') || document.body;
+          return [...root.querySelectorAll('details:not([open])')].some(d => !d.closest('nav, .side'));
+        });
+        if (remaining) throw new Error('Evidence did not stay open');
+        const extra = await capture(v.name + '-expanded', []);
+        extra.info.opened = opened;
+        views.push(extra);
+      }
+    }
     await raw('Target.closeTarget', { targetId });
-    return { view: v.name, ...r, external: [...external], shots };
+    return views;
   };
-  const views = await Promise.all(VIEWS.map(shoot));
+  const groups = await Promise.all(VIEWS.map(shoot));
+  const views = [...groups.map(group => group[0]), ...groups.flatMap(group => group.slice(1))];
   const ext = [...new Set(views.flatMap((v) => v.external))];
   if (ext.length) views[0].bad.push(`External resources: ${ext.join(', ')} (may break offline)`);
   if (!/<meta[^>]+charset/i.test(readFileSync(page, 'utf8').slice(0, 2048))) views[0].warn.push('<meta charset>  missing');
