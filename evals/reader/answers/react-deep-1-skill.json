@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "8c4e68859046d6d5ed1089ab3d59346537cc776e513ea0db6ed08b00224ef37f",
+  "answers": [
+    [
+      "B",
+      "-1 Uninitialized the loader function"
+    ],
+    [
+      "C",
+      "Set it as pending in the meantime"
+    ],
+    [
+      "B",
+      "The thrown value is the Promise itself, not an Error."
+    ],
+    [
+      "A",
+      "While a native Promise is pending, every read throws that same Promise."
+    ],
+    [
+      "A",
+      "A read returns the module's default only once the payload is Resolved."
+    ],
+    [
+      "B",
+      "Rejected the rejection reason, of any type"
+    ],
+    [
+      "A",
+      "After rejection, every read throws the rejection reason."
+    ],
+    [
+      "C",
+      "_status stays -1 and _result stays the loader, so the next read runs it again."
+    ],
+    [
+      "C",
+      "A loader that throws synchronously is not cached, so the next read calls it again."
+    ],
+    [
+      "B",
+      "The status becomes 1, line 181 is skipped"
+    ]
+  ],
+  "usd": 0.0026857,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

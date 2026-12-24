@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "e18c0a35752ff2add57c34dfc2fe301f8313121b9659b476a80cae0139626538",
+  "answers": [
+    [
+      "C",
+      "ResolvableType type = (eventType != null ? eventType : ResolvableType.forInstance(event));"
+    ],
+    [
+      "C",
+      "No executor Line 140, on the caller."
+    ],
+    [
+      "B",
+      "B, which opts out, runs on the thread calling multicastEvent ."
+    ],
+    [
+      "C",
+      "Accepting executor execute returns normally Submitted at line 132."
+    ],
+    [
+      "A",
+      "A RejectedExecutionException from execute makes A run on the calling thread instead."
+    ],
+    [
+      "C",
+      "passes the original object to handleError on the same thread"
+    ],
+    [
+      "C",
+      "The failure propagates."
+    ],
+    [
+      "A",
+      "listener.onApplicationEvent(event);"
+    ],
+    [
+      "B",
+      "A ClassCastException is suppressed if any of these holds: its message is null"
+    ],
+    [
+      "C",
+      "A non-matching one is rethrown and then follows section 3 exactly."
+    ]
+  ],
+  "usd": 0.0027938999999999998,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

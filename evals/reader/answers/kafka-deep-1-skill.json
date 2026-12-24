@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "ad8e5f3469171bc5699d534ddf14c706fa71cd99649294a955d6a0ca0abd895f",
+  "answers": [
+    [
+      "A",
+      "Attempt 0 is the initial interval"
+    ],
+    [
+      "C",
+      "attempts 0–5 return 100, 200, 400, 800, 800, 800."
+    ],
+    [
+      "B",
+      "3 3 800 800 (reaches the maximum)"
+    ],
+    [
+      "B",
+      "5 3 (capped) 800 800"
+    ],
+    [
+      "B",
+      "The exponent stops growing at 3"
+    ],
+    [
+      "C",
+      "lines 47–48 throw IllegalArgumentException"
+    ],
+    [
+      "C",
+      "Line 44 stores min(800, 900) = 800."
+    ],
+    [
+      "B",
+      "When expMax is 0, line 61 returns before jitter is used."
+    ],
+    [
+      "C",
+      "The factor is drawn from [0.75, 1.25)."
+    ],
+    [
+      "B",
+      "The jitter will never cause the backoff to exceed"
+    ]
+  ],
+  "usd": 0.0031428999999999997,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

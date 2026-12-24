@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "beb58933c5639f01affee579899f3545300fae977e6bf6bfcd40892d8e3ea6c5",
+  "answers": [
+    [
+      "A",
+      "With 100 / 2 / 800 / 0, attempts 0–5 give 100, 200, 400, 800, 800, 800"
+    ],
+    [
+      "C",
+      "With 100 / 2 / 800 / 0, attempts 0–5 give 100, 200, 400, 800, 800, 800"
+    ],
+    [
+      "B",
+      "3 3 800 800 (reaches max)"
+    ],
+    [
+      "B",
+      "5 3 800 800 (exponent capped)"
+    ],
+    [
+      "B",
+      "Since 800 > 100 , expMax = log(800 / 100) / log(2) = log 8 / log 2 = 3"
+    ],
+    [
+      "C",
+      "1.2 > 1 is true at line 47, so line 48 throws IllegalArgumentException"
+    ],
+    [
+      "C",
+      "stored initial = min(800, 900) = 800"
+    ],
+    [
+      "B",
+      "The early return comes before line 65, so a valid jitter such as 0.25 has no effect"
+    ],
+    [
+      "C",
+      "Line 66 draws a factor between 1 − 0.25 = 0.75 and 1 + 0.25 = 1.25"
+    ],
+    [
+      "B",
+      "The jitter will never cause the backoff to exceed"
+    ]
+  ],
+  "usd": 0.0028409999999999998,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

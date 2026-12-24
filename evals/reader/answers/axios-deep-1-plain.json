@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "a51d4b5267b01eb8cd3edd5b98d68fd72f11a5d1fbe62348ee2f91ce6be3f1ce",
+  "answers": [
+    [
+      "C",
+      "Why new manager [] empty 0 L58–65"
+    ],
+    [
+      "B",
+      "use(B) returns 1 [A,B] 0→0, 1→1 2 same"
+    ],
+    [
+      "A",
+      "eject leaves null holes."
+    ],
+    [
+      "A",
+      "eject B A, C [A,null,C]"
+    ],
+    [
+      "A",
+      "Only trailing holes are removed, and not while a traversal is running."
+    ],
+    [
+      "A",
+      "use(D) returns 3 [A,D] 0→0, 3→1 4"
+    ],
+    [
+      "C",
+      "No entry for 2: silent no-op."
+    ],
+    [
+      "C",
+      "nextId stays 4, so use(E) returns 4"
+    ],
+    [
+      "B",
+      "With nested traversals, only the outermost exit trims."
+    ],
+    [
+      "A",
+      "synchronous: false , runWhen: null"
+    ]
+  ],
+  "usd": 0.0026081,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

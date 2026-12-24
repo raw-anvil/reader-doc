@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "aa9d909a19b24390eeeade5f495f4730d6562002ba5061a4ebd90aa5d4d302d2",
+  "answers": [
+    [
+      "B",
+      "The exception leaves the function at load() , before any status change. The status stays −1 and _result is still the loader."
+    ],
+    [
+      "C",
+      "The function stores P and sets the status to 0."
+    ],
+    [
+      "B",
+      "With a native Promise, the first read calls your loader and throws the Promise."
+    ],
+    [
+      "A",
+      "A second read before settlement throws the same Promise without calling the loader again."
+    ],
+    [
+      "A",
+      "the module object returns _result.default"
+    ],
+    [
+      "B",
+      "2 Rejected the rejection reason throws it"
+    ],
+    [
+      "A",
+      "throw E , not P"
+    ],
+    [
+      "C",
+      "The status stays −1 and _result is still the loader."
+    ],
+    [
+      "C",
+      "calls the loader again; a repeat throw comes out as is"
+    ],
+    [
+      "B",
+      "does not overwrite it with pending."
+    ]
+  ],
+  "usd": 0.0023669999999999997,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

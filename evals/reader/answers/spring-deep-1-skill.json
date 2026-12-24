@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "9a96d609a62cbf856049864a74e537fbe05bdb4a95323a4275a48f2cbf99fe05",
+  "answers": [
+    [
+      "C",
+      "ResolvableType type = (eventType != null ? eventType : ResolvableType.forInstance(event));"
+    ],
+    [
+      "C",
+      "both take the else branch on the publishing thread"
+    ],
+    [
+      "B",
+      "B opting out never uses the executor."
+    ],
+    [
+      "C",
+      "executor.execute(() -> invokeListener(listener, event));"
+    ],
+    [
+      "A",
+      "Rejection turns A into an ordinary local call"
+    ],
+    [
+      "C",
+      "It gets no listener or event argument."
+    ],
+    [
+      "C",
+      "No executor; A throws Publisher receives it. B is skipped."
+    ],
+    [
+      "A",
+      "listener.onApplicationEvent(event);"
+    ],
+    [
+      "B",
+      "Suppressed, whatever caused it."
+    ],
+    [
+      "C",
+      "Any other message Rethrown."
+    ]
+  ],
+  "usd": 0.0029890000000000003,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "af6e0c21b97f06c82d14278b39bf74d74242a08294a107635a37eeee888aeb10",
+  "answers": [
+    [
+      "?",
+      ""
+    ],
+    [
+      "C",
+      "Every other listener is called directly."
+    ],
+    [
+      "B",
+      "Every other listener is called directly."
+    ],
+    [
+      "C",
+      "execute() receives a task that invokes A"
+    ],
+    [
+      "A",
+      "execute() throws RejectedExecutionException Called directly in the catch block"
+    ],
+    [
+      "C",
+      "With a handler, invokeListener catches it and calls handleError"
+    ],
+    [
+      "C",
+      "Without one, the exception leaves the method."
+    ],
+    [
+      "?",
+      ""
+    ],
+    [
+      "B",
+      "It catches ClassCastException first and suppresses it in any of these cases [L167–L185]: the exception message is null"
+    ],
+    [
+      "C",
+      "Any other ClassCastException is rethrown [L187–L188]"
+    ]
+  ],
+  "usd": 0.0030451999999999996,
+  "scores": [
+    8,
+    8,
+    2
+  ]
+}

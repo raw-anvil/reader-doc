@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "0066537fa183d0c91846ecf0167602ea0add64b8ac26a77d170adc59094fd046",
+  "answers": [
+    [
+      "A",
+      "attempt 0 returns the initial interval."
+    ],
+    [
+      "C",
+      "attempts 0–5 give 100, 200, 400, 800, 800, 800"
+    ],
+    [
+      "B",
+      "3 100 × 2³ 800 (reaches the maximum)"
+    ],
+    [
+      "B",
+      "5 100 × 2³, exponent held 800"
+    ],
+    [
+      "B",
+      "Here it is ln(800 / 100) / ln(2), about 3"
+    ],
+    [
+      "C",
+      "so the constructor throws IllegalArgumentException"
+    ],
+    [
+      "C",
+      "The stored initial interval is min(800, 900) = 800"
+    ],
+    [
+      "B",
+      "It exits before the random step, so jitter has no effect"
+    ],
+    [
+      "C",
+      "Random factor 0.75 up to, not including, 1.25"
+    ],
+    [
+      "B",
+      "At the maximum, jitter can only shorten the wait."
+    ]
+  ],
+  "usd": 0.0023163999999999997,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

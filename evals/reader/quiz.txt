@@ -1,0 +1,55 @@
+[react]
+What does a new lazy payload store in _result?|Loader function|Loaded component|Null
+Which state is assigned after subscribing to a still-unsettled native Promise?|Pending|Resolved|Rejected
+What escapes the first pending read?|Thenable|Module default|Boolean
+What happens on another read while pending?|Same thenable is thrown|New loader starts|Null returned
+What does a successful read return for a normal module?|Module default|Entire module|Loader function
+What is stored on rejection as the result?|Rejection reason|Original loader|Default export
+What does a later rejected read do?|Throws stored reason|Returns undefined|Reloads automatically
+What state remains when the loader itself immediately throws?|Uninitialized|Rejected|Pending
+Can a later read retry after that synchronous loader throw?|Yes|No|Only after fulfillment
+What happens if then() fulfills synchronously before pending assignment?|Resolved state survives|Pending overwrites it|Always rejected
+[spring]
+Who supplies a missing event type?|ResolvableType.forInstance|ErrorHandler|Thread factory
+What happens with no executor?|Local invocation|Listener dropped|Mandatory new thread
+An executor exists but a listener opts out. Where is it called?|Locally|Always submitted|Nowhere
+A supports async and the executor accepts it. What does the multicaster do?|Submits an invocation|Only logs|Skips A
+What if submission throws RejectedExecutionException?|Invoke locally|Drop event|Retry three times
+What is the handler called with on ordinary runtime failure?|Thrown error|Event only|Listener name
+No handler, local listener throws an ordinary runtime failure. What happens?|Failure propagates|Always swallowed|Scheduled retry
+Which listener method receives the event?|onApplicationEvent|handleError|execute
+What if a ClassCastException has a null message?|Suppressed in doInvokeListener|Always rethrown|Resubmitted
+What if a ClassCastException message matches neither event nor applicable payload and is non-null?|Rethrown by doInvokeListener|Always ignored|Retried locally
+[kafka]
+With initial 100, multiplier 2, cap 800 and jitter 0, what is attempt zero?|100|0|200
+Same fixed example, what is attempt two?|400|800|200
+At which attempt does this example first reach 800?|3|4|5
+Same fixed example, what is attempt five?|800|1600|3200
+What is the maximum exponent in this example?|3|8|800
+What happens to jitter 1.2?|IllegalArgumentException|Silently clipped|Always accepted
+What value is stored as the initial interval for initial 900 and cap 800?|800|900|0
+When the exponent cap is zero, is jitter applied?|No|Always|Only on the first attempt
+With jitter 0.25 in the original example at attempt four, what is the factor lower bound?|0.75|0.25|1
+Can the returned delay exceed maxInterval because of jitter?|No|Yes|Only on odd attempts
+[fastapi]
+For a dictionary with name Ada, what is the encoded name without filters?|Ada|None|Omitted
+By default what happens to the key _sa_state?|Omitted|Renamed|Kept
+What if sqlalchemy_safe is false and no other filter removes _sa_state?|Retained|Omitted|Raises
+What does exclude_none=True do to memo=None in a dictionary?|Removes the entry|Converts it to zero|Retains it
+How is a tuple of tags encoded?|List|Tuple|Set
+Include name and tags but exclude tags. Which keys remain?|name|tags|name and tags
+Which custom encoder wins when an exact type and a base class match?|Exact type|Base class|Both run
+Without an exact type match, what selects a custom encoder?|First matching isinstance|Last registered encoder|Shortest type name
+What is the order of the final generic conversions?|dict then vars|vars then dict|str then list
+What is raised if both final fallback conversions fail?|ValueError|KeyError|None returned
+[axios]
+What ID is first issued by a new manager?|0|1|2
+What does use return?|Registration ID|Handler object|Manager instance
+How does ejection mark a middle entry?|Null slot|Array splice|Empty string
+Register A B C then eject B. Which handlers are visited?|A and C|B alone|All three
+When idle, what happens to trailing null slots?|Trimmed|Always retained|Replaced with callbacks
+After registering A B C and ejecting B and C, what ID does D get?|3|1|2
+Can ejecting the stale C ID remove D?|No|Yes|Only after clear
+Does clear reset nextId?|No|Yes|Only during iteration
+During active traversal, when does deferred trimming run?|On leaving the outermost iteration|Immediately on every eject|Only at the next clear
+What are the default synchronous and runWhen options?|false and null|true and null|true and false

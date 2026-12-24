@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "1d012a55b89f1e415d1acc4fd01dbd4393a0e8365b053ca3ad9bde29f041bdac",
+  "answers": [
+    [
+      "C",
+      "A=0, B=1, C=2"
+    ],
+    [
+      "B",
+      "use appends one and returns a numeric ID"
+    ],
+    [
+      "A",
+      "A removed slot is null"
+    ],
+    [
+      "A",
+      "Callback receives A, then C"
+    ],
+    [
+      "A",
+      "then both trailing nulls are popped"
+    ],
+    [
+      "A",
+      "nextId : a counter that only goes up"
+    ],
+    [
+      "C",
+      "so the lookup finds nothing"
+    ],
+    [
+      "C",
+      "nextId is not reset"
+    ],
+    [
+      "B",
+      "Trimming happens when the outermost forEach exits"
+    ],
+    [
+      "A",
+      "Field When omitted synchronous false runWhen null"
+    ]
+  ],
+  "usd": 0.0022879,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}
