@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "7d7f98c49d698dfd39e0f09e305b2eed79da95f81b9f10253c8044551232858a",
+  "answers": [
+    [
+      "C",
+      "IDs are per manager, starting at 0."
+    ],
+    [
+      "B",
+      "An ID names one registration, not an array position"
+    ],
+    [
+      "A",
+      "Ejecting leaves a null hole."
+    ],
+    [
+      "A",
+      "Line 173: only exact null is skipped."
+    ],
+    [
+      "A",
+      "Only holes at the end are removed, and not while forEach is running."
+    ],
+    [
+      "A",
+      "use(D) returns 3 [A,D] 0→0, 3→1"
+    ],
+    [
+      "C",
+      "The old C ID finds no entry and returns without touching D."
+    ],
+    [
+      "C",
+      "clear() does not reset the counter."
+    ],
+    [
+      "B",
+      "Nesting and errors: only the outermost forEach compacts."
+    ],
+    [
+      "A",
+      "With no options, synchronous is false and runWhen is null"
+    ]
+  ],
+  "usd": 0.0030235,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

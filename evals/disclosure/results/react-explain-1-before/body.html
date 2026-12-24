@@ -1,0 +1,83 @@
+<header class="hero">
+<h1>React.lazy throws until the payload is resolved, then returns the module’s default</h1>
+<p class="lead">Creating a lazy component does not call your loader. The first initializer call does. For a still-pending native Promise, the first two reads both throw that same Promise object.</p>
+<lanes title="First read, then second read, by loader behavior">
+Native Promise, later fulfills | Read 1: throws the Promise | Read 2, still pending: throws the same Promise | After callback: returns <code>module.default</code>
+Native Promise, later rejects | Read 1: throws the Promise | Read 2, still pending: throws the same Promise | After callback: throws the rejection reason
+Loader throws synchronously | Read 1: throws the loader’s error | Read 2: calls the loader again | Outcome depends on that new call
+Thenable fulfills inside <code>then</code> | Read 1: returns <code>module.default</code> | Read 2: returns <code>module.default</code> | No pending state observed by the reader
+</lanes>
+</header>
+
+<section class="sec">
+<h2>Terms and scope</h2>
+<p>A <strong>thenable</strong> is an object with a <code>then</code> method. The <strong>loader</strong> is the function passed to <code>lazy</code> (named <code>ctor</code> in the code). A <strong>read</strong> here means one call to <code>lazyType._init(lazyType._payload)</code>.</p>
+<p><strong>Inference:</strong> <code>React.lazy</code> is the public export of this file’s <code>lazy</code> function, and React’s renderer makes these reads. The file shows neither the export wiring nor any caller.</p>
+</section>
+
+<section class="sec">
+<h2>The payload remembers one of four states</h2>
+<p><code>lazy(loader)</code> stores <code>_status = -1</code> and <code>_result = loader</code>. It returns an object holding that payload and the initializer (<a href="#src">L224–237, L260</a>).</p>
+<div class="table wide"><table>
+<thead><tr><th><code>_status</code></th><th><code>_result</code> holds</th><th>A read does</th></tr></thead>
+<tbody>
+<tr><td>-1 Uninitialized</td><td>loader</td><td>calls the loader</td></tr>
+<tr><td>0 Pending</td><td>thenable</td><td>throws the thenable</td></tr>
+<tr><td>1 Resolved</td><td>module object</td><td>returns <code>_result.default</code></td></tr>
+<tr><td>2 Rejected</td><td>rejection reason</td><td>throws the reason</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="sec">
+<h2>The first read starts loading and throws the Promise</h2>
+<p>Take <code>lazy(() =&gt; p)</code>, where <code>p</code> is a pending native Promise.</p>
+<ol>
+<li>The status is -1, so the initializer calls the loader and gets <code>p</code> (L69, L86–87).</li>
+<li>It calls <code>p.then(onFulfilled, onRejected)</code> (L93–170).</li>
+<li>Neither callback has run, so it stores status 0 and <code>_result = p</code> (L181–187).</li>
+<li>The status is not 1, so it <strong>throws <code>p</code></strong> (L189, L219–220).</li>
+</ol>
+<p>The second read sees status 0. It skips the loading block and <strong>throws the same <code>p</code></strong>. The loader is not called again and no new callbacks are attached.</p>
+<p><strong>Inference from JavaScript Promise rules, not this file:</strong> native <code>then</code> callbacks never run synchronously. So even an already-settled native Promise is thrown on the first read.</p>
+</section>
+
+<section class="sec">
+<h2>Settlement changes what later reads do</h2>
+<p><strong>Fulfillment.</strong> The callback stores status 1 and the whole module object. If <code>p.status</code> was undefined, it also sets <code>p.status = 'fulfilled'</code> and <code>p.value = module</code> (L94–129). Later reads <strong>return <code>module.default</code></strong>, not the module or the Promise.</p>
+<p><strong>Rejection.</strong> The callback stores status 2 and the error. If <code>p.status</code> was undefined, it sets <code>p.status = 'rejected'</code> and <code>p.reason = error</code> (L132–167). Every later read <strong>throws that reason</strong>. This initializer has no path back to -1, so this lazy object never retries.</p>
+<p>The callbacks do not return a value to an earlier read. That read has already thrown.</p>
+</section>
+
+<section class="sec">
+<h2>A synchronous loader throw is retried, not cached</h2>
+<p>If the loader throws at L87, the error leaves the initializer immediately. The status stays -1 and <code>_result</code> is still the loader.</p>
+<p>The next read calls the loader again. If it throws again, that read throws the new call’s error. If it returns a thenable, the read follows the paths above or below. There is no Promise to wait for after the first failure, and this file sets no retry limit.</p>
+<p>The source comment says a missing or throwing <code>then</code> is treated the same way (L89–92).</p>
+</section>
+
+<section class="sec">
+<h2>A synchronous thenable can return on the first read</h2>
+<p>Suppose <code>then</code> calls <code>onFulfilled(module)</code> before returning. The status is still -1, which the callback accepts (L95–98). It stores status 1.</p>
+<p>The pending assignment is then skipped (L181). The first read reaches L189 and <strong>returns <code>module.default</code></strong>. The second read also returns <code>_result.default</code> without calling the loader.</p>
+</section>
+
+<section class="sec">
+<h2>Limits to remember</h2>
+<ul>
+<li><strong>Bad module shape.</strong> <code>{}</code> returns <code>undefined</code>, with a console error in development (L205–218). An <code>undefined</code> module is stored as resolved, but accessing <code>default</code> throws a <code>TypeError</code>. The TypeError itself is JavaScript behavior.</li>
+<li><strong>Development builds only.</strong> <code>lazy</code> adds debug timing data (L239–258). The first read creates a separate debug Promise before calling the loader (L72–84). A synchronous throw leaves it unsettled, and a retry replaces it. This Promise is never what the initializer throws.</li>
+<li><strong>Unknown from this file.</strong> Who catches the thrown thenable, when another read happens, and what the user sees. Suspense and error boundaries are likely involved, but that is an inference.</li>
+</ul>
+</section>
+
+<section class="sec" id="src">
+<h2>Where to read the code</h2>
+<p>Pinned file: <a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js">facebook/react, packages/react/src/ReactLazy.js at 599f5cd</a>. Links need a network connection. The page itself does not.</p>
+<ul>
+<li><a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L224-L261">L224–261</a>: <code>lazy</code> creates the payload</li>
+<li><a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L68-L97">L68–97</a>: first call, loader, <code>then</code></li>
+<li><a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L93-L170">L93–170</a>: fulfillment and rejection callbacks</li>
+<li><a href="https://github.com/facebook/react/blob/599f5cd016e136d27f191af4312be13d20284397/packages/react/src/ReactLazy.js#L181-L221">L181–221</a>: pending state, return or throw</li>
+</ul>
+<p><strong>How this was checked:</strong> by reading a local copy of the file supplied as <code>source/ReactLazy.js</code>. It was not compared byte for byte with GitHub, and the code was not executed.</p>
+</section>

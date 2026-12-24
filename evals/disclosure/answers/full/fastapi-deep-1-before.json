@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "53f7d84a9cb8f88f66d433a002b6235babbb4748f26b0479ae99b331cdf13e04",
+  "answers": [
+    [
+      "A",
+      "The example becomes {'name': 'Ada', 'tags': ['x', 'y']}"
+    ],
+    [
+      "C",
+      "_sa_state makes all three or terms false under the default sqlalchemy_safe=True"
+    ],
+    [
+      "B",
+      "The prefix test is disabled."
+    ],
+    [
+      "B",
+      "jsonable_encoder drops _sa_state by its name prefix and memo by its None value."
+    ],
+    [
+      "A",
+      "It then turns the tuple into a list."
+    ],
+    [
+      "B",
+      "Intersect to {name, tags} , then subtract {tags} . Exclude wins the overlap."
+    ],
+    [
+      "C",
+      "An exact type(obj) key wins, wherever it sits in the mapping."
+    ],
+    [
+      "B",
+      "Otherwise the first isinstance match in mapping order wins."
+    ],
+    [
+      "B",
+      "dict(obj) runs first and vars(obj) second."
+    ],
+    [
+      "B",
+      "If both fail, the result is ValueError"
+    ]
+  ],
+  "usd": 0.0031551,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

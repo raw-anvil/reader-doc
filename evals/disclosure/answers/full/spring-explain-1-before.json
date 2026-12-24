@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "12a853e4f485877a47a8b1d7de3b53e9a309c35a21a9ef13e9b6ee95097c8152",
+  "answers": [
+    [
+      "?",
+      ""
+    ],
+    [
+      "C",
+      "No executor 1. Publisher runs A to completion"
+    ],
+    [
+      "B",
+      "B opts out, so the publisher's thread always calls it directly."
+    ],
+    [
+      "C",
+      "Publisher submits A; executor decides when and where A runs"
+    ],
+    [
+      "A",
+      "Submit throws RejectedExecutionException; publisher runs A"
+    ],
+    [
+      "C",
+      "An ErrorHandler is an object that receives listener failures"
+    ],
+    [
+      "C",
+      "Without one, the exception travels up the calling stack."
+    ],
+    [
+      "?",
+      ""
+    ],
+    [
+      "B",
+      "A null message is swallowed wherever the cast failed"
+    ],
+    [
+      "C",
+      "Any other message Rethrown"
+    ]
+  ],
+  "usd": 0.0022829999999999994,
+  "scores": [
+    8,
+    8,
+    2
+  ]
+}

@@ -1,0 +1,88 @@
+<header class="hero">
+<h1>Only listener A can be handed to the executor</h1>
+<p class="lead">Publishing an event calls every selected listener. A supports asynchronous execution, so it is submitted when an executor exists. B opts out, so the publisher's thread always calls it directly.</p>
+<lanes title="Dispatch of one event, assuming the listener list returns A before B. Read each row left to right.">
+No executor | 1. Publisher runs A to completion | 2. Then publisher runs B
+Executor accepts | 1. Publisher submits A; executor decides when and where A runs | 2. After submit returns, publisher runs B
+Submission rejected | 1. Submit throws RejectedExecutionException; publisher runs A | 2. Then publisher runs B
+</lanes>
+<p>These rows assume nothing fails inside a listener. “Accepts” does not promise another thread or that A finishes after B. A same-thread executor runs A before B. A thread pool may overlap them.</p>
+</header>
+
+<div class="sec">
+<h2>One loop makes the choice per listener</h2>
+<p>The multicaster reads the executor once, then loops over the listeners. An <em>executor</em> is an object that is given a task to run.</p>
+<pre><code>if (executor != null &amp;&amp; listener.supportsAsyncExecution()) {
+	try {
+		executor.execute(() -&gt; invokeListener(listener, event));
+	}
+	catch (RejectedExecutionException ex) {
+		// Probably on shutdown -&gt; invoke listener locally instead
+		invokeListener(listener, event);
+	}
+}
+else {
+	invokeListener(listener, event);
+}</code></pre>
+<p>A rejection is not reported by this code. It changes where A runs. Any other exception thrown by <code>execute</code> leaves the loop, so later listeners are not called.</p>
+</div>
+
+<div class="sec">
+<h2>An ordinary failure depends on the ErrorHandler</h2>
+<p>Now A throws an <code>IllegalStateException</code>, an example of an ordinary runtime failure. With an <em>ErrorHandler</em>, <code>invokeListener</code> catches it and calls <code>handleError</code>. Without one, the exception travels up the calling stack.</p>
+<div class="table wide"><table>
+<thead><tr><th>How A runs</th><th>Handler returns normally</th><th>No handler</th></tr></thead>
+<tbody>
+<tr><td>No executor</td><td>B runs</td><td>Publisher gets the exception. <strong>B is skipped.</strong></td></tr>
+<tr><td>Accepted, separate thread (inferred)</td><td>Handler runs on A's thread. B runs.</td><td>The executor's thread gets the exception. B still runs. Who sees it is unknown.</td></tr>
+<tr><td>Accepted, same thread (inferred)</td><td>B runs</td><td>Exception comes out of <code>execute</code>. B is skipped.</td></tr>
+<tr><td>Rejected, publisher fallback</td><td>B runs</td><td>Publisher gets the exception. <strong>B is skipped.</strong></td></tr>
+</tbody></table></div>
+<ul>
+<li>A handler that itself throws behaves like the “no handler” column, with its exception.</li>
+<li>If B fails without a handler, the publisher gets the exception. A has already been submitted or run.</li>
+<li>This file has no retry loop. An executor or handler could add behaviour that is not visible here.</li>
+</ul>
+<p><strong>Edge case, inferred:</strong> suppose a same-thread executor runs A, there is no handler, and A itself throws <code>RejectedExecutionException</code>. The catch around <code>execute</code> cannot tell this from a rejected submission. It would call A a second time. An ordinary <code>IllegalStateException</code> does not do this.</p>
+</div>
+
+<div class="sec">
+<h2>Some ClassCastExceptions are silently ignored</h2>
+<p>This is the exception to the rule above. <code>doInvokeListener</code> checks a <code>ClassCastException</code> before the ErrorHandler can see it. The source comment gives the reason: a lambda listener's generic event type may not have been resolved, so it may receive an event it cannot accept.</p>
+<lanes title="What happens to a ClassCastException thrown by A">
+Message is null, or names the event or payload class | Trace log only, if trace is enabled | A returns normally; handler is not called; B runs
+Any other message | Rethrown | Same outcomes as the table above
+</lanes>
+<p>The class check is a text prefix test on the message. It accepts the class name, <code>class </code> plus the name, or the name after the first <code>/</code>. The payload class counts only for a <code>PayloadApplicationEvent</code>, an event that wraps an object.</p>
+<p><strong>The check does not prove the listener's parameter type caused the failure (inferred):</strong></p>
+<ul>
+<li>With a <code>String</code> payload, a bad <code>String</code>-to-<code>Integer</code> cast deep inside A can also be swallowed.</li>
+<li>A <code>null</code> message is swallowed wherever the cast failed.</li>
+<li>A prefix test for class <code>Order</code> also matches a message about <code>OrderItem</code> in the same package.</li>
+</ul>
+<p>If A seems to stop partway with no error, enable trace logging for the multicaster's class and look for “Non-matching event type for listener”.</p>
+</div>
+
+<div class="sec">
+<h2>What this one file cannot tell you</h2>
+<ul>
+<li><strong>Listener order and selection:</strong> <code>getApplicationListeners</code> is inherited. A before B is an assumption of this example.</li>
+<li><strong>Executor behaviour:</strong> thread choice, queueing and reporting of uncaught exceptions depend on the executor. One that drops a task without throwing would leave A unrun, with no fallback (inferred).</li>
+<li><strong>Thread context:</strong> the Javadoc warns that asynchronous execution does not join the caller's class loader or transaction context unless the executor supports it.</li>
+<li><strong>Runtime confirmation:</strong> nothing was compiled or run. The behaviour here comes from reading the code and its comments.</li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>Reading map</h2>
+<p>File: <code>SimpleApplicationEventMulticaster.java</code> at commit <code>2bbe61d1</code>. Line numbers were read from a supplied local copy. <strong>Unverified:</strong> that the copy matches GitHub. Its header is a short licence notice, so check that the links land on the named code.</p>
+<div class="table wide"><table>
+<thead><tr><th>Lines</th><th>What to inspect</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L64-L110">64–110</a></td><td>Javadoc for executor, opt-out and ErrorHandler</td></tr>
+<tr><td><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L125-L143">125–143</a></td><td>Loop, submission and rejection fallback</td></tr>
+<tr><td><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L151-L164">151–164</a></td><td>ErrorHandler wrapping</td></tr>
+<tr><td><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L166-L191">166–191</a></td><td>ClassCastException suppression or rethrow</td></tr>
+<tr><td><a href="https://github.com/spring-projects/spring-framework/blob/2bbe61d11c6cd7560dfcb4e71f9566f240813769/spring-context/src/main/java/org/springframework/context/event/SimpleApplicationEventMulticaster.java#L193-L209">193–209</a></td><td>Message prefix matching</td></tr>
+</tbody></table></div>
+</div>

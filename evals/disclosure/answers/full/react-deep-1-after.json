@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "f376a68994353b7889c2f15d8677fd5c4051182925bce82cd4a1ec6c82474d31",
+  "answers": [
+    [
+      "B",
+      "The payload starts with _status: -1 and the loader in _result"
+    ],
+    [
+      "C",
+      "If no callback has run, lines 181–186 change -1 to 0"
+    ],
+    [
+      "B",
+      "Pending thenable throws the thenable"
+    ],
+    [
+      "A",
+      "line 220 throws the identical P"
+    ],
+    [
+      "A",
+      "Read after fulfillment with M callback has set status 1 returns M.default"
+    ],
+    [
+      "B",
+      "Lines 139–140 cache the reason."
+    ],
+    [
+      "A",
+      "The stored reason is thrown unchanged, even a falsy one such as undefined"
+    ],
+    [
+      "C",
+      "The exception leaves at line 87 before any write to _status or _result"
+    ],
+    [
+      "C",
+      "Read 2 calls the loader again."
+    ],
+    [
+      "B",
+      "The callback sets status 1 , the check on line 181 is false"
+    ]
+  ],
+  "usd": 0.0029920999999999997,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

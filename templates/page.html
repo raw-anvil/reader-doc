@@ -137,7 +137,8 @@ svg .band{fill:var(--warn-soft)}svg .bar{fill:var(--mute)}svg .bar.a{fill:var(--
 .fold{border:1px solid var(--line);border-radius:8px}
 .fold>summary{cursor:pointer;padding:12px 16px;font-weight:700}
 .fold>summary span{font-weight:400;color:var(--fg2);font-size:14px;margin-left:6px}
-.fold>div{padding:4px 16px 16px;display:grid;gap:14px}
+.fold>div>*{min-width:0;max-width:100%}
+.fold>div{min-width:0;grid-template-columns:minmax(0,1fr);padding:4px 16px 16px;display:grid;gap:14px}
 
 
 .bands .layout{display:block}
@@ -262,6 +263,17 @@ svg .band{fill:var(--warn-soft)}svg .bar{fill:var(--mute)}svg .bar.a{fill:var(--
 <script>
 (function () {
   var $$ = function (q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); };
+  var forPrint = [];
+  window.addEventListener('beforeprint', function () {
+    document.querySelectorAll('main details:not([open])').forEach(function (d) {
+      forPrint.push(d);
+      d.open = true;
+    });
+  });
+  window.addEventListener('afterprint', function () {
+    forPrint.forEach(function (d) { d.open = false; });
+    forPrint = [];
+  });
   var box = document.querySelector('.side details'), toc = document.querySelector('.list'), now = document.querySelector('.now');
   var small = matchMedia('(max-width:960px)'), bands = document.body.classList.contains('bands'), nav = bands || document.body.classList.contains('toc'), items = [];
   function link(el, title, parent) {

@@ -14,6 +14,6 @@ Give a newcomer a mental model before they change anything.
 5. Identify the stopping point, retry count and who sees the final failure.
 6. Explain surprising choices and rejected approaches only when evidence exists.
 7. Contrast common expectations with actual limits.
-8. Add a code reading map when source is available.
+8. When source is available, put the reading map, implementation notes and secondary examples in expandable HTML evidence. Keep short line references visible. A reader who opens nothing should still predict what happens next and why.
 
 Introduce one concept just before use. Avoid repeating the trace as rules. Link to separate references or runbooks for complete lists and procedures. Omit unrelated development history.

@@ -9,7 +9,7 @@ from bench import CASES, ROOT
 from collect_docs import digest
 from inspect_docs import audit
 from incident import render as incident
-from page import render as page
+from archive_page import render as page
 
 
 def replay(folder):

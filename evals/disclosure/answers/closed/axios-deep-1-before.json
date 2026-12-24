@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "7e593b0673ebe738a8a784dcfa340138cec7e091a36a75b5402e975c17a45f30",
+  "answers": [
+    [
+      "A",
+      "Starts at 0 and is never reset."
+    ],
+    [
+      "B",
+      "use(A) returns 0 [A] 0→0"
+    ],
+    [
+      "A",
+      "Ejecting leaves a null slot, trailing slots are trimmed"
+    ],
+    [
+      "A",
+      "2. forEach visits A, then C array unchanged"
+    ],
+    [
+      "A",
+      "Only trailing null values are removed."
+    ],
+    [
+      "A",
+      "use(D) returns 3 handlers [A,D] Map 0, 3"
+    ],
+    [
+      "C",
+      "No entry for 2, so no effect."
+    ],
+    [
+      "C",
+      "nextId is untouched."
+    ],
+    [
+      "B",
+      "Only the outermost call trims."
+    ],
+    [
+      "A",
+      "synchronous false Copied without boolean coercion."
+    ]
+  ],
+  "usd": 0.0030374,
+  "scores": [
+    9,
+    9,
+    0
+  ]
+}

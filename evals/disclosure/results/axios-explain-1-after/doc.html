@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InterceptorManager: stable IDs over a reusable array</title>
+<style>
+:root{--bg:#fff;--fg:#1b1f24;--mut:#57606a;--line:#d0d7de;--box:#f6f8fa;--acc:#0550ae}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9da7b3;--line:#3d444d;--box:#161b22;--acc:#79c0ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif}
+main{max-width:880px;margin:auto;padding:24px 16px 64px}
+h1{font-size:1.6rem;line-height:1.25}h2{font-size:1.2rem;margin-top:36px}
+a{color:var(--acc)}code,pre{font-family:ui-monospace,Menlo,monospace;font-size:.9em}
+pre{background:var(--box);padding:12px;overflow-x:auto;border-radius:6px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+svg{min-width:720px;width:100%;height:auto}
+svg text{fill:var(--fg);font:13px ui-monospace,Menlo,monospace}
+svg .m{text-anchor:middle}svg .h{fill:var(--mut);font-weight:700}
+.box{fill:var(--box);stroke:var(--line)}.null{fill:none;stroke:var(--mut);stroke-dasharray:4 3}
+details{margin:10px 0;border-left:3px solid var(--line);padding-left:12px}summary{cursor:pointer}
+.src{color:var(--mut);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>InterceptorManager hands out permanent IDs, but reuses array slots</h1>
+<p><code>use</code> stores a handler in the <code>handlers</code> array and returns a counter value as its ID. A private map links each ID to its handler and array index. <code>eject</code> writes <code>null</code> into that slot, then removes <code>null</code>s from the end of the array. An index can be reused, but an ID is never issued twice by the same manager.</p>
+<p class="src">Source: <a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js">axios <code>lib/core/InterceptorManager.js</code> at <code>c044b62</code></a>. This page was written from a supplied local copy, which was not compared with GitHub. Nothing was executed: every result below comes from reading the code.</p>
+
+<h2>One sequence, from A to clear</h2>
+<div class="scroll" tabindex="0">
+<svg viewBox="0 0 840 368" role="img" aria-label="Ejecting B leaves a null slot; ejecting C trims both trailing nulls; D reuses index 1 with new ID 3; the old C ID does nothing; clear empties the array.">
+<text class="h" x="4" y="18">Call</text><text class="h m" x="270" y="18">index 0</text><text class="h m" x="360" y="18">index 1</text><text class="h m" x="450" y="18">index 2</text><text class="h" x="512" y="18">Result</text>
+<text x="4" y="54">use A, B, C</text>
+<rect class="box" x="230" y="34" width="80" height="32"/><text class="m" x="270" y="54">A #0</text><rect class="box" x="320" y="34" width="80" height="32"/><text class="m" x="360" y="54">B #1</text><rect class="box" x="410" y="34" width="80" height="32"/><text class="m" x="450" y="54">C #2</text>
+<text x="512" y="54">returns 0, 1, 2</text>
+<text x="4" y="100">eject(1)  // B</text>
+<rect class="box" x="230" y="80" width="80" height="32"/><text class="m" x="270" y="100">A #0</text><rect class="null" x="320" y="80" width="80" height="32"/><text class="m" x="360" y="100">null</text><rect class="box" x="410" y="80" width="80" height="32"/><text class="m" x="450" y="100">C #2</text>
+<text x="512" y="100">C keeps index 2</text>
+<text x="4" y="146">forEach(fn)</text>
+<rect class="box" x="230" y="126" width="80" height="32"/><text class="m" x="270" y="146">A #0</text><rect class="null" x="320" y="126" width="80" height="32"/><text class="m" x="360" y="146">skipped</text><rect class="box" x="410" y="126" width="80" height="32"/><text class="m" x="450" y="146">C #2</text>
+<text x="512" y="146">calls fn(A), then fn(C)</text>
+<text x="4" y="192">eject(2)  // C</text>
+<rect class="box" x="230" y="172" width="80" height="32"/><text class="m" x="270" y="192">A #0</text>
+<text x="512" y="192">both trailing nulls removed</text>
+<text x="4" y="238">use D</text>
+<rect class="box" x="230" y="218" width="80" height="32"/><text class="m" x="270" y="238">A #0</text><rect class="box" x="320" y="218" width="80" height="32"/><text class="m" x="360" y="238">D #3</text>
+<text x="512" y="238">returns 3; index 1 reused</text>
+<text x="4" y="284">eject(2)  // old C</text>
+<rect class="box" x="230" y="264" width="80" height="32"/><text class="m" x="270" y="284">A #0</text><rect class="box" x="320" y="264" width="80" height="32"/><text class="m" x="360" y="284">D #3</text>
+<text x="512" y="284">no-op: ID 2 not in map</text>
+<text x="4" y="330">clear()</text>
+<text x="230" y="330">[ ]  (new array)</text>
+<text x="512" y="330">map emptied; next ID is 4</text>
+<text x="4" y="360">#n = ID held in the private map</text>
+</svg>
+</div>
+<p><code>forEach</code> passes the stored object <code>{fulfilled, rejected, synchronous, runWhen}</code> to <code>fn</code>. The letters stand for those objects.</p>
+<details><summary>Proof: add, remove, trim (lines 14–22, 97–139)</summary><div>
+<pre><code>const id = internals.nextId++;</code></pre>
+<pre><code>this.handlers[entry.index] = null;
+
+// Do not reuse an index while forEach is walking its length snapshot.
+if (!internals.iterationDepth) {
+  trimHandlers(this.handlers);
+  internals.handlersLength = this.handlers.length;
+}</code></pre>
+<p><code>trimHandlers</code> pops while the last element is <code>null</code>. Ejecting C therefore also removes B's earlier hole.</p>
+</div></details>
+
+<h2>Stale IDs do nothing</h2>
+<p><code>eject</code> returns silently for an ID it cannot match. You get no error and no boolean.</p>
+<div class="scroll"><table>
+<thead><tr><th>What happened</th><th>Effect on old IDs</th><th>Lines</th></tr></thead>
+<tbody>
+<tr><td>Already ejected</td><td>The map entry is gone. No-op.</td><td>122–125</td></tr>
+<tr><td><code>clear()</code></td><td>The array is replaced and the map emptied. The counter is not reset.</td><td>147–152</td></tr>
+<tr><td>You assign a new <code>handlers</code> array</td><td>All old IDs are dropped at the next sync, even if the new array holds the same objects.</td><td>38–40</td></tr>
+<tr><td>You edit the array in place and change its length</td><td>At the next sync, every entry whose object moved or vanished is dropped. After <code>unshift</code>, A, B and C stay registered but their IDs no longer work. <em>(Inferred)</em></td><td>41–49</td></tr>
+<tr><td>You reorder without changing length</td><td>For a handler that moved, <code>eject</code> sees a different object at the saved index. It deletes the ID and removes nothing. <em>(Inferred)</em></td><td>124–130</td></tr>
+</tbody></table></div>
+<p>A canonical numeric string such as <code>"2"</code> works like <code>2</code>. <code>""</code>, <code>"02"</code> and <code>null</code> are not treated as numbers (lines 24–31).</p>
+<p>If <code>handlers</code> is <code>null</code> or <code>undefined</code>, <code>clear()</code> does nothing and <code>use()</code> creates a new array (lines 91–93, 148).</p>
+
+<h2>Changing the list during forEach</h2>
+<p>Start each case with A, B, C. The callback makes the change while visiting A.</p>
+<div class="scroll"><table>
+<thead><tr><th>Change while on A</th><th>This pass visits</th><th>Array afterwards</th></tr></thead>
+<tbody>
+<tr><td><code>eject</code> C</td><td>A, B</td><td><code>[A, B]</code></td></tr>
+<tr><td><code>eject</code> C, then <code>use</code> D</td><td>A, B</td><td><code>[A, B, null, D]</code>; next pass visits A, B, D</td></tr>
+<tr><td><code>clear()</code></td><td>A, B, C</td><td><code>[]</code></td></tr>
+<tr><td><code>eject</code> A (current)</td><td>A, B, C</td><td><code>[null, B, C]</code></td></tr>
+</tbody></table></div>
+<p><strong>These four rows are inferred.</strong> They assume <code>utils.forEach</code> fixes the length at the start, reads each element when it reaches it, and keeps the array it was given. The comment on line 134 supports the fixed length. The helper's code is outside this file.</p>
+<p><strong><code>clear()</code> does not stop a pass already running.</strong> It swaps in a new array, while the loop was given the old one.</p>
+<p>Trimming waits until the outermost <code>forEach</code> finishes, so nested passes are safe from slot reuse. The cleanup is in <code>finally</code>, so it also runs when <code>fn</code> throws.</p>
+<details><summary>Proof: depth counter and cleanup (lines 164–184)</summary><div>
+<pre><code>internals.iterationDepth++;
+
+try {
+  utils.forEach(this.handlers, function forEachHandler(h) {
+    if (h !== null) {
+      fn(h);
+    }
+  });
+} finally {
+  if (!--internals.iterationDepth) {
+    syncHandlerEntries(this, internals);
+    trimHandlers(this.handlers);
+    internals.handlersLength = countHandlers(this.handlers);
+  }
+}</code></pre>
+</div></details>
+
+<h2>Defaults of use(fulfilled, rejected, options)</h2>
+<div class="scroll"><table>
+<thead><tr><th>Field</th><th>Stored value</th></tr></thead>
+<tbody>
+<tr><td><code>fulfilled</code>, <code>rejected</code></td><td>Exactly what you passed. No default and no validation here.</td></tr>
+<tr><td><code>synchronous</code></td><td><code>options.synchronous</code> if the helper finds the property, otherwise <code>false</code></td></tr>
+<tr><td><code>runWhen</code></td><td><code>options.runWhen</code> if the helper finds the property, otherwise <code>null</code></td></tr>
+</tbody></table></div>
+<p>According to the source comment, values from a class or template object count, while values inherited only from <code>Object.prototype</code> are ignored. The helper itself is not in this file. A property that is present but set to <code>undefined</code> would be stored as <code>undefined</code>, not replaced by the default <em>(inferred)</em>.</p>
+<details><summary>Proof: handler construction (lines 78–88)</summary><div>
+<pre><code>const handler = {
+  fulfilled,
+  rejected,
+  // Options from a class or template object are read as usual; a value
+  // only inherited from Object.prototype is ignored.
+  synchronous:
+    options &amp;&amp; utils.hasOwnInPrototypeChain(options, 'synchronous')
+      ? options.synchronous
+      : false,
+  runWhen: options &amp;&amp; utils.hasOwnInPrototypeChain(options, 'runWhen') ? options.runWhen : null,
+};</code></pre>
+</div></details>
+
+<h2>Traversal order is not request order</h2>
+<p>This class only offers the array to a callback. For an array changed only through <code>use</code>, <code>eject</code> and <code>clear</code>, that should be registration order <em>(inferred from <code>push</code> and the assumed helper)</em>.</p>
+<p><strong>Unknown from this file:</strong></p>
+<ul>
+<li>The order in which request or response interceptors run during an HTTP request. The caller of <code>forEach</code> can collect handlers in any order.</li>
+<li>How <code>synchronous</code> and <code>runWhen</code> are used. This class only stores them.</li>
+<li>How <code>utils.forEach</code> handles a nullish or non-array <code>handlers</code>. The comment on lines 7–9 states an intent to treat nullish as empty, but <code>forEach</code> passes it to the helper.</li>
+</ul>
+
+<h2>Where to read</h2>
+<ul>
+<li><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L34-L54">Lines 34–54</a>: keeping the map in step with the array</li>
+<li><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L77-L107">Lines 77–107</a>: <code>use</code></li>
+<li><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L116-L152">Lines 116–152</a>: <code>eject</code> and <code>clear</code></li>
+<li><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L164-L184">Lines 164–184</a>: <code>forEach</code></li>
+</ul>
+</main>
+</body>
+</html>

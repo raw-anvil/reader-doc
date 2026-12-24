@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "99473f24d864603f238a06c6279fb8dceead72a3526823b43a29a015ef1152a2",
+  "answers": [
+    [
+      "A",
+      "name: 'Ada' passes all three tests"
+    ],
+    [
+      "C",
+      "The _sa_state key is dropped by the default sqlalchemy_safe=True"
+    ],
+    [
+      "B",
+      "sqlalchemy_safe=False all four {'name': 'Ada', '_sa_state': 1, 'tags': ['x', 'y']}"
+    ],
+    [
+      "B",
+      "memo is dropped because it is None"
+    ],
+    [
+      "A",
+      "the tuple becomes a list"
+    ],
+    [
+      "B",
+      "include intersects first and exclude subtracts second"
+    ],
+    [
+      "C",
+      "An exact type(obj) key wins wherever it sits in the dictionary"
+    ],
+    [
+      "B",
+      "Otherwise the first isinstance match in insertion order wins."
+    ],
+    [
+      "A",
+      "An unsupported object is tried with dict(obj) , then vars(obj)"
+    ],
+    [
+      "B",
+      "then raises ValueError"
+    ]
+  ],
+  "usd": 0.0024589,
+  "scores": [
+    9,
+    9,
+    0
+  ]
+}

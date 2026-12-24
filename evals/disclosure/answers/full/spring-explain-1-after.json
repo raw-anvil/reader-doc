@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "37af7c8d8411ea125535533ad8f6630916b4af21ff2d6fb44d0fc7c58da1be79",
+  "answers": [
+    [
+      "?",
+      ""
+    ],
+    [
+      "B",
+      "Otherwise it calls the listener directly."
+    ],
+    [
+      "B",
+      "Otherwise it calls the listener directly."
+    ],
+    [
+      "C",
+      "It hands a listener to the executor only if an executor exists and the listener supports asynchronous execution."
+    ],
+    [
+      "A",
+      "Only a RejectedExecutionException triggers the fallback (L134)."
+    ],
+    [
+      "C",
+      "The handler also receives any Throwable , including an Error (L157–158)."
+    ],
+    [
+      "C",
+      "Without an ErrorHandler, a failure travels up the thread running the listener"
+    ],
+    [
+      "A",
+      "try { listener.onApplicationEvent(event); } catch (ClassCastException ex) {"
+    ],
+    [
+      "B",
+      "The exception is suppressed if any of these holds: its message is null ;"
+    ],
+    [
+      "C",
+      "Any other ClassCastException is rethrown and follows the table above."
+    ]
+  ],
+  "usd": 0.0023426000000000002,
+  "scores": [
+    8,
+    8,
+    1
+  ]
+}

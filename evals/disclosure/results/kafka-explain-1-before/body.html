@@ -1,0 +1,77 @@
+<header class="hero"><h1>The retry delay doubles from 100, then stays at 800</h1>
+<p class="lead"><code>ExponentialBackoff.backoff(attempts)</code> returns a number to use as a delay or timeout. With initial 100, multiplier 2, maximum 800 and jitter 0, attempts 0–5 give 100, 200, 400, 800, 800, 800. The method only calculates. It does not sleep or retry.</p>
+<lanes title="Each attempt raises the exponent until it reaches 3">
+attempts | 0, 1, 2 | 3 | 4, 5
+exponent used | 0, 1, 2 → | 3 (limit) | held at 3
+returned value | 100, 200, 400 → | 800 | 800, 800
+</lanes>
+</header>
+
+<div class="sec"><h2>The constructor works out where growth stops</h2>
+<p>The <em>initial interval</em> is the starting value. The <em>multiplier</em> is the growth factor. <em>Jitter</em> is a random spread around the calculated value. <code>expMax</code> is the exponent at which the value reaches the maximum (<a href="#src">L43–52</a>).</p>
+<pre><code>expMax = log(800 / 100) / log(2) = 3
+exp    = min(attempts, expMax)
+term   = 100 * 2^exp
+result = min((long)(randomFactor * term), 800)</code></pre>
+<p>With jitter 0, <code>randomFactor</code> is exactly 1.0 (<a href="#src">L63–68</a>). Attempts are zero-based in this formula: attempt 0 returns the initial interval.</p>
+<div class="table wide"><table><thead><tr><th>attempts</th><th>exp</th><th>term</th><th>returned</th></tr></thead><tbody>
+<tr><td>0</td><td>0</td><td>100</td><td>100</td></tr>
+<tr><td>1</td><td>1</td><td>200</td><td>200</td></tr>
+<tr><td>2</td><td>2</td><td>400</td><td>400</td></tr>
+<tr><td>3</td><td>3</td><td>800</td><td>800, reaches the maximum</td></tr>
+<tr><td>4</td><td>3</td><td>800</td><td>800</td></tr>
+<tr><td>5</td><td>3</td><td>800</td><td>800</td></tr>
+</tbody></table></div>
+<p><strong>Inference:</strong> these values are worked out by hand from the code; nothing was executed. <code>expMax</code> is floating point. It comes out as exactly 3.0 if <code>Math.log</code> returns the nearest double for 8 and 2.</p>
+</div>
+
+<div class="sec"><h2>Jitter 0.25 spreads attempt 4 over 600–800</h2>
+<p>The exponent is still capped first, so the term is 800 and not 1600. The random factor is drawn from 0.75 (included) to 1.25 (excluded). The product is cut to a whole number, then capped (<a href="#src">L63–68</a>).</p>
+<lanes title="Attempt 4 with jitter 0.25: the cap is applied after the random factor">
+random factor | 0.75 to below 1.0 | 1.0 to below 1.25
+before the cap | 600 to 799 | 800 to 999
+returned | 600 to 799 | 800
+</lanes>
+<ul>
+<li>Lower boundary: 800 × 0.75 = 600.</li>
+<li>Upper boundary: 800 × 1.25 = 1000 is excluded. After truncation the pre-cap value is at most 999.</li>
+<li>The cap turns every value above 800 into 800.</li>
+</ul>
+<p><strong>Inference:</strong> <code>nextDouble</code> draws uniformly, which is Java library behavior not shown in this file. So about half of the calls return exactly 800. Callers near the maximum are therefore spread less than “±25%” suggests.</p>
+</div>
+
+<div class="sec"><h2>Initial 900 above maximum 800 gives a constant 800</h2>
+<p>Line 44 stores <code>min(800, 900) = 800</code> as the initial interval. Line 51 then tests the constructor <em>arguments</em>: <code>800 &gt; 900</code> is false, so <code>expMax = 0</code>. Every call returns 800 at line 61 (<a href="#src">L44, L51–52, L60–61</a>).</p>
+<p>This early return skips jitter. Even with jitter 0.25, every attempt returns 800. The same happens when initial and maximum are both 800, because the test is strictly greater-than.</p>
+</div>
+
+<div class="sec"><h2>Jitter 1.2 fails at construction</h2>
+<p>The check rejects values below 0 or above 1. The constructor throws <code>IllegalArgumentException</code>, so you get no object and cannot call <code>backoff</code> (<a href="#src">L47–49</a>). The message is:</p>
+<pre><code>jitter must be between 0 and 1, but got 1.2</code></pre>
+<p>Exactly 0 and exactly 1 are accepted.</p>
+</div>
+
+<div class="sec"><h2>What to watch before changing it</h2>
+<ul>
+<li>The class comment says jitter never pushes the result above the maximum (<a href="#src">L30–32</a>). Line 68 enforces this on the growing path.</li>
+<li>The comment's formula omits the exponent cap, truncation and final cap. Follow the code.</li>
+<li><strong>Inference:</strong> <code>NaN</code> jitter would pass the check, because both comparisons with <code>NaN</code> are false in Java.</li>
+<li>The method does not reject negative <code>attempts</code>.</li>
+</ul>
+<p><strong>Unknown from this file:</strong></p>
+<ul>
+<li>The time unit.</li>
+<li>Who calls the method, and how callers count attempts.</li>
+<li>Any retry limit, and who sees the final failure. The class defines none.</li>
+<li>Why the design applies jitter before the cap.</li>
+</ul>
+</div>
+
+<div class="sec" id="src"><h2>Code reading map</h2>
+<p>Source: <code>clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java</code> in apache/kafka, commit <code>23980af5305176db9cce9df172c5f9b9a91c0c9b</code>. Line numbers come from a supplied local copy. It was not compared byte for byte with that commit. Links need a network connection.</p>
+<div class="table wide"><table><thead><tr><th>Lines</th><th>What to inspect</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L24-L35">L24–35</a></td><td>Stated formula and contract</td></tr>
+<tr><td><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L43-L53">L43–53</a></td><td>Initial value, jitter check, <code>expMax</code></td></tr>
+<tr><td><a href="https://github.com/apache/kafka/blob/23980af5305176db9cce9df172c5f9b9a91c0c9b/clients/src/main/java/org/apache/kafka/common/utils/internals/ExponentialBackoff.java#L59-L69">L59–69</a></td><td>Early return, exponent cap, random factor, final cap</td></tr>
+</tbody></table></div>
+</div>

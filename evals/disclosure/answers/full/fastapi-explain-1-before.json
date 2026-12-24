@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "4fb134450384eea9b486d923cb19d1c92daeaca9177b8b43a9db622de21fc85d",
+  "answers": [
+    [
+      "B",
+      "Strings return unchanged [L277–278]."
+    ],
+    [
+      "C",
+      "_sa_state: 1 key starts with _sa dropped"
+    ],
+    [
+      "B",
+      "The prefix test is off."
+    ],
+    [
+      "B",
+      "memo: None exclude_none is on dropped"
+    ],
+    [
+      "A",
+      "The tuple matches the sequence branch and becomes a new list"
+    ],
+    [
+      "B",
+      "Include intersects first, then exclude subtracts, so exclude wins for tags"
+    ],
+    [
+      "C",
+      "An entry for the exact type(obj) wins."
+    ],
+    [
+      "B",
+      "Otherwise, the first isinstance match in the mapping’s iteration order wins."
+    ],
+    [
+      "B",
+      "An unsupported object is tried as a dict, then by its attributes"
+    ],
+    [
+      "B",
+      "If both raise, you get ValueError carrying both exceptions"
+    ]
+  ],
+  "usd": 0.0021469999999999996,
+  "scores": [
+    9,
+    9,
+    0
+  ]
+}

@@ -6,30 +6,41 @@
 <title>reader-doc · Source comparisons</title>
 <link rel="stylesheet" href="site.css">
 <header><a href="./" class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#07594c"/><path d="M7 8h7l2 2 2-2h7v15h-7l-2 2-2-2H7zM16 10v15" fill="none" stroke="white" stroke-width="1.7"/></svg>reader-doc</a>
-<nav><a href="https://github.com/raw-anvil/reader-doc/tree/main/evals/source-lab">Method</a><a href="https://github.com/raw-anvil/reader-doc">GitHub ↗</a><button id="install">Install skill</button></nav></header>
+<nav><a href="https://github.com/raw-anvil/reader-doc/tree/main/evals/disclosure">Method</a><a href="https://github.com/raw-anvil/reader-doc">GitHub ↗</a><button id="install">Install skill</button></nav></header>
 <main>
 <section class="intro">
 <p class="eyebrow">SOURCE COMPARISONS &nbsp; / &nbsp; 01–05</p>
 <h1>One code path, two explanations.</h1>
-<p>Compare the same prompt and source on Claude Sonnet 5.6. See what changes when the model uses reader-doc.</p>
+<p>Follow one example, then open the evidence you need. Each pair uses the same source, prompt and Claude Sonnet 5.6.</p>
 <a class="study-link" href="study.html">Try the timed reading test <span>2 documents · 8 questions</span> →</a>
 <a class="results-link" href="#community">View developer results</a>
 </section>
+<div class="modes" role="group" aria-label="Comparison">
+<button data-mode="revision" aria-pressed="true">Previous vs progressive</button>
+<button data-mode="plain" aria-pressed="false">Without skill vs progressive</button>
+</div>
 <div class="controls">
 <div id="projects" role="group" aria-label="Choose project"></div>
 <div id="kinds" role="group" aria-label="Document type"><button data-kind="explain">Explanation</button><button data-kind="deep">Deep dive</button></div>
 </div>
 <section class="summary"><div><h2 id="topic">Loading comparisons…</h2><a id="source" target="_blank" rel="noopener"></a></div><button id="prompt">View prompt</button></section>
+<div id="reading" class="reading"></div>
 <div id="mobile" role="group" aria-label="Choose a document"><button aria-pressed="true">Without skill</button><button aria-pressed="false">With reader-doc</button></div>
 <div id="panels"></div>
+<div id="benchmark" class="community">
+  <h2>What changes when evidence is folded?</h2>
+  <p>Ten paired prompts across five projects. A separate model answered ten questions per document twice, once with the default text and once with all evidence included.</p>
+  <div class="totals" id="benchmarks"></div>
+  <p>Default text fell 25.5% for deep dives and grew 9.6% for explanations. Mean generation cost rose from $0.305 to $0.363. Word counts cover the whole document at each depth. Quiz scores measure model answers. For human results, see the separate timed test below. <a href="https://github.com/raw-anvil/reader-doc/tree/main/evals/disclosure">Method and raw outputs</a></p>
+</div>
 <div class="community" id="community">
   <h2>Developer reading results</h2>
-  <p>Voluntary sessions from self-reported developers. Each person reads two different projects. Prior knowledge and task difficulty can affect results.</p>
+  <p>Without skill vs progressive reader-doc. Voluntary sessions from self-reported developers. Each person reads two different projects. Prior knowledge and task difficulty can affect results.</p>
   <div class="totals" aria-live="polite">Loading community results…</div>
   <p>Each metric updates in groups of five per type. Change is with minus without, in percentage points (pp) or seconds. Lower time is faster. Interrupted pairs count only for accuracy.</p>
   <button type="button">Refresh results</button>
 </div>
-<footer>Read-only previews use the saved HTML with scripts disabled and navigation simplified. Open the raw files for the original markup. Costs are CLI list-price estimates for these runs. <a href="https://github.com/raw-anvil/reader-doc/tree/main/evals/reader">Reader test ↗</a> · <a href="https://github.com/raw-anvil/reader-doc/tree/main/evals/source-lab/licenses">Source licenses ↗</a></footer>
+<footer>The timed test and community results compare the plain and progressive pages. Read-only previews use the saved HTML with scripts disabled and navigation simplified. Open the raw files for the original markup. Costs are CLI list-price estimates for these runs. <a href="https://github.com/raw-anvil/reader-doc/tree/main/evals/reader">Reader test ↗</a> · <a href="https://github.com/raw-anvil/reader-doc/tree/main/evals/source-lab/licenses">Source licenses ↗</a></footer>
 </main>
 <dialog><form method="dialog"><button aria-label="Close">Close ×</button></form><h2></h2><pre></pre><button id="copy">Copy</button></dialog>
 <script src="site.js" defer></script><script type="module" src="community.mjs"></script></html>

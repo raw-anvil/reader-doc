@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "460cf0bf218cabcd9c35635c19ce9060b8b0e9cfb1f8a64e33348b0546e3dae0",
+  "answers": [
+    [
+      "?",
+      ""
+    ],
+    [
+      "B",
+      "No executor: caller runs A runs B"
+    ],
+    [
+      "B",
+      "listener B stays on it"
+    ],
+    [
+      "C",
+      "It hands a listener to the executor only if an executor exists and the listener supports asynchronous execution."
+    ],
+    [
+      "A",
+      "Rejects A: caller submission rejected runs A runs B"
+    ],
+    [
+      "C",
+      "The handler also receives any Throwable , including an Error (L157–158)."
+    ],
+    [
+      "C",
+      "Without an ErrorHandler, a failure travels up the thread running the listener"
+    ],
+    [
+      "?",
+      ""
+    ],
+    [
+      "B",
+      "The exception is suppressed if any of these holds: its message is null"
+    ],
+    [
+      "C",
+      "Any other ClassCastException is rethrown and follows the table above."
+    ]
+  ],
+  "usd": 0.0024508999999999998,
+  "scores": [
+    7,
+    7,
+    2
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "fastapi-deep-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 22,
+    "outputTokens": 16296,
+    "cacheReadInputTokens": 256388,
+    "cacheCreationInputTokens": 35723,
+    "webSearchRequests": 0,
+    "costUSD": 0.3315348,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 4136,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 35723,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.3315348,
+  "duration_ms": 101126,
+  "output_sha256": "6be66d3a18f753bd8b4f12f2e6d6ffb52ebc3997b34852e41c9d360557a77c04",
+  "denials": 4,
+  "reads": [
+    "encoders.py",
+    "doc.html"
+  ],
+  "revision": "2a5bf29bd8e23100926bb96c80efa17911b4b518",
+  "prompt_sha256": "f2f28d802ae9cbc9c2f789ff408666ca66d3ff08fe894c95a7eb42c7dc853688"
+}

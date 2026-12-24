@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "333cdbd884c719984fa8073151d5f834f94b66ce83c4125b00e7868489dca609",
+  "answers": [
+    [
+      "A",
+      "The example becomes {'name': 'Ada', 'tags': ['x', 'y']}"
+    ],
+    [
+      "C",
+      "jsonable_encoder drops _sa_state by its name prefix and memo by its None value."
+    ],
+    [
+      "B",
+      "The prefix test is disabled."
+    ],
+    [
+      "B",
+      "memo fails value is not None or not exclude_none"
+    ],
+    [
+      "A",
+      "It then turns the tuple into a list."
+    ],
+    [
+      "B",
+      "Intersect to {name, tags} , then subtract {tags} ."
+    ],
+    [
+      "C",
+      "An exact type(obj) key wins, wherever it sits in the mapping."
+    ],
+    [
+      "B",
+      "Otherwise the first isinstance match in mapping order wins."
+    ],
+    [
+      "B",
+      "dict(obj) runs first and vars(obj) second."
+    ],
+    [
+      "B",
+      "If both fail, the result is ValueError ."
+    ]
+  ],
+  "usd": 0.0030364,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

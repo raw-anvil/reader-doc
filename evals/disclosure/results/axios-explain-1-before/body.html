@@ -1,0 +1,94 @@
+<header class="hero">
+<h1>InterceptorManager removes by ID, even when array slots are reused</h1>
+<p class="lead">It keeps handlers in an array and gives each registration an ID. IDs keep counting up. Array positions can be freed and filled again.</p>
+<lanes title="One manager, step by step">
+Register A, B, C | [A, B, C] → | IDs 0, 1, 2
+eject(1), then iterate | [A, null, C] → | visits A, C
+eject(2) | [A] → | trailing nulls removed
+use(D) | [A, D] → | D gets ID 3
+eject(2) again | [A, D] | nothing changes
+</lanes>
+</header>
+
+<div class="sec">
+<h2>How to read this page</h2>
+<p>Unlabelled behavior comes from reading the one source file. <strong>Inferred</strong> marks a conclusion that depends on code outside it. <strong>Unknown</strong> marks what it cannot answer. Nothing was executed.</p>
+<p>The links pin commit <code>c044b62</code>. The page was written from a local copy, and whether that copy matches the commit was not checked.</p>
+</div>
+
+<div class="sec">
+<h2>The trace frees a position but never reissues an ID</h2>
+<p>A private map links each ID to its handler and array index. The public <code>handlers</code> array sets the visit order.</p>
+<p><code>eject(1)</code> writes <code>null</code> into B's slot. C is still last, so the array keeps length 3. Traversal skips the <code>null</code>.</p>
+<p><code>eject(2)</code> then leaves two nulls at the end, and both are popped. D takes index 1, B's old position, but receives ID 3. C's ID 2 is gone from the map, so using it again cannot remove D.</p>
+</div>
+
+<div class="sec">
+<h2>Stale IDs do nothing after eject or clear</h2>
+<div class="table wide"><table>
+<thead><tr><th>Action</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Eject the same ID twice</td><td>The second call finds no entry.</td></tr>
+<tr><td><code>clear()</code></td><td>Installs a new empty array and empties the map. The ID counter is not reset: after A to D, the next ID is 4.</td></tr>
+<tr><td><code>clear()</code> when <code>handlers</code> is nullish</td><td>Leaves it nullish. The next <code>use</code> creates an array.</td></tr>
+<tr><td>Replace <code>handlers</code> directly</td><td>The next <code>use</code>, <code>eject</code> or <code>forEach</code> notices the new array and drops old entries.</td></tr>
+<tr><td><code>eject("1")</code></td><td>Same as <code>eject(1)</code>. <code>"01"</code>, <code>""</code> and <code>null</code> are not turned into numbers.</td></tr>
+</tbody>
+</table></div>
+<p><strong>Trap: do not reorder <code>handlers</code> in place.</strong> Suppose you reverse [A, B, C] and call <code>eject(0)</code>. The length is unchanged, so the map is not pruned. A is no longer at index 0, so the call deletes A's entry and returns. A stays registered, and ID 0 can no longer remove it, even if you restore the order.</p>
+</div>
+
+<div class="sec">
+<h2>Deletion during traversal delays compaction</h2>
+<p><code>forEach</code> counts nesting depth. While it is above zero, <code>eject</code> writes <code>null</code> but does not pop. Cleanup runs when the outermost call ends, including when the callback throws.</p>
+<p>Each row starts with [A, B, C] and acts while the callback is visiting A.</p>
+<div class="table wide"><table>
+<thead><tr><th>Action at A</th><th>Visited</th><th>Array afterwards</th></tr></thead>
+<tbody>
+<tr><td><code>eject(1)</code></td><td>A, C</td><td>[A, null, C]</td></tr>
+<tr><td><code>eject(0)</code></td><td>A, B, C</td><td>[null, B, C]</td></tr>
+<tr><td><code>eject(2)</code>, then <code>use(D)</code></td><td>A, B (inferred)</td><td>[A, B, null, D]</td></tr>
+<tr><td><code>clear()</code>, then <code>eject(1)</code></td><td>A, B, C (inferred)</td><td>[ ]</td></tr>
+</tbody>
+</table></div>
+<p><strong>Inferred:</strong> <code>utils.forEach</code> reads each slot as it reaches it and stops at the starting length. The source comment mentions that length snapshot, but the helper's code is elsewhere. Under that rule, D is not visited in this pass.</p>
+<p>The delay matters in the third row. Popping C at once would let D take index 2, inside the range still being walked.</p>
+<p><code>clear()</code> does not stop a pass already running. That pass was handed the old array. The later <code>eject(1)</code> finds no entry, so B is still visited.</p>
+</div>
+
+<div class="sec">
+<h2><code>use</code> defaults to asynchronous flag false and no condition</h2>
+<div class="table wide"><table>
+<thead><tr><th>Stored field</th><th>Value when omitted</th></tr></thead>
+<tbody>
+<tr><td><code>fulfilled</code>, <code>rejected</code></td><td><code>undefined</code>. They are stored without validation.</td></tr>
+<tr><td><code>synchronous</code></td><td><code>false</code></td></tr>
+<tr><td><code>runWhen</code></td><td><code>null</code></td></tr>
+</tbody>
+</table></div>
+<p>So <code>use()</code> with no arguments still adds a handler and returns an ID. An option is read only if <code>options</code> is truthy and the helper finds the key.</p>
+<p><strong>Inferred from the comment:</strong> values inherited from a class or template object count, while values found only on <code>Object.prototype</code> do not. An own <code>synchronous: undefined</code> would then be stored as <code>undefined</code>, not <code>false</code>.</p>
+</div>
+
+<div class="sec">
+<h2>Traversal order is not HTTP request order</h2>
+<p><code>forEach</code> hands handler objects to your callback in array order, skipping <code>null</code>. It does not call <code>fulfilled</code> or <code>rejected</code>, build a promise chain, or act on <code>synchronous</code> or <code>runWhen</code>.</p>
+<p><strong>Unknown from this file:</strong> the order in which request or response interceptors run for an HTTP request. The caller of <code>forEach</code> decides that, and could collect handlers in either order. Check that caller before relying on A running before C.</p>
+<p><strong>Also unknown:</strong> how <code>utils.forEach</code> treats a nullish or non-array <code>handlers</code>.</p>
+</div>
+
+<div class="sec">
+<h2>Reading map</h2>
+<p>All links point to <code>lib/core/InterceptorManager.js</code> at commit <code>c044b62edc4eca49a19928a12cd480d706054e9f</code>.</p>
+<div class="table wide"><table>
+<thead><tr><th>Lines</th><th>What to inspect</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L56-L66">56–66</a></td><td>Initial state and ID counter</td></tr>
+<tr><td><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L77-L107">77–107</a></td><td><code>use</code>, defaults, ID assignment</td></tr>
+<tr><td><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L116-L140">116–140</a></td><td><code>eject</code>, identity check, delayed trim</td></tr>
+<tr><td><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L147-L152">147–152</a></td><td><code>clear</code></td></tr>
+<tr><td><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L164-L184">164–184</a></td><td>Traversal and cleanup</td></tr>
+<tr><td><a href="https://github.com/axios/axios/blob/c044b62edc4eca49a19928a12cd480d706054e9f/lib/core/InterceptorManager.js#L10-L54">10–54</a></td><td>Trimming, ID normalizing, map synchronization</td></tr>
+</tbody>
+</table></div>
+</div>

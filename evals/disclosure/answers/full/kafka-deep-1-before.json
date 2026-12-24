@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "b325d64d157728762b537a816268ee1b8989ea721a68f1fd8bb2ea8565584ea7",
+  "answers": [
+    [
+      "A",
+      "Attempt 0 gives the starting value"
+    ],
+    [
+      "C",
+      "100 × 4 = 400"
+    ],
+    [
+      "B",
+      "100 × 8 = 800 800 800 (reaches the cap)"
+    ],
+    [
+      "B",
+      "4 3 800 800 800 5 3 800 800 800"
+    ],
+    [
+      "B",
+      "Stored start is 100 and expMax is 3."
+    ],
+    [
+      "C",
+      "so line 48 throws IllegalArgumentException"
+    ],
+    [
+      "C",
+      "Line 44: min(800, 900) = 800 is stored."
+    ],
+    [
+      "B",
+      "Jitter is bypassed when expMax == 0"
+    ],
+    [
+      "C",
+      "Factor: at least 0.75 and below 1.25"
+    ],
+    [
+      "B",
+      "The jitter will never cause the backoff to exceed"
+    ]
+  ],
+  "usd": 0.0030356,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

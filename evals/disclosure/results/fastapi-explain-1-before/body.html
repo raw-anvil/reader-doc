@@ -1,0 +1,77 @@
+<header class="hero">
+<h1>jsonable_encoder drops “_sa_state” and “memo”, and turns the tuple into a list</h1>
+<p class="lead">With <code>exclude_none=True</code>, <code>{'name':'Ada','_sa_state':1,'memo':None,'tags':('x','y')}</code> becomes <code>{'name':'Ada','tags':['x','y']}</code>. The function returns Python data that is ready for JSON, not a JSON string.</p>
+<lanes title="Each input entry passes the dict filters before its value is encoded">
+name: 'Ada' | passes all filters | string returned as is | 'name': 'Ada'
+_sa_state: 1 | key starts with _sa | dropped
+memo: None | exclude_none is on | dropped
+tags: ('x','y') | passes all filters | tuple walked item by item | 'tags': ['x','y']
+</lanes>
+</header>
+
+<div class="sec"><h2>The call reaches the dict branch and filters entry by entry</h2>
+<p>No custom encoder, <code>include</code> or <code>exclude</code> is given. The input is not a Pydantic model, dataclass, enum, path or primitive, so it lands in the dict branch [<a href="#src">L231–281</a>]. All four keys start out allowed [L283].</p>
+<p>An entry survives only if all three tests pass [L288–297]:</p>
+<pre><code>(not sqlalchemy_safe or not isinstance(key, str) or not key.startswith("_sa"))
+and (value is not None or not exclude_none)
+and key in allowed_keys</code></pre>
+<p>Each surviving key and value goes back through <code>jsonable_encoder</code> [L298–316]. Strings return unchanged [L277–278]. The tuple matches the sequence branch and becomes a new list [L318–334].</p>
+</div>
+
+<div class="sec"><h2>Changing the options changes which keys survive</h2>
+<p>All rows keep <code>exclude_none=True</code>.</p>
+<div class="table wide"><table>
+<thead><tr><th>Options added</th><th>Result</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>none</td><td><code>{'name':'Ada','tags':['x','y']}</code></td><td>Both filters above apply.</td></tr>
+<tr><td><code>sqlalchemy_safe=False</code></td><td><code>{'name':'Ada','_sa_state':1,'tags':['x','y']}</code></td><td>The prefix test is off. <code>memo</code> is still dropped [L289–295].</td></tr>
+<tr><td><code>include={'name','tags'}</code>, <code>exclude={'tags'}</code></td><td><code>{'name':'Ada'}</code></td><td>Include intersects first, then exclude subtracts, so exclude wins for <code>tags</code> [L283–287].</td></tr>
+<tr><td>all three together</td><td><code>{'name':'Ada'}</code></td><td><code>_sa_state</code> is not in <code>include</code>.</td></tr>
+</tbody></table></div>
+<p><strong>Watch the nesting.</strong> The dict branch does not pass <code>include</code> or <code>exclude</code> to its keys and values [L298–315]. The list/tuple branch does pass them to each item [L322–332]. So these filters skip a dict nested directly inside a dict, but apply to dicts inside a top-level list.</p>
+</div>
+
+<div class="sec"><h2>A matching custom encoder wins over every built-in rule</h2>
+<p>The custom check runs first [L231–238]:</p>
+<ol>
+<li>An entry for the exact <code>type(obj)</code> wins.</li>
+<li>Otherwise, the first <code>isinstance</code> match in the mapping’s iteration order wins. A broad class listed early beats a more specific parent listed later.</li>
+<li>With no match, the built-in branches run.</li>
+</ol>
+<p>The encoder’s return value is returned immediately. It is not encoded again or checked for JSON safety, and the filters are not applied inside it.</p>
+<p>In the example, <code>custom_encoder={str: str.upper}</code> would give <code>{'NAME':'ADA','TAGS':['X','Y']}</code>, because keys are encoded too. The filters still test the <em>original</em> key and value [L289–296]. A <code>{dict: ...}</code> entry would replace the whole call and skip all filtering.</p>
+<p><strong>Pydantic models are an exception for nested values.</strong> A match on the model itself wins. Otherwise the model is dumped in JSON mode, and the follow-up call does not receive <code>custom_encoder</code> [L243–258]. Your encoder is therefore not applied to its fields by this function.</p>
+</div>
+
+<div class="sec"><h2>An unsupported object is tried as a dict, then by its attributes</h2>
+<figure><div class="fig" tabindex="0"><svg viewBox="-1 -1 842 190" role="img" aria-label="An unmatched object is tried with dict, then vars; success is encoded again and two failures raise ValueError">
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
+<rect class="box a" x="0" y="20" width="200" height="48" rx="7"/><text class="t m" x="100" y="49">try dict(obj)</text>
+<rect class="box" x="320" y="20" width="200" height="48" rx="7"/><text class="t m" x="420" y="49">try vars(obj)</text>
+<rect class="box w" x="640" y="20" width="200" height="48" rx="7"/><text class="t m" x="740" y="49">raise ValueError</text>
+<rect class="box" x="170" y="130" width="240" height="48" rx="7"/><text class="t m" x="290" y="159">encode data again</text>
+<path class="ln" d="M200 44H318" marker-end="url(#ah)"/><text class="s m" x="260" y="34">fails</text>
+<path class="ln w" d="M520 44H638" marker-end="url(#ah)"/><text class="s m" x="580" y="34">fails</text>
+<path class="ln" d="M100 68L230 128" marker-end="url(#ah)"/><text class="s" x="80" y="108">works</text>
+<path class="ln" d="M420 68L350 128" marker-end="url(#ah)"/><text class="s" x="398" y="108">works</text>
+</svg></div></figure>
+<p>Before this fallback, the function tries these in order [L243–345]: Pydantic model, dataclass, enum, path, primitive, Pydantic “undefined” (becomes <code>None</code>), dict, sequence or generator, the exact-type table, then the table again by <code>isinstance</code>. A Pydantic v1 model raises <code>PydanticV1NotSupportedError</code>.</p>
+<p>If <code>dict(obj)</code> or <code>vars(obj)</code> succeeds, the result is encoded with the same options, so the dict filters apply to it [L346–366]. If both raise, you get <code>ValueError</code> carrying both exceptions, chained from the <code>vars</code> one [L348–355].</p>
+<p><strong>Inference from Python behaviour, not from this file:</strong> a bare <code>object()</code> should end in <code>ValueError</code>. A plain class instance should be encoded from its attributes, so it may expose fields you did not mean to return. One with no attributes should give <code>{}</code>.</p>
+</div>
+
+<div class="sec" id="src"><h2>Where to read, and what is not established</h2>
+<p>Line numbers refer to <a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py">fastapi/encoders.py at commit 1144dfe</a>. Read in this order:</p>
+<ul>
+<li><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L231-L242">L231–242</a>: custom encoders and filter normalisation.</li>
+<li><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L243-L280">L243–280</a>: models, dataclasses, simple values.</li>
+<li><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L281-L334">L281–334</a>: dicts and sequences.</li>
+<li><a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L336-L366">L336–366</a>: type table and fallback. The table is at <a href="https://github.com/fastapi/fastapi/blob/1144dfe85ab9b97d902588e1da50099c620b9a8a/fastapi/encoders.py#L84-L126">L84–126</a>.</li>
+</ul>
+<p><strong>Unknowns.</strong></p>
+<ul>
+<li>This page was written from a supplied local copy, <code>source/encoders.py</code>. It was not compared byte for byte with the pinned commit, because downloading it was not approved.</li>
+<li>The results were traced by reading the code. None were run.</li>
+<li>The behaviour of imported helpers and of Pydantic’s <code>model_dump</code> is outside this file.</li>
+</ul>
+</div>

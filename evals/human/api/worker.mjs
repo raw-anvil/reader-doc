@@ -1,5 +1,6 @@
 const origin = 'https://raw-anvil.github.io';
-const version = 'bdcefd9326c786df';
+const legacy = 'bdcefd9326c786df';
+const current = 'ff75d216fe143c3e';
 const headers = {
   'Access-Control-Allow-Origin': origin,
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -9,7 +10,7 @@ const headers = {
 const reply = (body, status=200) => Response.json(body, {headers, status});
 const invalid = () => reply({error:'Invalid contribution'},400);
 
-function valid(data) {
+function valid(data, version) {
   const score = n => Number.isInteger(n) && n >= 0 && n <= 4;
   const time = n => Number.isInteger(n) && n >= 5 && n <= 3600;
   return data && Object.keys(data).sort().join() === 'after,before,consent,id,kind,plain,skill,version' &&
@@ -39,7 +40,10 @@ SELECT kind, max(total) AS submitted,
 
 export default {
   async fetch(request, {DB}) {
-    if (new URL(request.url).pathname !== '/') return reply({},404);
+    const url = new URL(request.url);
+    if (url.pathname !== '/') return reply({},404);
+    const version = url.searchParams.get('version') ?? legacy;
+    if (![current,legacy].includes(version)) return invalid();
     if (request.method === 'GET') {
       const {results} = await DB.prepare(summary).bind(version).all();
       return reply({version, results});
@@ -50,7 +54,7 @@ export default {
     const length = Number(request.headers.get('Content-Length'));
     if (!length || length > 512 || request.headers.get('Content-Type') !== 'application/json') return invalid();
     const data = await request.json().catch(() => null);
-    if (!valid(data)) return invalid();
+    if (!valid(data, version)) return invalid();
     const {id,kind,plain,skill,before,after} = data;
     await DB.prepare(`INSERT INTO sessions (id,version,kind,plain,skill,before,after)
       VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`)

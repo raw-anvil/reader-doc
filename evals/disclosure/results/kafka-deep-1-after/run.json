@@ -1,0 +1,35 @@
+{
+  "name": "kafka-deep-1-after",
+  "skills": [
+    "reader-doc"
+  ],
+  "model": "claude-sonnet-5-6",
+  "usage": {
+    "inputTokens": 20,
+    "outputTokens": 17182,
+    "cacheReadInputTokens": 183925,
+    "cacheCreationInputTokens": 42383,
+    "webSearchRequests": 0,
+    "costUSD": 0.35978449999999995,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 4992,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 42383,
+    "canonicalModel": "claude-sonnet-5-6",
+    "provider": "firstParty",
+    "costBasis": "list"
+  },
+  "usd": 0.35978449999999995,
+  "duration_ms": 106266,
+  "output_sha256": "0e244062d96dfd9cda6dc2bb8971679ea95dd7857ee1b14715fd01f372ebca7f",
+  "denials": 5,
+  "reads": [
+    "deep.md",
+    "ExponentialBackoff.java",
+    "page.py",
+    "page.html"
+  ],
+  "revision": "2a5bf29bd8e23100926bb96c80efa17911b4b518",
+  "prompt_sha256": "c90cf7b19d2f840805db43de9cfba2bd4ff5592839ebf098ff3607758879c245"
+}

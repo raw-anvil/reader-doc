@@ -7,7 +7,7 @@ const titles = {
   fastapi: ['FastAPI', 'Which fields survive JSON encoding?'],
   axios: ['Axios', 'Can a stale interceptor ID remove a new handler?']
 };
-let data, active, expanded;
+let data, active, expanded, mode='revision';
 Array.from($('mobile').children).forEach((button,i) => {
   button.onclick=()=>{
     for(const b of $('mobile').children) b.setAttribute('aria-pressed', b===button);
@@ -40,6 +40,16 @@ function navigate() {
   active = project + '-' + kind;
   expanded = null;
   const pair=data[active];
+  for (const button of document.querySelectorAll('[data-mode]')) {
+    button.setAttribute('aria-pressed',button.dataset.mode===mode);
+    button.onclick = () => { mode=button.dataset.mode; navigate(); };
+  }
+  const previous = mode==='revision';
+  const {closed,full} = pair.after;
+  const count = previous ? pair.before.closed.words+' → '+closed.words : String(closed.words);
+  $('reading').textContent = (previous ? 'Default reading length · ' : 'Progressive version · ') +
+    count + ' words in the default view · ' + full.words + ' with all evidence open in the new version. ' +
+    (closed.folds ? 'Open any disclosure triangle to inspect the evidence.' : 'All evidence is visible.');
   for (const button of $('projects').children) {
     button.setAttribute('aria-pressed', button.dataset.key===project);
     button.onclick = () => location.hash = button.dataset.key + '/' + kind;
@@ -53,14 +63,15 @@ function navigate() {
   $('source').textContent=pair.file + ' @ ' + pair.sha.slice(0,8) + ' ↗';
   $('panels').replaceChildren();
   $('panels').className='';
-  for (const arm of ['plain','skill']) {
+  for (const arm of [previous?'before':'plain','after']) {
     const row=pair[arm];
     const card=document.createElement('article');
     card.innerHTML='<div class="bar"><div><strong></strong><div class="cost"></div></div><div class="actions"><a>HTML ↗</a><button>Expand</button></div></div><iframe sandbox="" loading="eager" referrerpolicy="no-referrer"></iframe>';
-    const label=arm==='plain'?'Without skill':'With reader-doc';
+    const label={plain:'Without skill',before:'Previous skill',after:'Progressive reader-doc'}[arm];
+    $('mobile').children[arm==='after'?1:0].textContent=arm==='after'?'Progressive':label;
     card.querySelector('strong').textContent=label;
     card.querySelector('.cost').textContent='$'+row.usd.toFixed(3)+' · '+row.tokens.toLocaleString('en-US')+' output tokens';
-    card.querySelector('a').href=repo+'/blob/main/evals/source-lab/results/'+active+'-1-'+arm+'/doc.html';
+    card.querySelector('a').href=repo+'/blob/main/evals/'+(arm==='plain'?'source-lab':'disclosure')+'/results/'+active+'-1-'+arm+'/doc.html';
     const frame=card.querySelector('iframe');
     frame.title=titles[project][0]+' '+kind+' '+label;
     frame.srcdoc=row.html;
@@ -75,8 +86,34 @@ function navigate() {
     $('panels').append(card);
   }
 }
-fetch('examples.json').then(r=>r.json()).then(json=>{
-  data=json;
+function benchmark(updated) {
+  for (const [mode,label] of [['closed','Default view'],['full','All evidence open']]) {
+    const card = document.createElement('div');
+    const title = document.createElement('h3');
+    title.textContent = label;
+    const table = document.createElement('table');
+    const rows = Object.values(updated);
+    const totals = arm => {
+      const sum = field => rows.reduce((n,pair)=>n+pair[arm][mode][field],0);
+      return [Math.round(sum('words')/rows.length).toLocaleString('en-US'),sum('correct')+'/'+(rows.length*10)];
+    };
+    const before = totals('before'), after = totals('after');
+    for (const [i,values] of [['Metric','Previous','Progressive'],['Mean words',before[0],after[0]],['Quiz',before[1],after[1]]].entries()) {
+      const tr = table.insertRow();
+      values.forEach((value,j)=>{
+        const cell = document.createElement(i && j ? 'td' : 'th');
+        cell.textContent = value;
+        tr.append(cell);
+      });
+    }
+    card.append(title,table);
+    $('benchmarks').append(card);
+  }
+}
+Promise.all(['examples.json','disclosure.json'].map(url=>fetch(url).then(r=>r.json()))).then(([original,updated])=>{
+  benchmark(updated);
+  data=original;
+  for(const key of Object.keys(data)) Object.assign(data[key],updated[key]);
   for(const [key,[name]] of Object.entries(titles)) {
     const b=document.createElement('button');
     b.dataset.key=key;

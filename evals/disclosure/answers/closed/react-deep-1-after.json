@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "37be2dce5bf2add9e4fcc75b10c0c502154024b03d9b7ca28ea7253d9dfa825e",
+  "answers": [
+    [
+      "B",
+      "The payload starts with _status: -1 and the loader in _result"
+    ],
+    [
+      "C",
+      "0 Pending thenable throws the thenable"
+    ],
+    [
+      "B",
+      "the first and second reads before settlement both throw that same Promise"
+    ],
+    [
+      "A",
+      "and line 220 throws the identical P"
+    ],
+    [
+      "A",
+      "Read after fulfillment with M callback has set status 1 returns M.default"
+    ],
+    [
+      "B",
+      "2 Rejected rejection reason throws the reason"
+    ],
+    [
+      "A",
+      "Read after rejection with E callback has set status 2 throws E"
+    ],
+    [
+      "C",
+      "The exception leaves at line 87 before any write to _status or _result"
+    ],
+    [
+      "C",
+      "Read 2 calls the loader again."
+    ],
+    [
+      "B",
+      "the check on line 181 is false, and line 218 returns M.default from the same read"
+    ]
+  ],
+  "usd": 0.0024371999999999996,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}

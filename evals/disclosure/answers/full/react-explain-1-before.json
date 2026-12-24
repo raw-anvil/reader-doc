@@ -1,0 +1,52 @@
+{
+  "model": "claude-haiku-5-5",
+  "sha256": "eb63114fd2cd939d7d9d86f6374cc47f0eddc4c0ee44dd62c6156fa6f38e9cc1",
+  "answers": [
+    [
+      "B",
+      "lazy(loader) stores _status = -1 and _result = loader"
+    ],
+    [
+      "C",
+      "Neither callback has run, so it stores status 0 and _result = p"
+    ],
+    [
+      "B",
+      "0 Pending thenable throws the thenable"
+    ],
+    [
+      "A",
+      "The second read sees status 0. It skips the loading block and throws the same p"
+    ],
+    [
+      "A",
+      "Later reads return module.default , not the module or the Promise."
+    ],
+    [
+      "B",
+      "The callback stores status 2 and the error."
+    ],
+    [
+      "A",
+      "Every later read throws that reason"
+    ],
+    [
+      "C",
+      "The status stays -1 and _result is still the loader"
+    ],
+    [
+      "C",
+      "The next read calls the loader again"
+    ],
+    [
+      "B",
+      "The pending assignment is then skipped (L181)"
+    ]
+  ],
+  "usd": 0.0021439,
+  "scores": [
+    10,
+    10,
+    0
+  ]
+}
