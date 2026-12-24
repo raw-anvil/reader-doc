@@ -14,3 +14,4 @@ jobs:
       - run: python3 evals/paired/test_checks.py
       - run: python3 evals/study/test_study.py
       - run: python3 evals/paired/test_timeline.py
+      - run: python3 evals/paired/test_bindings.py

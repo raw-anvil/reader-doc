@@ -75,8 +75,9 @@ if __name__ == "__main__":
     cli.add_argument("--repairs", type=int, default=0)
     cli.add_argument("--source", type=Path)
     cli.add_argument("--timeline", type=Path, help="Optional event and HH:MM mapping")
+    cli.add_argument("--bindings", type=Path, help="Optional source relationship rules")
     args = cli.parse_args()
-    passed = review(args.page, load_rules(args.rules, args.timeline), args.out, args.repairs,
+    passed = review(args.page, load_rules(args.rules, args.timeline, args.bindings), args.out, args.repairs,
                     args.source.read_text() if args.source else None)
     print(args.out / "review.json")
     raise SystemExit(0 if passed else 1)

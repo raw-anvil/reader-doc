@@ -57,6 +57,8 @@ The extra cost bought consistent visual summaries in this sample. Both groups pr
 
 **What if the alert and recovery times are reversed?** We tested all 72 two-time swaps across these 12 reports. The original patterns missed every swap. [Optional timeline rules](evals/paired/README.md#can-a-report-contain-every-timestamp-and-still-be-wrong) caught all 72 and accepted the 12 originals. These are targeted regression tests on known layouts.
 
+**Can the same words tell the wrong story?** A measured 12 ms cache lookup and an estimated 80 ms database read can trade places without losing a single number. [Source bindings](evals/paired/README.md#check-which-claim-a-value-belongs-to) check the target, the direction of a causal statement and whether a claim is tentative or confirmed.
+
 ### Measure reader outcomes
 
 [Run the offline reader study](evals/study/README.md) to measure answer accuracy, support decisions and task time across the twelve reports. No participant results are available yet.

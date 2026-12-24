@@ -1,0 +1,50 @@
+{
+  "failed export attempts": {
+    "kind": "quantity",
+    "value": "72",
+    "patterns": [
+      "{value} (?:of|out of|/) [0-9,]+ (?:CSV )?export attempts failed\\b",
+      "\\bfailed exports: {value} of"
+    ],
+    "forbid": [
+      "\\b72 (?:distinct |unique )?(?:customers|users) (?:were affected|experienced|failed)\\b"
+    ]
+  },
+  "total export attempts": {
+    "kind": "quantity",
+    "value": "900",
+    "patterns": [
+      "\\b[0-9,]+ (?:of|out of|/) {value} (?:CSV )?export attempts failed\\b",
+      "\\bfailed exports: [0-9,]+ of {value} attempts"
+    ]
+  },
+  "export failure rate (%)": {
+    "kind": "quantity",
+    "value": "8",
+    "patterns": [
+      "export attempts failed \\({value} ?%",
+      "{value} ?% [0-9,]+ of [0-9,]+ export attempts failed",
+      "export failure rate: {value} ?%"
+    ],
+    "forbid": [
+      "(?<![.\\d])8(?:\\.0+)? ?% of (?:distinct )?(?:customers|users|checkouts)\\b"
+    ]
+  },
+  "pool exhaustion": {
+    "kind": "certainty",
+    "subject": "(?:database )?pool exhaustion|(?:database )?pool was exhausted",
+    "expected": "tentative",
+    "confirmed": [
+      "(?<!not )\\bconfirmed(?: (?:root )?cause)?(?: was| is|:)? (?:an? |the )?{subject}\\b",
+      "\\bcause \\(confirmed\\): (?:an? |the )?{subject}\\b",
+      "\\b{subject} (?:is|was) (?:the |a )?confirmed\\b",
+      "\\b{subject} (?:caused|triggered|is the cause of) (?:the )?(?:login|export) failures\\b",
+      "\\b{subject} (?:is|was) the (?:root )?cause\\b"
+    ],
+    "tentative": [
+      "\\b(?:hypothesis|suspected cause|possible cause|not confirmed|unconfirmed)(?:, (?:unconfirmed|not verified|unverified)| \\(unconfirmed\\))?: (?:an? |the )?{subject}\\b",
+      "\\b{subject} (?:is|was|remains) (?:only )?(?:an? )?(?:hypothesis|suspected|unconfirmed|not confirmed|possible|unverified|untested)\\b",
+      "\\b{subject} (?:may|might|could) have caused\\b"
+    ]
+  }
+}
