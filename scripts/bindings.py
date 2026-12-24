@@ -17,6 +17,8 @@ class Blocks(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag in self.ignored:
             self.skip += 1
+        if not self.skip and tag in {"td", "th", "text"}:
+            self.blocks[-1].append(" ")
         if not self.skip and tag in self.boundaries and self.blocks[-1]:
             self.blocks.append([])
 
@@ -27,8 +29,15 @@ class Blocks(HTMLParser):
             self.blocks.append([])
 
     def handle_data(self, text):
-        if not self.skip and text.strip():
-            self.blocks[-1].append(text)
+        if self.skip or not text:
+            return
+        parts = self.blocks[-1]
+        # Preserve a number split by inline emphasis, including a sign or decimal.
+        if (parts and parts[-1] and parts[-1][-1] in "0123456789.,+−-"
+                and text[0] in "0123456789.,%"):
+            parts[-1] += text
+        else:
+            parts.append(text)
 
 
 NUMBER = r"(?<![\w.,+−-])(?P<value>[+−-]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?)(?![\w]|[.,][0-9])"

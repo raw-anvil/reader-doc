@@ -94,6 +94,15 @@ class BindingTest(unittest.TestCase):
             result = list(check_bindings(good.replace(before, after), rules))
             self.assertEqual(sum(not r["passed"] for r in result), 1)
 
+    def test_inline_numbers(self):
+        rule = {"peak": dict(kind="quantity", value="38", patterns=["{value}% peak"])}
+        for fragment in ("1<b>38</b>", "0.<i>38</i>", "−<b>38</b>"):
+            result = next(check_bindings(fragment + "% peak", rule))
+            self.assertFalse(result["passed"])
+            self.assertTrue(result["conflicts"])
+        for fragment in ("3<b>8</b>", "1 <b>38</b>", "<tr><td>1</td><td>38"):
+            self.assertTrue(next(check_bindings(fragment + "% peak", rule))["passed"])
+
     def test_boundaries(self):
         rule = {"count": dict(kind="quantity", value="72", patterns=["failed: {value}"])}
         for text in ("<p>failed:</p><p>72</p>", "<script>failed: 72</script>",
