@@ -1,0 +1,74 @@
+[
+  {
+    "query": "I still don't get cache refresh. Look up the cache, read the DB on a miss and cache for 30 seconds? Show me a picture.",
+    "should_trigger": true
+  },
+  {
+    "query": "Draw the order flow from pending payment to paid, shipping and delivered with cancellation branches. Use something clearer than Mermaid.",
+    "should_trigger": true
+  },
+  {
+    "query": "Redraw ./out/sync.html. I cannot tell what the arrows mean.",
+    "should_trigger": true
+  },
+  {
+    "query": "Summarize yesterday's 14:00 outage for the team. Pool exhaustion caused 6,000 failed reads in 29 minutes.",
+    "should_trigger": true
+  },
+  {
+    "query": "Draft a spec for our lead to approve moving notification delivery to a queue.",
+    "should_trigger": true
+  },
+  {
+    "query": "Record our choice of Redis for sessions as an ADR. Deployments kept logging users out.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a staging DB recovery runbook covering snapshot selection, restore and connection checks.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a very detailed end-to-end guide to optimistic locking in our inventory decrement path.",
+    "should_trigger": true
+  },
+  {
+    "query": "Turn these job results into an easy-to-read artifact. 10,000 processed, 12 failed, average 0.8 seconds.",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare blue-green, canary and rolling deployments at a glance on an HTML page.",
+    "should_trigger": true
+  },
+  {
+    "query": "Review https://github.com/example/shop/pull/311 by P1/P2/P3 severity.",
+    "should_trigger": false
+  },
+  {
+    "query": "Animate the seller and merchandiser use cases for this PR stack in HTML https://github.com/example/shop/pull/311",
+    "should_trigger": false
+  },
+  {
+    "query": "Change TIMEOUT from 30 to 60 in config.py.",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix the typo 'recieve' on line 3 of README.md.",
+    "should_trigger": false
+  },
+  {
+    "query": "Show me a Python one-liner to sort a dict by value.",
+    "should_trigger": false
+  },
+  {
+    "query": "Find and fix KeyError 'sku' in test_order.py.",
+    "should_trigger": false
+  },
+  {
+    "query": "Resume week three of Kafka study. Quiz me first.",
+    "should_trigger": false
+  },
+  {
+    "query": "Add a one-line docstring to parse_date in utils.py.",
+    "should_trigger": false
+  }
+]

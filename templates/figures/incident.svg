@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 842 292" role="img" aria-label="Login failures rose for 45 minutes from 09:20 to 10:05. Replacing the certificate at 09:58 restored service.">
+  <style>
+svg:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;
+--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb;
+--sans:system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){svg:root:not([data-theme=light]){color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+
+svg:root{background:var(--bg)}
+svg:root text{font:14px var(--sans);fill:var(--fg)}
+svg:root .t{font-weight:700}svg:root .s{font-size:12.5px;fill:var(--fg2)}svg:root .m{text-anchor:middle}
+svg:root .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg:root .box.a{fill:var(--a-soft);stroke:var(--a)}svg:root .box.b{fill:var(--b-soft);stroke:var(--b)}svg:root .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg:root .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg:root .ln.a{stroke:var(--a);stroke-width:2.2}svg:root .dash{stroke-dasharray:5 4}
+svg:root .head{fill:var(--fg2)}
+svg:root .lane{fill:var(--panel)}svg:root .rule,svg:root .mark{fill:none;stroke:var(--line);stroke-width:1.4}svg:root .mark{stroke:var(--fg2)}
+svg:root .box.off2{stroke:var(--line);stroke-dasharray:5 4}svg:root .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg:root .band{fill:var(--warn-soft)}svg:root .bar{fill:var(--mute)}svg:root .bar.a{fill:var(--a)}svg:root .bar.w{fill:var(--warn)}svg:root .hatch{fill:var(--mute)}
+  </style>
+  <rect class="band" x="180" y="40" width="450" height="190"/>
+  <text class="t m" x="405" y="28">45 min impact</text>
+  <path class="rule" d="M70 230H820"/>
+  <text class="s" x="0" y="66">Peak 38%</text><path class="rule dash" d="M70 62H820"/>
+  <text class="s" x="0" y="226">Usual 0.2%</text>
+  <path class="ln w" d="M70 222H180C220 222 250 62 300 62H550C585 62 595 222 630 222H820"/>
+  <path class="mark" d="M180 230V240M300 230V240M400 230V240M560 230V240M630 230V240"/>
+  <text class="t m" x="180" y="258">09:20</text><text class="s m" x="180" y="276">Cert expires</text>
+  <text class="t m" x="300" y="258">09:32</text><text class="s m" x="300" y="276">Alert</text>
+  <text class="t m" x="400" y="258">09:42</text><text class="s m" x="400" y="276">Cause found</text>
+  <text class="t m" x="560" y="258">09:58</text><text class="s m" x="560" y="276">New cert</text>
+  <text class="t m" x="630" y="258">10:05</text><text class="s m" x="630" y="276">Normal</text>
+  <text class="s" x="650" y="28">Illustrative curve</text>
+</svg>

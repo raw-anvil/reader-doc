@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 842 394" role="img" aria-label="An editor schedules a post once. Each hour the sender reads the schedule and emails subscribers.">
+  <style>
+svg:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;
+--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb;
+--sans:system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){svg:root:not([data-theme=light]){color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+
+svg:root{background:var(--bg)}
+svg:root text{font:14px var(--sans);fill:var(--fg)}
+svg:root .t{font-weight:700}svg:root .s{font-size:12.5px;fill:var(--fg2)}svg:root .m{text-anchor:middle}
+svg:root .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg:root .box.a{fill:var(--a-soft);stroke:var(--a)}svg:root .box.b{fill:var(--b-soft);stroke:var(--b)}svg:root .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg:root .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg:root .ln.a{stroke:var(--a);stroke-width:2.2}svg:root .dash{stroke-dasharray:5 4}
+svg:root .head{fill:var(--fg2)}
+svg:root .lane{fill:var(--panel)}svg:root .rule,svg:root .mark{fill:none;stroke:var(--line);stroke-width:1.4}svg:root .mark{stroke:var(--fg2)}
+svg:root .box.off2{stroke:var(--line);stroke-dasharray:5 4}svg:root .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg:root .band{fill:var(--warn-soft)}svg:root .bar{fill:var(--mute)}svg:root .bar.a{fill:var(--a)}svg:root .bar.w{fill:var(--warn)}svg:root .hatch{fill:var(--mute)}
+  </style>
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+  <rect class="lane" x="0" y="0" width="840" height="104" rx="10"/>
+  <text class="t" x="20" y="30">Setup</text><text class="s" x="20" y="50">Editor, once per post</text>
+  <rect class="lane" x="0" y="124" width="840" height="268" rx="10"/>
+  <text class="t" x="20" y="154">Repeat</text><text class="s" x="20" y="174">System, hourly</text>
+
+  <rect class="box b" x="190" y="24" width="150" height="56" rx="8"/><text class="t m" x="265" y="48">Editor</text><text class="s m" x="265" y="67">Post editor</text>
+  <path class="ln dash" d="M340 52H474" marker-end="url(#ah)"/><text class="s m" x="407" y="42">Sets 09:00</text>
+  <rect class="box" x="476" y="24" width="150" height="56" rx="8"/><text class="t m" x="551" y="48">Schedule</text><text class="s m" x="551" y="67">Post 12 · 09:00</text>
+
+  <rect class="box" x="190" y="190" width="150" height="56" rx="8"/><text class="t m" x="265" y="214">Subscribers</text><text class="s m" x="265" y="233">3,100 people</text>
+  <rect class="box a" x="476" y="190" width="150" height="56" rx="8"/><text class="t m" x="551" y="214">Sender</text><text class="s m" x="551" y="233">09:00 → post 12</text>
+  <path class="ln" d="M476 218H342" marker-end="url(#ah)"/><text class="s m" x="409" y="208">Reads</text>
+  <path class="ln" d="M551 190V82" marker-end="url(#ah)"/><text class="s" x="562" y="117">Reads</text>
+
+  <path class="ln a" d="M551 246V308" marker-end="url(#ah)"/><text class="s" x="562" y="282">Queues 3,100</text>
+  <rect class="box a" x="476" y="310" width="150" height="56" rx="8"/><text class="t m" x="551" y="334">Mail server</text><text class="s m" x="551" y="353">Retries twice</text>
+  <path class="ln a" d="M476 338H342" marker-end="url(#ah)"/><text class="s m" x="409" y="328">Sends</text>
+  <rect class="box b" x="190" y="310" width="150" height="56" rx="8"/><text class="t m" x="265" y="334">Reader</text><text class="s m" x="265" y="353">Inbox</text>
+</svg>

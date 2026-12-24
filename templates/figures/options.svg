@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 842 222" role="img" aria-label="Monthly spend exceeds the KRW 2M budget at KRW 3.2M. Archiving costs KRW 900k.">
+  <style>
+svg:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;
+--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb;
+--sans:system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){svg:root:not([data-theme=light]){color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+
+svg:root{background:var(--bg)}
+svg:root text{font:14px var(--sans);fill:var(--fg)}
+svg:root .t{font-weight:700}svg:root .s{font-size:12.5px;fill:var(--fg2)}svg:root .m{text-anchor:middle}
+svg:root .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg:root .box.a{fill:var(--a-soft);stroke:var(--a)}svg:root .box.b{fill:var(--b-soft);stroke:var(--b)}svg:root .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg:root .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg:root .ln.a{stroke:var(--a);stroke-width:2.2}svg:root .dash{stroke-dasharray:5 4}
+svg:root .head{fill:var(--fg2)}
+svg:root .lane{fill:var(--panel)}svg:root .rule,svg:root .mark{fill:none;stroke:var(--line);stroke-width:1.4}svg:root .mark{stroke:var(--fg2)}
+svg:root .box.off2{stroke:var(--line);stroke-dasharray:5 4}svg:root .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg:root .band{fill:var(--warn-soft)}svg:root .bar{fill:var(--mute)}svg:root .bar.a{fill:var(--a)}svg:root .bar.w{fill:var(--warn)}svg:root .hatch{fill:var(--mute)}
+  </style>
+  <defs><pattern id="guess" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch" width="3" height="7"/></pattern></defs>
+  <text class="s" x="190" y="16">Monthly cost (KRW)</text><text class="s" x="496" y="16">Budget 2M</text>
+  <text class="t" x="0" y="53">Today</text><rect class="bar w" x="190" y="34" width="480" height="28" rx="4"/><text class="t" x="680" y="53">3.2M · over</text>
+  <text class="t" x="0" y="101">1 Archive</text><rect class="bar a" x="190" y="82" width="135" height="28" rx="4"/><text class="t" x="335" y="101">900k</text>
+  <text class="t" x="0" y="149">2 Compress</text><rect x="190" y="130" width="240" height="28" rx="4" fill="url(#guess)"/><text class="s" x="190" y="176">1.6M est. · slower reads</text>
+  <text class="t" x="0" y="211">3 Delete</text><rect class="bar" x="190" y="192" width="60" height="28" rx="4"/><text class="t" x="260" y="211">400k · irreversible</text>
+  <path class="ln w dash" d="M490 4V220"/>
+</svg>

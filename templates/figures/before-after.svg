@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 842 342" role="img" aria-label="Moving welcome email after signup lets registration finish even if email fails.">
+  <style>
+svg:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;
+--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb;
+--sans:system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){svg:root:not([data-theme=light]){color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+
+svg:root{background:var(--bg)}
+svg:root text{font:14px var(--sans);fill:var(--fg)}
+svg:root .t{font-weight:700}svg:root .s{font-size:12.5px;fill:var(--fg2)}svg:root .m{text-anchor:middle}
+svg:root .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg:root .box.a{fill:var(--a-soft);stroke:var(--a)}svg:root .box.b{fill:var(--b-soft);stroke:var(--b)}svg:root .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg:root .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg:root .ln.a{stroke:var(--a);stroke-width:2.2}svg:root .dash{stroke-dasharray:5 4}
+svg:root .head{fill:var(--fg2)}
+svg:root .lane{fill:var(--panel)}svg:root .rule,svg:root .mark{fill:none;stroke:var(--line);stroke-width:1.4}svg:root .mark{stroke:var(--fg2)}
+svg:root .box.off2{stroke:var(--line);stroke-dasharray:5 4}svg:root .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg:root .band{fill:var(--warn-soft)}svg:root .bar{fill:var(--mute)}svg:root .bar.a{fill:var(--a)}svg:root .bar.w{fill:var(--warn)}svg:root .hatch{fill:var(--mute)}
+  </style>
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+  <text class="t" x="0" y="18">Today</text>
+  <rect class="box" x="0" y="34" width="180" height="50" rx="8"/><text class="t m" x="90" y="64">Create account</text>
+  <path class="ln" d="M180 59H218" marker-end="url(#ah)"/>
+  <rect class="box w" x="220" y="34" width="180" height="50" rx="8"/><text class="t m" x="310" y="64">✕ Send email</text>
+  <path class="ln dash" d="M400 59H438" marker-end="url(#ah)"/>
+  <rect class="box off2" x="440" y="34" width="180" height="50" rx="8"/><text class="s m" x="530" y="64">Home blocked</text>
+  <path class="ln" d="M310 84V108" marker-end="url(#ah)"/>
+  <rect class="box w" x="220" y="110" width="620" height="38" rx="8"/><text class="s" x="236" y="134">A mail outage shows the new user an error.</text>
+
+  <path class="rule" d="M0 172H840"/>
+  <text class="t" x="0" y="204">Proposed</text>
+  <rect class="box" x="0" y="220" width="180" height="50" rx="8"/><text class="t m" x="90" y="250">Create account</text>
+  <path class="ln" d="M180 245H218" marker-end="url(#ah)"/>
+  <rect class="box" x="220" y="220" width="180" height="50" rx="8"/><text class="t m" x="310" y="250">Home</text>
+  <path class="ln a" d="M400 245H438" marker-end="url(#ah)"/>
+  <rect class="box a" x="440" y="220" width="180" height="50" rx="8"/><text class="t m" x="530" y="250">Send email last</text>
+  <path class="ln" d="M530 270V294" marker-end="url(#ah)"/>
+  <rect class="box a" x="220" y="296" width="620" height="38" rx="8"/><text class="s" x="236" y="320">Signup succeeds during a mail outage. Retry only the email.</text>
+</svg>

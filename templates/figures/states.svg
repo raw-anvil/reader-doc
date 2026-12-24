@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 842 212" role="img" aria-label="Orders move from payment to preparation, shipping and delivery. Customers can cancel only before shipment.">
+  <style>
+svg:root{color-scheme:light;--bg:#fff;--panel:#f3f5f7;--fg:#17202b;--fg2:#465364;--mute:#667385;--line:#dfe4ea;
+--a:#0b6e5f;--a-soft:#e0f2ee;--b:#a8480c;--b-soft:#fdeee2;--warn:#b3261e;--warn-soft:#fdeceb;
+--sans:system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){svg:root:not([data-theme=light]){color-scheme:dark;--bg:#12161b;--panel:#1c2229;--fg:#edf1f5;--fg2:#b6c0cc;--mute:#93a0af;--line:#303944;
+--a:#5fcdb8;--a-soft:#153832;--b:#f2a36c;--b-soft:#3b2616;--warn:#ff9c94;--warn-soft:#431f1d}}
+
+svg:root{background:var(--bg)}
+svg:root text{font:14px var(--sans);fill:var(--fg)}
+svg:root .t{font-weight:700}svg:root .s{font-size:12.5px;fill:var(--fg2)}svg:root .m{text-anchor:middle}
+svg:root .box{fill:var(--bg);stroke:var(--fg2);stroke-width:1.4}
+svg:root .box.a{fill:var(--a-soft);stroke:var(--a)}svg:root .box.b{fill:var(--b-soft);stroke:var(--b)}svg:root .box.w{fill:var(--warn-soft);stroke:var(--warn)}
+svg:root .ln{fill:none;stroke:var(--fg2);stroke-width:1.6}svg:root .ln.a{stroke:var(--a);stroke-width:2.2}svg:root .dash{stroke-dasharray:5 4}
+svg:root .head{fill:var(--fg2)}
+svg:root .lane{fill:var(--panel)}svg:root .rule,svg:root .mark{fill:none;stroke:var(--line);stroke-width:1.4}svg:root .mark{stroke:var(--fg2)}
+svg:root .box.off2{stroke:var(--line);stroke-dasharray:5 4}svg:root .ln.w{stroke:var(--warn);stroke-width:2.2}
+svg:root .band{fill:var(--warn-soft)}svg:root .bar{fill:var(--mute)}svg:root .bar.a{fill:var(--a)}svg:root .bar.w{fill:var(--warn)}svg:root .hatch{fill:var(--mute)}
+  </style>
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+  <rect class="box" x="0" y="30" width="130" height="48" rx="24"/><text class="t m" x="65" y="59">Unpaid</text>
+  <path class="ln a" d="M130 54H234" marker-end="url(#ah)"/><text class="s m" x="182" y="44">Pays</text>
+  <rect class="box a" x="236" y="30" width="130" height="48" rx="24"/><text class="t m" x="301" y="59">Packing</text>
+  <path class="ln a" d="M366 54H470" marker-end="url(#ah)"/><text class="s m" x="418" y="44">Ships</text>
+  <rect class="box a" x="472" y="30" width="130" height="48" rx="24"/><text class="t m" x="537" y="59">In transit</text>
+  <path class="ln a" d="M602 54H706" marker-end="url(#ah)"/><text class="s m" x="654" y="44">Confirms</text>
+  <rect class="box a" x="708" y="30" width="130" height="48" rx="24"/><text class="t m" x="773" y="59">Delivered</text>
+  <path class="ln dash" d="M65 78V174H234" marker-end="url(#ah)"/><text class="s" x="76" y="132">30 min pass</text>
+  <path class="ln dash" d="M301 78V148" marker-end="url(#ah)"/><text class="s" x="312" y="118">Cancels</text>
+  <rect class="box w" x="236" y="150" width="130" height="48" rx="24"/><text class="t m" x="301" y="179">Canceled</text>
+  <text class="s" x="472" y="118">Once shipped, use a return.</text>
+</svg>

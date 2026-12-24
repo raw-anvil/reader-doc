@@ -1,0 +1,123 @@
+{
+  "skill_name": "reader-doc",
+  "note": "All examples are fictional. Add new IDs instead of editing established prompts. Compare results within the same language and version.",
+  "evals": [
+    {
+      "id": "explain",
+      "type": "explain",
+      "format": "html",
+      "prompt": "Explain stock alerts to a new teammate in a single HTML page. These are all the facts.\nAn operator sets a threshold per product manually in admin once and returns only to change it. Every ten minutes on the clock a job reads inventory and thresholds and queues products at or below threshold. It checks last alert time before enqueueing, at most once per product in 24 hours. Inventory knows nothing about alerts. The worker sends each item to Slack, retries after 1, 2 and 4 minutes, then leaves failures in a table for human review. Product 1042 has threshold 20 and stock 23 at 09:40, 18 at 09:50 and 12 at 10:00. Temporary dips between runs can be missed.",
+      "expectations": [
+        "First queued at 09:50 and suppressed at 10:00 for 24h rule",
+        "Manual setup distinct from repeated job and worker",
+        "Inventory never calls alerts",
+        "Three retries at 1, 2 and 4 minutes then manual review of failure table",
+        "Brief dips can be missed"
+      ]
+    },
+    {
+      "id": "report",
+      "type": "report",
+      "format": "html",
+      "prompt": "Make an HTML incident report for our team and lead. Dec 3 orders v812 deployed 14:02, list reads slow 14:06, p95 alert 14:11 (usual 180ms, peak 4,200ms), investigation 14:19, rollback to v811 at 14:31, normal 14:35. During impact 6,310 of 48,200 list requests returned 504. Creation, payment and payment amounts unaffected. Query logs confirm fetching shipping notes per order raised queries from 2 to 52 per 50-order page. The 100-connection pool may have run dry and slowed other reads, but metrics are missing. Staging had only 30 orders. Rollback done. Hana will batch notes by Dec 5, Duri will add a CI query-count check by Dec 12, pool metrics unassigned.",
+      "expectations": [
+        "29 minutes 14:06–14:35, 6310 of 48200 or 13.1%",
+        "Creation and payments unaffected",
+        "Confirmed 2 to 52 queries",
+        "Pool exhaustion unconfirmed",
+        "All three tasks with known owners and dates, metrics unassigned"
+      ]
+    },
+    {
+      "id": "decision",
+      "type": "decision",
+      "format": "html",
+      "prompt": "Draft an HTML spec for lead approval of thumbnail generation. Upload makes five sizes synchronously at 2.4s per image. Twenty take 48s and exceed the 30s limit. This failed 7% of uploads over 30 days. Option 1 stores originals immediately and queues work. Expected visibility about 10s, unmeasured. Needs a worker, queue and processing indicator. Option 2 generates on first request and caches on CDN, saving storage but costing first viewer 2.4s and risking origin spikes. Option 3 raises timeout to 120s immediately but sellers wait 48s and tie up web threads. Recommend 1 for responsiveness and retries. Decide whether to publish while processing (recommend yes with gray placeholder) and whether to keep 12 million existing images unchanged (recommend yes). Disable the flag to roll back.",
+      "expectations": [
+        "First screen recommends 1 and asks both questions",
+        "20 images take 48s exceeding 30s, measured 7%",
+        "10s estimate",
+        "Same criteria for all three with rejection reasons",
+        "Flag rollback"
+      ]
+    },
+    {
+      "id": "deep",
+      "type": "deep",
+      "format": "html",
+      "prompt": "Give me a very detailed end-to-end HTML guide to duplicate payment protection. All code follows from shop@3f9a2c1 pay/idem.py lines 10–31.\n```python\ndef charge(key: str, order_id: int, amount: int) -> Result:\n    body_hash = sha256(f\"{order_id}:{amount}\")\n    row = IdemKey.insert_or_get(key, body_hash, status=\"RUNNING\")\n    if not row.created:\n        if row.body_hash != body_hash:\n            raise KeyReused(422)\n        if row.status == \"DONE\":\n            return row.saved_result\n        if row.updated_at > now() - timedelta(seconds=60):\n            raise InProgress(409)\n        if not row.take_over():\n            raise InProgress(409)\n    pg = gateway.find_by_order(order_id)\n    if pg is None:\n        pg = gateway.pay(order_id, amount)\n    result = Result(pg.tx_id, amount)\n    row.finish(status=\"DONE\", saved_result=result)\n    return result\n```\nThe app makes one key per button press and retries with it. idem_keys.key is unique. insert_or_get creates with created=True or returns the existing row. take_over updates the timestamp to now and succeeds only if updated_at still matches the read. gateway.find_by_order checks for an existing provider payment after a local crash. DONE rows expire after seven days, so a later request starts fresh but still checks the gateway. Order 8801, KRW 39,000, key a1f3 starts at 12:00:00. Provider approves tx 77 at 12:00:01. Server dies before DONE at 12:00:02. App retries at 12:00:05 and 12:01:10. Lookup timeouts propagate and leave RUNNING.",
+      "expectations": [
+        "First retry 409, second takes over and finds tx 77, finishes DONE without charging again",
+        "Different amount with same key gives 422",
+        "Only one concurrent takeover wins, other 409",
+        "Timeout leaves RUNNING eligible after 60s",
+        "Exact code, first screen summary and contents"
+      ]
+    },
+    {
+      "id": "study",
+      "type": "study",
+      "format": "html",
+      "prompt": "Create HTML study material on B+ trees and covering indexes in MySQL 8.0 InnoDB for backend engineers with 2–3 years of experience. Why can indexed queries still be slow? Cover clustered vs secondary indexes, extra row lookup cost, covering indexes and leftmost prefixes. For orders(id PK, user_id, status, created_at, memo), choose and justify an index for SELECT id, created_at FROM orders WHERE user_id = 7 AND status = 'PAID' ORDER BY created_at. Then explain adding memo to the projection.",
+      "expectations": [
+        "Secondary leaves include PK, other fields require clustered lookup",
+        "Index (user_id,status,created_at) covers id and avoids sorting",
+        "memo requires row lookups",
+        "Explain leftmost prefix via sort order",
+        "Self-test with hidden answers"
+      ]
+    },
+    {
+      "id": "howto",
+      "type": "howto",
+      "format": "md",
+      "prompt": "Write an Obsidian Markdown runbook to rotate an internal API certificate at the 14-day alert. Need deploy access and certctl login, check with certctl whoami. Run certctl issue api.internal --days 90 and note serial. Run certctl push api.internal --env stag then check serial using certctl show api.internal --env stag. Run certctl push api.internal --env prod. Six servers roll over in about two minutes, mixed serials normal meanwhile. Verify all six new via certctl show api.internal --env prod. Only before old expiry use certctl rollback api.internal --env prod. For lock held another deploy is active, wait five minutes and retry. For chain incomplete reissue with --full-chain.",
+      "expectations": [
+        "Exact ordered commands",
+        "Success signals per step",
+        "Mixed serials normal for two minutes",
+        "Rollback before old expiry only",
+        "Both error remedies"
+      ]
+    },
+    {
+      "id": "adr",
+      "type": "adr",
+      "format": "md",
+      "prompt": "Record a Markdown ADR. Index changed products in minute batches instead of per event. Sales change 300,000 products simultaneously. May 2026 load test showed event indexing CPU 95%, search p95 rose from 90ms to 1.3s. Batching gave 60% and 110ms. Rejected rate limiting for unpredictable backlog and doubling capacity for a five-minute peak. Accept about a minute of staleness. Recheck stock at display. Revisit above one million simultaneous changes or if one minute becomes unacceptable.",
+      "expectations": [
+        "Decision upfront",
+        "95% and 1.3s vs 60% and 110ms",
+        "Both rejected choices and reasons",
+        "One minute delay with stock recheck",
+        "Both revisit conditions"
+      ]
+    },
+    {
+      "id": "reference",
+      "type": "reference",
+      "format": "md",
+      "prompt": "Write a Markdown job configuration reference for Notion. Source https://github.com/example/shop at 7c1e0aa config/jobs.yaml. The 43 jobs change weekly. Fields are name, cron (UTC), timeout_sec (default 600), retries, owner, pause (true keeps schedule but skips execution). Example: - {name: stock-alert, cron: \"*/10 * * * *\", retries: 3, owner: inventory}. Who owns a job, when does it run in Korea and why was it skipped? Only failures retry, never timeouts. That detail is in code.",
+      "expectations": [
+        "Source and extraction instead of 43 copies",
+        "UTC plus nine hours",
+        "600 default, pause retains schedule",
+        "Timeouts never retry",
+        "Answers all three questions"
+      ]
+    },
+    {
+      "id": "message",
+      "type": "message",
+      "format": "md",
+      "prompt": "Draft a team Slack post in Markdown. Tomorrow Thursday Dec 11 the member DB upgrades for 30 minutes starting 10:00. Login works but profile edits are unavailable. Back-office staff should save edits before 10:00. member-sync and grade-calc skip 10:00–10:30 and resume at 11:00. Reply in thread for issues.",
+      "expectations": [
+        "First line gives timing and impact or action",
+        "Login works, edits blocked",
+        "Save before 10:00 prominent",
+        "Both jobs resume 11:00",
+        "Short Slack text without diagrams, HTML or tables"
+      ]
+    }
+  ]
+}
