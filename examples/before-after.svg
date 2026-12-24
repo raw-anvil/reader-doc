@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="478" viewBox="0 0 1080 478" role="img" aria-labelledby="title desc">
+<title id="title">From on-call notes to an incident report</title>
+<desc id="desc">Unsorted timestamps on the left become a report on the right. Login recovered after 45 minutes, payments were unaffected, and the number of affected users is unknown.</desc>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;font-size:20px;fill:#1c2d38}
+.label{font:bold 16px monospace;letter-spacing:1.5px}
+.time{font:18px monospace;fill:#9fb3ce}
+.note{fill:#eef3fa;font-size:19px}
+.title{font-weight:700;font-size:32px;letter-spacing:-.8px}
+.small{font-size:17px;fill:#465866}
+.kpi{font-size:29px;font-weight:700}
+</style>
+<rect width="1080" height="478" rx="18" fill="#152336"/>
+<rect x="419" y="1" width="660" height="476" rx="17" fill="#f8fafc"/>
+<text x="31" y="46" class="label" style="fill:#b4c7e0">BEFORE / ON-CALL NOTES</text>
+<path d="M31 70H386" stroke="#3e5068"/>
+<g class="note">
+<text class="time" x="31" y="113">09:32</text>
+<text class="note" x="105" y="113">Login alert. Peak 38%.</text>
+<text class="note" x="105" y="142">Usually 0.2%.</text>
+<text class="time" x="31" y="196">09:42</text>
+<text class="note" x="105" y="196">Found expired cert.</text>
+<text class="note" x="105" y="225">Failures started at 09:20.</text>
+<text class="time" x="31" y="279">09:58</text>
+<text class="note" x="105" y="279">Replaced cert.</text>
+<text class="time" x="31" y="333">10:05</text>
+<text class="note" x="105" y="333">Login normal again.</text>
+<text class="note" x="105" y="362">Payments fine.</text>
+<text class="note" x="31" y="427">How many users? No count yet.</text>
+</g>
+<circle cx="419" cy="239" r="23" fill="#51e3bd"/>
+<path d="M409 239h19m-8-8 8 8-8 8" stroke="#152336" stroke-width="3" fill="none"/>
+<text x="462" y="46" class="label" style="fill:#056854">AFTER / INCIDENT REPORT</text>
+<text x="462" y="103" class="title">Login recovered after 45 minutes</text>
+<text x="462" y="140">An expired certificate disrupted login. Payments were unaffected.</text>
+<text x="462" y="201" class="kpi">38%</text><text x="658" y="201" class="kpi">12 min</text><text x="862" y="201" class="kpi">7 min</text>
+<text x="462" y="228" class="small">Peak failure rate</text><text x="658" y="228" class="small">Time to alert</text><text x="862" y="228" class="small">After replacement</text>
+<path d="M485 312H1011" stroke="#b44b31" stroke-width="6"/>
+
+<g fill="#b44b31"><circle cx="485" cy="312" r="7"/><circle cx="625" cy="312" r="7"/><circle cx="742" cy="312" r="7"/></g>
+<g fill="#0b8268"><circle cx="929" cy="312" r="7" fill="#b44b31"/><circle cx="1011" cy="312" r="7"/></g>
+<g text-anchor="middle">
+<text x="485" y="289">09:20</text><text x="625" y="289">09:32</text><text x="742" y="289">09:42</text><text x="929" y="289">09:58</text><text x="1011" y="289">10:05</text>
+<text x="485" y="349" class="small">Start</text><text x="625" y="349" class="small">Alert</text><text x="742" y="349" class="small">Cause found</text><text x="920" y="349" class="small">New cert</text><text x="1011" y="349" class="small">Normal</text>
+</g>
+<path d="M462 385H1037" stroke="#cdd7df"/>
+<text x="462" y="427"><tspan font-weight="bold">Still unknown</tspan><tspan dx="14">How many distinct users were affected?</tspan></text>
+</svg>

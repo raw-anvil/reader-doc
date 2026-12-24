@@ -44,3 +44,7 @@ with tempfile.TemporaryDirectory() as tmp:
     page = home / "figures.html"
     page.write_text(re.sub(r"<main>.*?</main>", "<main>" + "".join(figures) + "</main>", template, flags=re.S))
     subprocess.run(["node", "scripts/check.mjs", str(page), "--out", str(home / "shots")], check=True)
+
+    example = Path("examples/report.html")
+    assert ET.parse("examples/before-after.svg").getroot().attrib["role"] == "img"
+    subprocess.run(["node", "scripts/check.mjs", str(example), "--out", str(home / "report")], check=True)

@@ -1,16 +1,20 @@
 # reader-doc
 
-Turn engineering notes into a document someone can act on. A skill for **Claude Code and Codex** with nine document types, seven diagram patterns and a browser check for the finished page.
+A skill for **Claude Code and Codex** that turns engineering notes into visual explanations, incident reports and runbooks.
 
-> “Our welcome email sometimes fails and blocks signup. Show the team what changes if we send it after registration.”
+[Install](#install) · [Try the example](#try-the-example) · [Document types](#document-types) · [Checks](https://github.com/raw-anvil/reader-doc/actions/workflows/check.yml)
 
-![Moving email delivery after signup lets users reach the home screen during a mail outage.](templates/figures/before-after.svg)
+## Same incident, two ways to read it
 
-The first screen gives the answer. The rest follows one example through the system, including what breaks and how to tell.
+![Before, a list of on-call messages. After, an incident report showing 45 minutes of impact, a 12-minute alert delay and an unknown user count.](examples/before-after.svg)
+
+[Read the original notes](examples/notes.md) · [Download the offline HTML report](https://github.com/raw-anvil/reader-doc/raw/refs/heads/main/examples/report.html) · [View the HTML source](examples/report.html)
+
+The timestamps tell you it took **12 minutes to detect the incident**. The 38% peak tells you how often login attempts failed. It can’t tell you how many people were affected. The report makes that gap explicit.
 
 ## Install
 
-On macOS or Linux, clone once and link both tools to the same checkout.
+On macOS or Linux, run these commands, then open a new session.
 
 ```sh
 git clone https://github.com/raw-anvil/reader-doc.git
@@ -18,32 +22,59 @@ cd reader-doc
 sh install.sh both
 ```
 
+<details>
+<summary>Install for one tool, check paths or update</summary>
+
 | Tool | Command | Personal skill location |
 |---|---|---|
 | [Claude Code](https://code.claude.com/docs/en/skills) | `sh install.sh claude` | `~/.claude/skills/reader-doc` |
 | [Codex](https://learn.chatgpt.com/docs/build-skills) | `sh install.sh codex` | `~/.codex/skills/reader-doc` and `~/.agents/skills/reader-doc` for discovery |
 
-Keep the checkout in place. The installer uses symbolic links and stops on conflicting installations. To update, run `git pull --ff-only` in the checkout. After a history rewrite, use a fresh clone and review any existing links first.
+Keep the checkout in place. The installer uses symbolic links and stops on conflicting installations. To update, run `git pull --ff-only` in the checkout.
 
-## Try it in a new session
+</details>
 
-**Claude Code**
+## Try the example
 
-```text
-/reader-doc Turn these incident notes into a one-page HTML report.
-Login failed from 09:20 to 10:05. We replaced the expired certificate
-at 09:58. Payments were unaffected. We don't know how many users saw it.
-```
-
-**Codex**
+From the checkout, give Claude Code the [fictional on-call notes](examples/notes.md).
 
 ```text
-$reader-doc Trace one request through this repository’s retry logic.
-Show me exactly what happens at the timeout boundary, end to end.
-Include the deciding code and a diagram I can open offline.
+/reader-doc Turn examples/notes.md into a one-page HTML incident report.
+Show the impact window and call out what we still don’t know.
 ```
 
-## Pick the reader’s next step
+Now give Codex the same notes for a different reader. Either tool can do both tasks.
+
+```text
+$reader-doc Write a Slack update from examples/notes.md for support.
+Lead with what customers can do now. Keep it under 60 words.
+```
+
+> **Login is working again.** Some login attempts failed between 09:20 and 10:05 after a certificate expired. Payments were unaffected. We don’t yet know how many customers experienced a failed login.
+
+## How it works
+
+1. **Choose the reader’s task.** Someone approving a change needs trade-offs. The person rolling it back needs commands and success checks.
+2. **Trace one real example.** Follow the same request, order or timestamp through the explanation. Separate confirmed facts from estimates.
+3. **Draw the part that’s hard to follow.** Pick a [diagram pattern](diagrams.md), then use prose for limits and exceptions.
+4. **Check the page.** Review the result in light mode, dark mode and a phone-sized viewport.
+
+<details>
+<summary>Browse the seven diagram patterns</summary>
+
+| Reader question | Example |
+|---|---|
+| What changes if we defer email? | [Before and after](templates/figures/before-after.svg) |
+| What runs on a schedule? | [Swimlanes](templates/figures/lanes.svg) |
+| What happens when a service times out? | [Sequence](templates/figures/sequence.svg) |
+| When did customers feel the impact? | [Incident timeline](templates/figures/incident.svg) |
+| Which options fit the budget? | [Comparison](templates/figures/options.svg) |
+| When can an order be canceled? | [State transitions](templates/figures/states.svg) |
+| How do posts link to authors? | [Data relationships](templates/figures/data.svg) |
+
+</details>
+
+## Document types
 
 | Reader needs to… | What they get |
 |---|---|
@@ -64,7 +95,7 @@ The [HTML template](templates/page.html) works offline with inline SVG, light an
 With Node.js 22+ and Chrome or Chromium, check a trusted local HTML file and inspect the screenshots. Set `CHROME_PATH` if your browser lives elsewhere.
 
 ```sh
-node scripts/check.mjs ./report.html --out ./shots
+node scripts/check.mjs examples/report.html --out ./shots
 ```
 
 The checker flags clipping, overlapping labels, horizontal page overflow, unfilled placeholders and external requests. Review the screenshots for meaning and accuracy.
