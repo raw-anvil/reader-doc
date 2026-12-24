@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self' about:; form-action 'none'; base-uri 'none'">
+<title>Engineering handoff study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f9;color:#16253a;font:16px/1.5 system-ui,sans-serif}
+header{padding:14px 3vw;background:#14273b;color:white;display:flex;justify-content:space-between}
+header b{color:#87ead4}
+main{max-width:620px;margin:9vh auto;padding:0 24px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;letter-spacing:-.035em}
+button,a{display:inline-block;color:white;background:#006859;border:none;border-radius:8px;padding:13px 22px;font:inherit;font-weight:650;cursor:pointer;text-decoration:none}
+button:hover,a:hover{background:#01493e}
+#panel{grid-template-columns:minmax(0,1fr) 365px;gap:12px;padding:12px;height:calc(100dvh - 56px)}
+#panel:not([hidden]){display:grid}
+iframe,form{background:white;border:1px solid #ced7e2;border-radius:10px;width:100%;height:100%;min-height:0}
+form{padding:18px;overflow:auto}
+fieldset{border:none;padding:0;margin:0 0 22px}
+legend{font-weight:700;margin-bottom:8px}
+label{display:flex;align-items:baseline;gap:7px;padding:8px 5px;cursor:pointer;font-size:15px;border-radius:6px}
+label:has(:checked){background:#d8f5ec}
+input{accent-color:#006859}
+</style>
+<header><strong>Engineering handoff study</strong><b id="step">Instructions</b></header>
+<main id="intro">
+<h1>Read two incident reports</h1>
+<p>For each report, answer four questions using the document on the left. Scroll the question panel to see all four. You can refer back to the report until you submit.</p>
+<p>Work independently on a desktop with a window at least 1100 pixels wide. Accuracy comes first. Timing starts when each report appears and ends when you submit. You can pause between reports.</p>
+<p>This page records selections, elapsed time, tab interruptions, a random session ID and a schedule number. Nothing is sent automatically. You decide whether to share the result file. Close this tab to stop.</p>
+<button id="begin">Start first report</button>
+</main>
+<section id="panel" hidden><iframe sandbox title="Incident report"></iframe><form></form></section>
+<script>
+const study = /*DATA*/;
+const response = {version:study.version,slot:study.slot,session:crypto.randomUUID(),answers:[]};
+const intro=document.querySelector('main'), panel=document.querySelector('#panel');
+const frame=document.querySelector('iframe'), form=document.querySelector('form');
+const step=document.querySelector('#step');
+let start=null, interrupted=false;
+function begin(){
+  if(innerWidth<1100){alert('Please use a window at least 1100 pixels wide.');return}
+  const task=study.tasks[response.answers.length];
+  form.replaceChildren();
+  task.questions.forEach(([title,options],n)=>{
+    const group=document.createElement('fieldset'), legend=document.createElement('legend');
+    legend.textContent=(n+1)+'. '+title;
+    group.append(legend);
+    for(const text of options){
+      const label=document.createElement('label'),input=document.createElement('input');
+      input.type='radio';input.name=String(n);input.required=true;input.value=text;
+      label.append(input,text);group.append(label);
+    }
+    form.append(group);
+  });
+  const button=document.createElement('button');
+  button.textContent='Submit answers';form.append(button);
+  intro.querySelector('button').disabled=true;
+  frame.onload=()=>{
+    frame.onload=null;
+    step.textContent='Report '+(response.answers.length+1)+' of 2';
+    intro.hidden=true;panel.hidden=false;form.scrollTop=0;
+    interrupted=document.hidden;start=performance.now();
+  };
+  frame.srcdoc=task.page;
+}
+document.querySelector('#begin').onclick=begin;
+document.addEventListener('visibilitychange',()=>{if(start!==null && document.hidden)interrupted=true});
+window.addEventListener('resize',()=>{if(start!==null && innerWidth<1100)interrupted=true});
+form.onsubmit=event=>{
+  event.preventDefault();
+  if(start===null)return;
+  const ms=Math.max(1,Math.round(performance.now()-start));start=null;
+  response.answers.push({ms,interrupted,choices:[...new FormData(form).values()]});
+  panel.hidden=true;frame.removeAttribute('srcdoc');intro.hidden=false;
+  if(response.answers.length===1){
+    step.textContent='Break';
+    intro.innerHTML='<h1>First report complete</h1><p>The timer is stopped. Begin the second report when ready.</p><button>Start second report</button>';
+    intro.querySelector('button').onclick=begin;
+  }else{
+    step.textContent='Complete';
+    intro.innerHTML='<h1>Both reports complete</h1><p>Download your answers and share the file with the facilitator if you choose. Closing this tab clears the session.</p><a>Download answers</a>';
+    const link=intro.querySelector('a');
+    link.download='reader-'+response.session+'.json';
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(response,null,2)],{type:'application/json'}));
+  }
+};
+</script>
+</html>

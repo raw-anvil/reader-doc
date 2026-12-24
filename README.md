@@ -55,6 +55,10 @@ The extra cost bought consistent visual summaries in this sample. Both groups pr
 
 [Inspect all 12 reports, token counts, review costs and limitations](evals/paired/README.md) · [See a failed check and automatic repair](evals/paired/README.md#check-and-repair-a-draft)
 
+### Measure reader outcomes
+
+[Run the offline reader study](evals/study/README.md) to measure answer accuracy, support decisions and task time across the twelve reports. No participant results are available yet.
+
 ## Install
 
 On macOS or Linux, run these commands, then open a new session.
